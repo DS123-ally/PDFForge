@@ -82,6 +82,74 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
   expect(leakedRequests).toEqual([]);
 });
 
+test("reviews OCR suggestions and manual boxes on a scanned page", async ({
+  page,
+}) => {
+  test.setTimeout(120_000);
+  const imageData = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 700;
+    canvas.height = 240;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "black";
+    context.font = "bold 42px Arial";
+    context.fillText("jane@example.com", 35, 110);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const pdf = await PDFDocument.create();
+  const image = await pdf.embedPng(Buffer.from(imageData, "base64"));
+  pdf
+    .addPage([700, 240])
+    .drawImage(image, { x: 0, y: 0, width: 700, height: 240 });
+
+  await page.goto("/workspace#find-redact-pii");
+  await addPdfFile(page, "scan.pdf", await pdf.save());
+  await expect(page.getByText("1 file ready")).toBeVisible();
+  await page.getByRole("button", { name: "Find matches" }).first().click();
+  await expect(
+    page.getByRole("button", { name: "Scan textless pages with OCR" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Scan textless pages with OCR" })
+    .click();
+  await expect(page.getByText("jane@example.com", { exact: true })).toBeVisible(
+    { timeout: 90_000 },
+  );
+  await page
+    .getByRole("button", {
+      name: "Accept Email addresses suggestion 1 on page 1",
+    })
+    .click();
+  await page.getByRole("button", { name: "Draw manual redaction box" }).click();
+  const preview = page.getByLabel("Highlighted matches on the current page");
+  const bounds = await preview.boundingBox();
+  expect(bounds).not.toBeNull();
+  await page.mouse.move(
+    bounds!.x + bounds!.width * 0.7,
+    bounds!.y + bounds!.height * 0.65,
+  );
+  await page.mouse.down();
+  await page.mouse.move(
+    bounds!.x + bounds!.width * 0.85,
+    bounds!.y + bounds!.height * 0.8,
+  );
+  await page.mouse.up();
+  await expect(
+    page.getByText("Manual redaction box", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Redact accepted matches" })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Your PDF is ready" }),
+  ).toBeVisible({ timeout: 45_000 });
+  const download = await downloadBytes(page, "Download PDF");
+  expect((await PDFDocument.load(download.bytes)).getPageCount()).toBe(1);
+});
+
 async function addPdfFile(page: Page, name: string, bytes: Uint8Array) {
   await page.locator("input[type='file']").setInputFiles({
     buffer: Buffer.from(bytes),

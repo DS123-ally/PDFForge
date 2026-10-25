@@ -10,6 +10,7 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { PiiMatchPreview } from "@/components/tools/pii-match-preview";
 import {
   PiiReviewQueue,
   type ReviewDecision,
@@ -19,6 +20,8 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
+import type { PiiMatchBox } from "@/lib/pdf/find-pii";
+import { ocrPdfPage } from "@/lib/pdf/ocr-pii";
 import { percentRectToPdfRegion, redactPdf } from "@/lib/pdf/redact-pdf";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import {
@@ -27,6 +30,7 @@ import {
 } from "@/lib/pdf/redaction-check";
 import {
   countByRiskKind,
+  findPrivacyRiskMatches,
   privacyRiskChips,
   privacyRiskLabels,
   scanPrivacyRisk,
@@ -38,9 +42,15 @@ import {
   sanitizePdfBuffer,
 } from "@/lib/pdf/privacy-sanitize";
 
-type ListedMatch = PrivacyRiskMatch & { decision: ReviewDecision; id: string };
+type ListedMatch = Omit<PrivacyRiskMatch, "kind"> & {
+  decision: ReviewDecision;
+  id: string;
+  kind: PrivacyRiskMatch["kind"] | "manual";
+  source: "text" | "ocr" | "manual";
+};
 
 export function PrivacyRiskScannerWorkspace() {
+  const ocrRunRef = useRef(0);
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
@@ -48,15 +58,16 @@ export function PrivacyRiskScannerWorkspace() {
   const [matches, setMatches] = useState<ListedMatch[]>([]);
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const [report, setReport] = useState<PrivacyRiskReport | null>(null);
+  const [ocrScannedPages, setOcrScannedPages] = useState<number[]>([]);
   const [status, setStatus] = useState<
-    "idle" | "scanning" | "processing" | "success" | "error"
+    "idle" | "scanning" | "ocr" | "processing" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState("Ready");
   const [output, setOutput] = useState<{
     bytes: ArrayBuffer;
     filename: string;
     redactedCount: number;
-    redactionCheck: RedactionCheckResult;
+    redactionCheck: RedactionCheckResult | null;
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
@@ -67,17 +78,28 @@ export function PrivacyRiskScannerWorkspace() {
   const exportLabel =
     accepted.length > 0 ? "Download redacted PDF" : "Download sanitized PDF";
   const counts = report ? countByRiskKind(report) : null;
+  if (counts) {
+    for (const match of matches) {
+      if (match.source === "ocr" && match.kind !== "manual") {
+        counts[match.kind] += 1;
+        if (match.kind === "gst") counts.ifsc += 1;
+      }
+    }
+  }
   const canExport =
     Boolean(selectedFile && document && report) &&
     pendingCount === 0 &&
     status !== "processing" &&
-    status !== "scanning";
+    status !== "scanning" &&
+    status !== "ocr";
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
+    ocrRunRef.current += 1;
     setFiles(nextFiles);
     setMatches([]);
     setActiveMatchId(null);
     setReport(null);
+    setOcrScannedPages([]);
     setPageNumber(1);
     setStatus("idle");
     setMessage("Ready");
@@ -155,6 +177,7 @@ export function PrivacyRiskScannerWorkspace() {
             ...match,
             decision: "pending",
             id: `risk-${index}`,
+            source: "text",
           })),
         );
         setStatus("idle");
@@ -177,6 +200,69 @@ export function PrivacyRiskScannerWorkspace() {
       cancelled = true;
     };
   }, [document, selectedFile]);
+
+  async function scanTextlessPagesWithOcr() {
+    if (!document || !report || report.textlessPages.length === 0) return;
+
+    const run = ++ocrRunRef.current;
+    setStatus("ocr");
+    setOutput(null);
+    const found: ListedMatch[] = [];
+    const completed: number[] = [];
+
+    try {
+      for (const pageNumber of report.textlessPages) {
+        setMessage(
+          `Running local English OCR on page ${pageNumber} of ${document.numPages}`,
+        );
+        const { pageSize, runs } = await ocrPdfPage(document, pageNumber);
+        if (run !== ocrRunRef.current) return;
+        found.push(
+          ...findPrivacyRiskMatches(runs, pageSize).map((match) => ({
+            ...match,
+            decision: "pending" as const,
+            id: `ocr-risk-${pageNumber}-${crypto.randomUUID()}`,
+            source: "ocr" as const,
+          })),
+        );
+        completed.push(pageNumber);
+      }
+      setMatches((current) => [
+        ...current.filter((match) => match.source !== "ocr"),
+        ...found,
+      ]);
+      setOcrScannedPages(completed);
+      setStatus("idle");
+      setMessage(
+        `${found.length} OCR suggestion${found.length === 1 ? "" : "s"} found. Check every image page visually; OCR can miss text.`,
+      );
+    } catch (error) {
+      if (run !== ocrRunRef.current) return;
+      setStatus("error");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Local OCR could not read these pages.",
+      );
+    }
+  }
+
+  function addManualBox(box: PiiMatchBox) {
+    const id = `manual-risk-${crypto.randomUUID()}`;
+    setMatches((current) => [
+      ...current,
+      {
+        box,
+        decision: "accepted",
+        id,
+        kind: "manual",
+        source: "manual",
+        text: "Manual redaction box",
+      },
+    ]);
+    setActiveMatchId(id);
+    setOutput(null);
+  }
 
   async function exportRedactedPdf() {
     if (!selectedFile || !document || !report || pendingCount > 0) {
@@ -221,10 +307,16 @@ export function PrivacyRiskScannerWorkspace() {
         defaultPrivacySanitizeOptions,
         selectedFile.file.name,
       );
-      const redactionCheck = await verifyTokensRemovedFromTextLayer(
-        sanitized.outputBytes,
-        accepted.map((match) => match.text),
-      );
+      const textTokens = accepted
+        .filter((match) => match.source === "text")
+        .map((match) => match.text);
+      const redactionCheck =
+        textTokens.length > 0
+          ? await verifyTokensRemovedFromTextLayer(
+              sanitized.outputBytes,
+              textTokens,
+            )
+          : null;
 
       setOutput({
         bytes: sanitized.outputBytes,
@@ -248,9 +340,11 @@ export function PrivacyRiskScannerWorkspace() {
   }
 
   function processAnother() {
+    ocrRunRef.current += 1;
     setMatches([]);
     setActiveMatchId(null);
     setReport(null);
+    setOcrScannedPages([]);
     setOutput(null);
     setStatus("idle");
     setClearSignal((signal) => signal + 1);
@@ -278,7 +372,15 @@ export function PrivacyRiskScannerWorkspace() {
         }
       >
         {output.redactedCount > 0 ? (
-          <RedactionCheckNotice result={output.redactionCheck} />
+          <>
+            {output.redactionCheck ? (
+              <RedactionCheckNotice result={output.redactionCheck} />
+            ) : null}
+            <p className="mt-3 text-sm text-zinc-700">
+              Inspect every redacted page in the downloaded PDF. Text-layer
+              checks cannot verify OCR or manually drawn regions.
+            </p>
+          </>
         ) : null}
       </DownloadResultCard>
     );
@@ -321,12 +423,14 @@ export function PrivacyRiskScannerWorkspace() {
 
       {selectedFile && document ? (
         <section className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-          <MatchPreview
+          <PiiMatchPreview
+            key={pageNumber}
             activeId={activeMatchId}
             document={document}
             matches={matches.filter(
               (match) => match.box.pageNumber === pageNumber,
             )}
+            onAddManualBox={addManualBox}
             pageNumber={pageNumber}
           />
           <div>
@@ -356,9 +460,17 @@ export function PrivacyRiskScannerWorkspace() {
             <PiiReviewQueue
               activeId={activeMatchId}
               matches={matches.map((match) => ({
-                category: privacyRiskLabels[match.kind],
+                category:
+                  match.kind === "manual"
+                    ? "Manual region"
+                    : privacyRiskLabels[match.kind],
                 decision: match.decision,
-                evidence: riskEvidence(match.kind),
+                evidence:
+                  match.source === "manual"
+                    ? "Box drawn on the page; inspect its coverage before export."
+                    : match.source === "ocr"
+                      ? "Local English OCR suggestion; verify the image and box visually."
+                      : riskEvidence(match.kind as PrivacyRiskMatch["kind"]),
                 id: match.id,
                 pageNumber: match.box.pageNumber,
                 text: match.text,
@@ -389,8 +501,29 @@ export function PrivacyRiskScannerWorkspace() {
                 Manual review needed: no selectable text was found on page
                 {report.textlessPages.length === 1 ? " " : "s "}
                 {report.textlessPages.join(", ")}. These pages may be scans or
-                blank; this search could not inspect image text.
+                blank; text search could not inspect image text.
+                {ocrScannedPages.length > 0
+                  ? " Local English OCR was run on these pages; it can still miss text."
+                  : " Run local English OCR for suggestions, then check the pages visually."}
               </p>
+            ) : null}
+            {report?.textlessPages.length ? (
+              <div className="mt-3">
+                <Button
+                  disabled={
+                    status === "ocr" ||
+                    status === "processing" ||
+                    status === "scanning"
+                  }
+                  onClick={() => void scanTextlessPagesWithOcr()}
+                  type="button"
+                  variant="secondary"
+                >
+                  {ocrScannedPages.length > 0
+                    ? "Run OCR again"
+                    : "Scan textless pages with OCR"}
+                </Button>
+              </div>
             ) : null}
             {pendingCount > 0 ? (
               <p className="mt-3 text-sm font-semibold text-amber-900">
@@ -419,7 +552,7 @@ export function PrivacyRiskScannerWorkspace() {
         </section>
       ) : null}
 
-      {status === "scanning" || status === "processing" ? (
+      {status === "scanning" || status === "ocr" || status === "processing" ? (
         <p
           className="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold"
           role="status"
@@ -448,79 +581,6 @@ export function PrivacyRiskScannerWorkspace() {
         label={exportLabel}
         onClick={() => void exportRedactedPdf()}
       />
-    </div>
-  );
-}
-
-function MatchPreview({
-  activeId,
-  document,
-  matches,
-  pageNumber,
-}: {
-  activeId: string | null;
-  document: PDFDocumentProxy;
-  matches: readonly ListedMatch[];
-  pageNumber: number;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const canvas = canvasRef.current;
-
-    if (!canvas) {
-      return;
-    }
-
-    async function renderPage(renderCanvas: HTMLCanvasElement) {
-      const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1.15 });
-      const context = renderCanvas.getContext("2d", { alpha: false });
-
-      if (!context || cancelled) {
-        page.cleanup();
-        return;
-      }
-
-      renderCanvas.width = Math.floor(viewport.width);
-      renderCanvas.height = Math.floor(viewport.height);
-      context.fillStyle = "white";
-      context.fillRect(0, 0, renderCanvas.width, renderCanvas.height);
-      await page.render({
-        canvas: renderCanvas,
-        canvasContext: context,
-        viewport,
-      }).promise;
-      page.cleanup();
-    }
-
-    void renderPage(canvas);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [document, pageNumber]);
-
-  return (
-    <div
-      aria-label="Highlighted matches on the current page"
-      className="relative overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100"
-    >
-      <canvas className="block w-full" ref={canvasRef} />
-      {matches.map((match) => (
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute ${match.decision === "accepted" ? "bg-black/75" : match.decision === "rejected" ? "bg-zinc-400/30" : "bg-amber-400/55"} ${activeId === match.id ? "ring-2 ring-red-600" : ""}`}
-          key={match.id}
-          style={{
-            height: `${match.box.height}%`,
-            left: `${match.box.left}%`,
-            top: `${match.box.top}%`,
-            width: `${match.box.width}%`,
-          }}
-        />
-      ))}
     </div>
   );
 }

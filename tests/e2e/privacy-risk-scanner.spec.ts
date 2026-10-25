@@ -97,6 +97,55 @@ test("scans an email and downloads a redacted copy without leaking the token", a
   expect(leakedRequests).toEqual([]);
 });
 
+test("adds OCR findings to the privacy review queue", async ({ page }) => {
+  test.setTimeout(120_000);
+  const imageData = await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 700;
+    canvas.height = 240;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "black";
+    context.font = "bold 42px Arial";
+    context.fillText("jane@example.com", 35, 110);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  const source = await PDFDocument.create();
+  const image = await source.embedPng(Buffer.from(imageData, "base64"));
+  source
+    .addPage([700, 240])
+    .drawImage(image, { x: 0, y: 0, width: 700, height: 240 });
+
+  await page.goto("/workspace#privacy-risk-scanner");
+  await addPdfFile(page, "risk-scan.pdf", await source.save());
+  await expect(
+    page.getByRole("button", { name: "Scan textless pages with OCR" }),
+  ).toBeVisible({ timeout: 20_000 });
+  await page
+    .getByRole("button", { name: "Scan textless pages with OCR" })
+    .click();
+  await expect(page.getByText("jane@example.com", { exact: true })).toBeVisible(
+    { timeout: 90_000 },
+  );
+  await page
+    .getByRole("button", {
+      name: "Accept Email Address suggestion 1 on page 1",
+    })
+    .click();
+  await page
+    .getByRole("button", { name: "Download redacted PDF" })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Your redacted PDF is ready" }),
+  ).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText("Visible redaction check: Pass")).toHaveCount(0);
+  await expect(
+    page.getByText(/Text-layer checks cannot verify OCR/),
+  ).toBeVisible();
+});
+
 async function addPdfFile(page: Page, name: string, bytes: Uint8Array) {
   await page.locator("input[type='file']").setInputFiles({
     buffer: Buffer.from(bytes),

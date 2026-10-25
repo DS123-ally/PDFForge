@@ -10,16 +10,26 @@ let workerPromise: Promise<TesseractWorker> | null = null;
 
 type RecognizeResult = {
   data: {
-    words?: Array<{
-      text: string;
-      confidence: number;
-      bbox: { x0: number; y0: number; x1: number; y1: number };
+    blocks?: Array<{
+      paragraphs?: Array<{
+        lines?: Array<{
+          words?: Array<{
+            text: string;
+            confidence: number;
+            bbox: { x0: number; y0: number; x1: number; y1: number };
+          }>;
+        }>;
+      }>;
     }>;
   };
 };
 
 type TesseractWorker = {
-  recognize: (image: Blob) => Promise<RecognizeResult>;
+  recognize: (
+    image: Blob,
+    options: Record<string, never>,
+    output: { text: boolean; blocks: boolean },
+  ) => Promise<RecognizeResult>;
   terminate: () => Promise<void>;
 };
 
@@ -33,13 +43,23 @@ export async function recognizeImage(
     throw new DOMException("OCR cancelled", "AbortError");
   }
 
-  const result = await worker.recognize(image);
+  const result = await worker.recognize(
+    image,
+    {},
+    { text: true, blocks: true },
+  );
 
   if (signal?.aborted) {
     throw new DOMException("OCR cancelled", "AbortError");
   }
 
-  return (result.data.words ?? [])
+  const words = (result.data.blocks ?? []).flatMap((block) =>
+    (block.paragraphs ?? []).flatMap((paragraph) =>
+      (paragraph.lines ?? []).flatMap((line) => line.words ?? []),
+    ),
+  );
+
+  return words
     .filter((word) => word.confidence >= 40 && word.text.trim())
     .map((word) => ({
       text: word.text.trim(),

@@ -10,6 +10,7 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { PiiMatchPreview } from "@/components/tools/pii-match-preview";
 import {
   PiiReviewQueue,
   type ReviewDecision,
@@ -20,10 +21,13 @@ import { ErrorState } from "@/components/ui/error-state";
 import { createDownload } from "@/lib/files/create-download";
 import { findPiiInDocument } from "@/lib/pdf/find-pii-pdf";
 import {
+  findPiiMatches,
   piiPresetLabels,
   type PiiMatch,
+  type PiiMatchBox,
   type PiiPreset,
 } from "@/lib/pdf/find-pii";
+import { ocrPdfPage } from "@/lib/pdf/ocr-pii";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import { percentRectToPdfRegion, redactPdf } from "@/lib/pdf/redact-pdf";
 import {
@@ -31,11 +35,17 @@ import {
   type RedactionCheckResult,
 } from "@/lib/pdf/redaction-check";
 
-type ListedMatch = PiiMatch & { decision: ReviewDecision; id: string };
+type ListedMatch = Omit<PiiMatch, "kind"> & {
+  decision: ReviewDecision;
+  id: string;
+  kind: PiiMatch["kind"] | "manual";
+  source: "text" | "ocr" | "manual";
+};
 
 const allPresets: PiiPreset[] = ["email", "phone", "id"];
 
 export function FindRedactWorkspace() {
+  const ocrRunRef = useRef(0);
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
@@ -45,14 +55,15 @@ export function FindRedactWorkspace() {
   const [matches, setMatches] = useState<ListedMatch[]>([]);
   const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const [textlessPages, setTextlessPages] = useState<number[]>([]);
+  const [ocrScannedPages, setOcrScannedPages] = useState<number[]>([]);
   const [status, setStatus] = useState<
-    "idle" | "searching" | "processing" | "success" | "error"
+    "idle" | "searching" | "ocr" | "processing" | "success" | "error"
   >("idle");
   const [message, setMessage] = useState("Ready");
   const [output, setOutput] = useState<{
     bytes: ArrayBuffer;
     filename: string;
-    redactionCheck: RedactionCheckResult;
+    redactionCheck: RedactionCheckResult | null;
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
@@ -61,18 +72,24 @@ export function FindRedactWorkspace() {
     (match) => match.decision === "pending",
   ).length;
   const canSearch =
-    Boolean(selectedFile && document) && status !== "processing";
+    Boolean(selectedFile && document) &&
+    status !== "processing" &&
+    status !== "ocr" &&
+    status !== "searching";
   const canRedact =
     Boolean(selectedFile && document && accepted.length > 0) &&
     pendingCount === 0 &&
     status !== "processing" &&
-    status !== "searching";
+    status !== "searching" &&
+    status !== "ocr";
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
+    ocrRunRef.current += 1;
     setFiles(nextFiles);
     setMatches([]);
     setActiveMatchId(null);
     setTextlessPages([]);
+    setOcrScannedPages([]);
     setPageNumber(1);
     setStatus("idle");
     setMessage("Ready");
@@ -137,14 +154,17 @@ export function FindRedactWorkspace() {
         },
       );
       setTextlessPages(pagesWithoutText);
+      setOcrScannedPages([]);
       setActiveMatchId(null);
-      setMatches(
-        found.map((match, index) => ({
+      setMatches((current) => [
+        ...current.filter((match) => match.source === "manual"),
+        ...found.map((match, index) => ({
           ...match,
-          decision: "pending",
+          decision: "pending" as const,
           id: `match-${index}`,
+          source: "text" as const,
         })),
-      );
+      ]);
       setStatus("idle");
       setMessage(
         found.length === 0
@@ -155,6 +175,71 @@ export function FindRedactWorkspace() {
       setStatus("error");
       setMessage("PDFForge could not search this PDF.");
     }
+  }
+
+  async function scanTextlessPagesWithOcr() {
+    if (!document || textlessPages.length === 0) return;
+
+    const run = ++ocrRunRef.current;
+    setStatus("ocr");
+    setOutput(null);
+    const found: ListedMatch[] = [];
+    const completed: number[] = [];
+
+    try {
+      for (const pageNumber of textlessPages) {
+        setMessage(
+          `Running local English OCR on page ${pageNumber} of ${document.numPages}`,
+        );
+        const { pageSize, runs } = await ocrPdfPage(document, pageNumber);
+        if (run !== ocrRunRef.current) return;
+        found.push(
+          ...findPiiMatches(runs, { customPhrase, presets }, pageSize).map(
+            (match) => ({
+              ...match,
+              decision: "pending" as const,
+              id: `ocr-${pageNumber}-${crypto.randomUUID()}`,
+              source: "ocr" as const,
+            }),
+          ),
+        );
+        completed.push(pageNumber);
+      }
+      setMatches((current) => [
+        ...current.filter((match) => match.source !== "ocr"),
+        ...found,
+      ]);
+      setOcrScannedPages(completed);
+      setStatus("idle");
+      setMessage(
+        `${found.length} OCR suggestion${found.length === 1 ? "" : "s"} found on pages without selectable text. Check each page visually; OCR can miss text.`,
+      );
+    } catch (error) {
+      if (run !== ocrRunRef.current) return;
+      setStatus("error");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "Local OCR could not read these pages.",
+      );
+    }
+  }
+
+  function addManualBox(box: PiiMatchBox) {
+    const id = `manual-${crypto.randomUUID()}`;
+    setMatches((current) => [
+      ...current,
+      {
+        box,
+        decision: "accepted",
+        id,
+        kind: "manual",
+        source: "manual",
+        text: "Manual redaction box",
+      },
+    ]);
+    setActiveMatchId(id);
+    setOutput(null);
   }
 
   async function runRedaction() {
@@ -191,10 +276,16 @@ export function FindRedactWorkspace() {
         regions,
         sourceName: selectedFile.file.name,
       });
-      const redactionCheck = await verifyTokensRemovedFromTextLayer(
-        result.outputBytes,
-        accepted.map((match) => match.text),
-      );
+      const textTokens = accepted
+        .filter((match) => match.source === "text")
+        .map((match) => match.text);
+      const redactionCheck =
+        textTokens.length > 0
+          ? await verifyTokensRemovedFromTextLayer(
+              result.outputBytes,
+              textTokens,
+            )
+          : null;
       setOutput({
         bytes: result.outputBytes,
         filename: result.filename,
@@ -214,9 +305,11 @@ export function FindRedactWorkspace() {
   }
 
   function processAnother() {
+    ocrRunRef.current += 1;
     setMatches([]);
     setActiveMatchId(null);
     setTextlessPages([]);
+    setOcrScannedPages([]);
     setOutput(null);
     setStatus("idle");
     setClearSignal((signal) => signal + 1);
@@ -245,7 +338,13 @@ export function FindRedactWorkspace() {
         onProcessAnother={processAnother}
         title="Your PDF is ready"
       >
-        <RedactionCheckNotice result={output.redactionCheck} />
+        {output.redactionCheck ? (
+          <RedactionCheckNotice result={output.redactionCheck} />
+        ) : null}
+        <p className="mt-3 text-sm text-zinc-700">
+          Inspect every redacted page in the downloaded PDF. Text-layer checks
+          cannot verify OCR or manually drawn regions.
+        </p>
       </DownloadResultCard>
     );
   }
@@ -261,11 +360,12 @@ export function FindRedactWorkspace() {
 
       {selectedFile && document ? (
         <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Find PII in the text layer</h2>
+          <h2 className="text-lg font-black">Find PII for review</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-600">
             Pick patterns or type a phrase. Matches are highlighted for review.
             Only accepted hits are rasterized with the same redaction path as
-            Redact PDF. Scanned pages without a text layer will not match.
+            Redact PDF. After text search, you can run local English OCR on
+            pages without selectable text.
           </p>
           <fieldset className="mt-4">
             <legend className="text-sm font-bold">Patterns</legend>
@@ -296,7 +396,7 @@ export function FindRedactWorkspace() {
           </label>
           <div className="mt-4">
             <Button
-              disabled={!canSearch || status === "searching"}
+              disabled={!canSearch}
               onClick={() => void searchMatches()}
               type="button"
             >
@@ -308,12 +408,14 @@ export function FindRedactWorkspace() {
 
       {selectedFile && document ? (
         <section className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-          <MatchPreview
+          <PiiMatchPreview
+            key={pageNumber}
             activeId={activeMatchId}
             document={document}
             matches={matches.filter(
               (match) => match.box.pageNumber === pageNumber,
             )}
+            onAddManualBox={addManualBox}
             pageNumber={pageNumber}
           />
           <div>
@@ -335,14 +437,20 @@ export function FindRedactWorkspace() {
               activeId={activeMatchId}
               matches={matches.map((match) => ({
                 category:
-                  match.kind === "custom"
-                    ? "Custom phrase"
-                    : piiPresetLabels[match.kind],
+                  match.kind === "manual"
+                    ? "Manual region"
+                    : match.kind === "custom"
+                      ? "Custom phrase"
+                      : piiPresetLabels[match.kind],
                 decision: match.decision,
                 evidence:
-                  match.kind === "custom"
-                    ? "Exact phrase found in selectable text."
-                    : "Pattern found in selectable text; review the surrounding page.",
+                  match.source === "manual"
+                    ? "Box drawn on the page; inspect its coverage before export."
+                    : match.source === "ocr"
+                      ? "Local English OCR suggestion; verify the image and box visually."
+                      : match.kind === "custom"
+                        ? "Exact phrase found in selectable text."
+                        : "Pattern found in selectable text; review the surrounding page.",
                 id: match.id,
                 pageNumber: match.box.pageNumber,
                 text: match.text,
@@ -373,8 +481,29 @@ export function FindRedactWorkspace() {
                 Manual review needed: no selectable text was found on page
                 {textlessPages.length === 1 ? " " : "s "}
                 {textlessPages.join(", ")}. These pages may be scans or blank;
-                pattern search could not inspect image text.
+                text search could not inspect image text.
+                {ocrScannedPages.length > 0
+                  ? " Local English OCR was run on these pages; it can still miss text."
+                  : " Run local English OCR for suggestions, then check the pages visually."}
               </p>
+            ) : null}
+            {textlessPages.length > 0 ? (
+              <div className="mt-3">
+                <Button
+                  disabled={
+                    status === "ocr" ||
+                    status === "processing" ||
+                    status === "searching"
+                  }
+                  onClick={() => void scanTextlessPagesWithOcr()}
+                  type="button"
+                  variant="secondary"
+                >
+                  {ocrScannedPages.length > 0
+                    ? "Run OCR again"
+                    : "Scan textless pages with OCR"}
+                </Button>
+              </div>
             ) : null}
             {pendingCount > 0 ? (
               <p className="mt-3 text-sm font-semibold text-amber-900">
@@ -395,7 +524,7 @@ export function FindRedactWorkspace() {
         </section>
       ) : null}
 
-      {status === "searching" || status === "processing" ? (
+      {status === "searching" || status === "ocr" || status === "processing" ? (
         <p
           className="mt-6 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm font-semibold"
           role="status"
@@ -428,79 +557,6 @@ export function FindRedactWorkspace() {
           void (matches.length === 0 ? searchMatches() : runRedaction())
         }
       />
-    </div>
-  );
-}
-
-function MatchPreview({
-  activeId,
-  document,
-  matches,
-  pageNumber,
-}: {
-  activeId: string | null;
-  document: PDFDocumentProxy;
-  matches: readonly ListedMatch[];
-  pageNumber: number;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    const canvas = canvasRef.current;
-
-    if (!canvas) {
-      return;
-    }
-
-    async function renderPage(renderCanvas: HTMLCanvasElement) {
-      const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1.15 });
-      const context = renderCanvas.getContext("2d", { alpha: false });
-
-      if (!context || cancelled) {
-        page.cleanup();
-        return;
-      }
-
-      renderCanvas.width = Math.floor(viewport.width);
-      renderCanvas.height = Math.floor(viewport.height);
-      context.fillStyle = "white";
-      context.fillRect(0, 0, renderCanvas.width, renderCanvas.height);
-      await page.render({
-        canvas: renderCanvas,
-        canvasContext: context,
-        viewport,
-      }).promise;
-      page.cleanup();
-    }
-
-    void renderPage(canvas);
-
-    return () => {
-      cancelled = true;
-    };
-  }, [document, pageNumber]);
-
-  return (
-    <div
-      aria-label="Highlighted matches on the current page"
-      className="relative overflow-hidden rounded-xl border border-zinc-200 bg-zinc-100"
-    >
-      <canvas className="block w-full" ref={canvasRef} />
-      {matches.map((match) => (
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute ${match.decision === "accepted" ? "bg-black/75" : match.decision === "rejected" ? "bg-zinc-400/30" : "bg-amber-400/55"} ${activeId === match.id ? "ring-2 ring-red-600" : ""}`}
-          key={match.id}
-          style={{
-            height: `${match.box.height}%`,
-            left: `${match.box.left}%`,
-            top: `${match.box.top}%`,
-            width: `${match.box.width}%`,
-          }}
-        />
-      ))}
     </div>
   );
 }
