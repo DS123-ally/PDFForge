@@ -8,7 +8,7 @@ test("registers a service worker that does not cache PDF responses", async ({
   await page.goto("/");
   await expect(
     page.getByRole("heading", {
-      name: /clean, redact, and share without uploading/i,
+      name: /clean, redact, and share on your device/i,
     }),
   ).toBeVisible();
 

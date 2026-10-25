@@ -10,11 +10,11 @@ describe("Home", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /clean, redact, and share without uploading/i,
+        name: /clean, redact, and share on your device/i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/nothing is sent to a server/i),
+      screen.getByText(/document processing uses local tools/i),
     ).toBeInTheDocument();
   });
 });
