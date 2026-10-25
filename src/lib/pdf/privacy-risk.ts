@@ -56,6 +56,7 @@ export type PrivacyRiskReport = {
   hiddenTextPages: number[];
   matches: PrivacyRiskMatch[];
   notes: PrivacyRiskNote[];
+  textlessPages: number[];
 };
 
 export const privacyRiskLabels: Record<PrivacyRiskKind, string> = {
@@ -251,11 +252,15 @@ export async function scanPrivacyRisk(
   document: PDFDocumentProxy,
 ) {
   const matches: PrivacyRiskMatch[] = [];
+  const textlessPages: number[] = [];
 
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
     const page = await document.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1 });
     const content = await page.getTextContent();
+    if (!content.items.some((item) => "str" in item && item.str.trim())) {
+      textlessPages.push(pageNumber);
+    }
     const runs = content.items.flatMap((item) => {
       if (!("str" in item) || !item.str || !("transform" in item)) {
         return [];
@@ -341,6 +346,7 @@ export async function scanPrivacyRisk(
     ),
     matches,
     notes,
+    textlessPages,
   } satisfies PrivacyRiskReport;
 }
 

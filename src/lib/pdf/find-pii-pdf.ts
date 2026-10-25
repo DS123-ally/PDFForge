@@ -28,6 +28,7 @@ export async function findPiiInPdf(file: File, options: FindPiiOptions) {
 export async function findPiiInDocument(
   document: PDFDocumentProxy,
   options: FindPiiOptions,
+  onPageScanned?: (pageNumber: number, hasSelectableText: boolean) => void,
 ) {
   const matches: PiiMatch[] = [];
 
@@ -35,6 +36,10 @@ export async function findPiiInDocument(
     const page = await document.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1 });
     const content = await page.getTextContent();
+    onPageScanned?.(
+      pageNumber,
+      content.items.some((item) => "str" in item && Boolean(item.str.trim())),
+    );
     const runs = content.items.flatMap((item) => {
       if (!("str" in item) || !item.str || !("transform" in item)) {
         return [];

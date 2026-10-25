@@ -10,6 +10,10 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import {
+  PiiReviewQueue,
+  type ReviewDecision,
+} from "@/components/tools/pii-review-queue";
 import { RedactionCheckNotice } from "@/components/tools/redaction-check-notice";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -34,7 +38,7 @@ import {
   sanitizePdfBuffer,
 } from "@/lib/pdf/privacy-sanitize";
 
-type ListedMatch = PrivacyRiskMatch & { confirmed: boolean; id: string };
+type ListedMatch = PrivacyRiskMatch & { decision: ReviewDecision; id: string };
 
 export function PrivacyRiskScannerWorkspace() {
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
@@ -42,6 +46,7 @@ export function PrivacyRiskScannerWorkspace() {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [matches, setMatches] = useState<ListedMatch[]>([]);
+  const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
   const [report, setReport] = useState<PrivacyRiskReport | null>(null);
   const [status, setStatus] = useState<
     "idle" | "scanning" | "processing" | "success" | "error"
@@ -50,20 +55,28 @@ export function PrivacyRiskScannerWorkspace() {
   const [output, setOutput] = useState<{
     bytes: ArrayBuffer;
     filename: string;
+    redactedCount: number;
     redactionCheck: RedactionCheckResult;
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
-  const confirmed = matches.filter((match) => match.confirmed);
+  const accepted = matches.filter((match) => match.decision === "accepted");
+  const pendingCount = matches.filter(
+    (match) => match.decision === "pending",
+  ).length;
+  const exportLabel =
+    accepted.length > 0 ? "Download redacted PDF" : "Download sanitized PDF";
   const counts = report ? countByRiskKind(report) : null;
   const canExport =
     Boolean(selectedFile && document && report) &&
+    pendingCount === 0 &&
     status !== "processing" &&
     status !== "scanning";
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
     setMatches([]);
+    setActiveMatchId(null);
     setReport(null);
     setPageNumber(1);
     setStatus("idle");
@@ -140,15 +153,15 @@ export function PrivacyRiskScannerWorkspace() {
         setMatches(
           nextReport.matches.map((match, index) => ({
             ...match,
-            confirmed: true,
-            id: `risk-${index}-${match.kind}-${match.text}`,
+            decision: "pending",
+            id: `risk-${index}`,
           })),
         );
         setStatus("idle");
         setMessage(
           nextReport.matches.length === 0 && nextReport.notes.length === 0
             ? "No text-layer or structure hits. Scanned pages without selectable text may still hide data in images."
-            : `Found ${nextReport.matches.length} page match${nextReport.matches.length === 1 ? "" : "es"} and ${nextReport.notes.length} structure note${nextReport.notes.length === 1 ? "" : "s"}. Uncheck anything you want to keep.`,
+            : `Found ${nextReport.matches.length} page suggestion${nextReport.matches.length === 1 ? "" : "s"} and ${nextReport.notes.length} structure note${nextReport.notes.length === 1 ? "" : "s"}. Review each suggestion before export.`,
         );
       } catch {
         if (!cancelled) {
@@ -166,7 +179,7 @@ export function PrivacyRiskScannerWorkspace() {
   }, [document, selectedFile]);
 
   async function exportRedactedPdf() {
-    if (!selectedFile || !document || !report) {
+    if (!selectedFile || !document || !report || pendingCount > 0) {
       return;
     }
 
@@ -177,7 +190,7 @@ export function PrivacyRiskScannerWorkspace() {
     try {
       const regions = [];
 
-      for (const match of confirmed) {
+      for (const match of accepted) {
         const page = await document.getPage(match.box.pageNumber);
         const viewport = page.getViewport({ scale: 1 });
         regions.push(
@@ -210,19 +223,20 @@ export function PrivacyRiskScannerWorkspace() {
       );
       const redactionCheck = await verifyTokensRemovedFromTextLayer(
         sanitized.outputBytes,
-        confirmed.map((match) => match.text),
+        accepted.map((match) => match.text),
       );
 
       setOutput({
         bytes: sanitized.outputBytes,
         filename: createOutputName(selectedFile.file.name, {
-          suffix: "redacted",
+          suffix: accepted.length > 0 ? "redacted" : "sanitized",
         }),
+        redactedCount: accepted.length,
         redactionCheck,
         totalPages,
       });
       setStatus("success");
-      setMessage("Redacted PDF is ready");
+      setMessage("Reviewed PDF is ready");
     } catch (error) {
       setStatus("error");
       setMessage(
@@ -235,6 +249,7 @@ export function PrivacyRiskScannerWorkspace() {
 
   function processAnother() {
     setMatches([]);
+    setActiveMatchId(null);
     setReport(null);
     setOutput(null);
     setStatus("idle");
@@ -244,7 +259,11 @@ export function PrivacyRiskScannerWorkspace() {
   if (status === "success" && output) {
     return (
       <DownloadResultCard
-        description={`${output.totalPages} pages processed locally. Confirmed identifiers were rasterized and common metadata was stripped.`}
+        description={
+          output.redactedCount > 0
+            ? `${output.totalPages} pages processed locally. Accepted identifiers were rasterized and common metadata was stripped.`
+            : `${output.totalPages} pages processed locally. No suggestions were accepted; common metadata was stripped.`
+        }
         onDownload={() =>
           createDownload(
             new Blob([output.bytes], { type: "application/pdf" }),
@@ -252,9 +271,15 @@ export function PrivacyRiskScannerWorkspace() {
           )
         }
         onProcessAnother={processAnother}
-        title="Your redacted PDF is ready"
+        title={
+          output.redactedCount > 0
+            ? "Your redacted PDF is ready"
+            : "Your sanitized PDF is ready"
+        }
       >
-        <RedactionCheckNotice result={output.redactionCheck} />
+        {output.redactedCount > 0 ? (
+          <RedactionCheckNotice result={output.redactionCheck} />
+        ) : null}
       </DownloadResultCard>
     );
   }
@@ -297,6 +322,7 @@ export function PrivacyRiskScannerWorkspace() {
       {selectedFile && document ? (
         <section className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
           <MatchPreview
+            activeId={activeMatchId}
             document={document}
             matches={matches.filter(
               (match) => match.box.pageNumber === pageNumber,
@@ -318,71 +344,60 @@ export function PrivacyRiskScannerWorkspace() {
                 ))}
               </select>
             </label>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 hidden md:block">
               <Button
-                disabled={matches.length === 0}
-                onClick={() =>
-                  setMatches((current) =>
-                    current.map((match) => ({ ...match, confirmed: true })),
-                  )
-                }
-                type="button"
-                variant="secondary"
-              >
-                Confirm all
-              </Button>
-              <Button
-                className="hidden md:inline-flex"
                 disabled={!canExport}
                 onClick={() => void exportRedactedPdf()}
                 type="button"
               >
-                Download redacted PDF
+                {exportLabel}
               </Button>
             </div>
-            <ul className="mt-4 space-y-2">
-              {status === "scanning" ? (
-                <li className="text-sm text-zinc-600">Scanning locally…</li>
-              ) : matches.length === 0 ? (
-                <li className="text-sm text-zinc-600">
-                  No text-layer identifiers on this file. Structure notes still
-                  appear below.
-                </li>
-              ) : (
-                matches.map((match) => (
-                  <li
-                    className="rounded-lg bg-zinc-50 px-3 py-2 text-sm"
-                    key={match.id}
-                  >
-                    <label className="flex min-h-11 items-start gap-3 font-bold">
-                      <input
-                        checked={match.confirmed}
-                        className="mt-1 size-4 accent-red-600"
-                        onChange={() =>
-                          setMatches((current) =>
-                            current.map((item) =>
-                              item.id === match.id
-                                ? { ...item, confirmed: !item.confirmed }
-                                : item,
-                            ),
-                          )
-                        }
-                        type="checkbox"
-                      />
-                      <span>
-                        <span className="block text-xs font-bold tracking-wide text-red-600 uppercase">
-                          {privacyRiskLabels[match.kind]} · page{" "}
-                          {match.box.pageNumber}
-                        </span>
-                        <span className="mt-1 block font-semibold text-zinc-950">
-                          {match.text}
-                        </span>
-                      </span>
-                    </label>
-                  </li>
-                ))
-              )}
-            </ul>
+            <PiiReviewQueue
+              activeId={activeMatchId}
+              matches={matches.map((match) => ({
+                category: privacyRiskLabels[match.kind],
+                decision: match.decision,
+                evidence: riskEvidence(match.kind),
+                id: match.id,
+                pageNumber: match.box.pageNumber,
+                text: match.text,
+              }))}
+              onDecision={(id, decision) =>
+                setMatches((current) =>
+                  current.map((match) =>
+                    match.id === id ? { ...match, decision } : match,
+                  ),
+                )
+              }
+              onDecisionAll={(decision) =>
+                setMatches((current) =>
+                  current.map((match) =>
+                    match.decision === "pending"
+                      ? { ...match, decision }
+                      : match,
+                  ),
+                )
+              }
+              onView={(id, page) => {
+                setActiveMatchId(id);
+                setPageNumber(page);
+              }}
+            />
+            {report?.textlessPages.length ? (
+              <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                Manual review needed: no selectable text was found on page
+                {report.textlessPages.length === 1 ? " " : "s "}
+                {report.textlessPages.join(", ")}. These pages may be scans or
+                blank; this search could not inspect image text.
+              </p>
+            ) : null}
+            {pendingCount > 0 ? (
+              <p className="mt-3 text-sm font-semibold text-amber-900">
+                Review {pendingCount} pending suggestion
+                {pendingCount === 1 ? "" : "s"} before export.
+              </p>
+            ) : null}
             {report?.notes.length ? (
               <div className="mt-5 space-y-3">
                 {report.notes.map((note) => (
@@ -430,7 +445,7 @@ export function PrivacyRiskScannerWorkspace() {
       </div>
       <MobileActionBar
         disabled={!canExport}
-        label="Download redacted PDF"
+        label={exportLabel}
         onClick={() => void exportRedactedPdf()}
       />
     </div>
@@ -438,10 +453,12 @@ export function PrivacyRiskScannerWorkspace() {
 }
 
 function MatchPreview({
+  activeId,
   document,
   matches,
   pageNumber,
 }: {
+  activeId: string | null;
   document: PDFDocumentProxy;
   matches: readonly ListedMatch[];
   pageNumber: number;
@@ -494,11 +511,7 @@ function MatchPreview({
       {matches.map((match) => (
         <span
           aria-hidden="true"
-          className={
-            match.confirmed
-              ? "pointer-events-none absolute bg-black/75"
-              : "pointer-events-none absolute bg-amber-400/55"
-          }
+          className={`pointer-events-none absolute ${match.decision === "accepted" ? "bg-black/75" : match.decision === "rejected" ? "bg-zinc-400/30" : "bg-amber-400/55"} ${activeId === match.id ? "ring-2 ring-red-600" : ""}`}
           key={match.id}
           style={{
             height: `${match.box.height}%`,
@@ -510,4 +523,17 @@ function MatchPreview({
       ))}
     </div>
   );
+}
+
+function riskEvidence(kind: PrivacyRiskMatch["kind"]) {
+  if (kind === "aadhaar") {
+    return "Format and Verhoeff checksum matched. Ownership is not verified.";
+  }
+  if (kind === "card") {
+    return "Card-number pattern and Luhn checksum matched. Ownership is not verified.";
+  }
+  if (["pan", "gst", "ifsc", "upi"].includes(kind)) {
+    return "Identifier format matched in selectable text; review the page context.";
+  }
+  return "Pattern matched in selectable text; review the page context.";
 }

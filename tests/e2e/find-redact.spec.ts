@@ -1,7 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
-
-import { createTextPdfBytes } from "../fixtures/pdf";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -9,9 +7,16 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
   page,
 }) => {
   const leakedRequests: string[] = [];
-  const sourcePdf = await createTextPdfBytes(
-    "Keep CONFIDENTIAL-TOKEN in this file",
-  );
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  pdf.addPage([320, 420]);
+  pdf.addPage([320, 420]).drawText("Keep CONFIDENTIAL-TOKEN in this file", {
+    font,
+    size: 16,
+    x: 32,
+    y: 360,
+  });
+  const sourcePdf = await pdf.save();
 
   page.on("request", (request) => {
     const body = request.postData() ?? "";
@@ -34,9 +39,31 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
   await expect(page.getByText("CONFIDENTIAL-TOKEN")).toBeVisible({
     timeout: 20_000,
   });
-  await page.getByRole("button", { name: "Confirm all" }).click();
+  await expect(
+    page.getByText(/Manual review needed: no selectable text/),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Redact accepted matches" }).first(),
+  ).toBeDisabled();
   await page
-    .getByRole("button", { name: "Redact confirmed matches" })
+    .getByRole("button", { name: "View Custom phrase suggestion 1 on page 2" })
+    .click();
+  await expect(page.locator("select").first()).toHaveValue("2");
+  await page
+    .getByRole("button", {
+      name: "Reject Custom phrase suggestion 1 on page 2",
+    })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Redact accepted matches" }).first(),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", {
+      name: "Accept Custom phrase suggestion 1 on page 2",
+    })
+    .click();
+  await page
+    .getByRole("button", { name: "Redact accepted matches" })
     .first()
     .click();
   await expect(
@@ -51,7 +78,7 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
 
   expect(download.filename).toBe("secret-redacted.pdf");
   expect(download.bytes.toString("latin1")).not.toContain("CONFIDENTIAL-TOKEN");
-  expect(output.getPageCount()).toBe(1);
+  expect(output.getPageCount()).toBe(2);
   expect(leakedRequests).toEqual([]);
 });
 

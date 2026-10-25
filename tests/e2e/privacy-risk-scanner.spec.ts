@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
-
-import { createTextPdfBytes } from "../fixtures/pdf";
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 
 test.describe.configure({ timeout: 60_000 });
 
@@ -9,9 +8,21 @@ test("scans an email and downloads a redacted copy without leaking the token", a
   page,
 }) => {
   const leakedRequests: string[] = [];
-  const sourcePdf = await createTextPdfBytes(
-    "Contact jane.secret@example.com for payroll",
-  );
+  const source = await PDFDocument.create();
+  const font = await source.embedFont(StandardFonts.Helvetica);
+  source.addPage([320, 420]).drawText("Contact jane.secret@example.com", {
+    font,
+    size: 13,
+    x: 24,
+    y: 360,
+  });
+  source.addPage([320, 420]).drawText("Keep keep@example.com", {
+    font,
+    size: 13,
+    x: 24,
+    y: 360,
+  });
+  const sourcePdf = await source.save();
 
   page.on("request", (request) => {
     const body = request.postData() ?? "";
@@ -29,6 +40,28 @@ test("scans an email and downloads a redacted copy without leaking the token", a
   await expect(page.getByText("jane.secret@example.com")).toBeVisible({
     timeout: 20_000,
   });
+  await expect(
+    page.getByText("2 pending · 0 accepted · 0 rejected"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Download sanitized PDF" }).first(),
+  ).toBeDisabled();
+  await page
+    .getByRole("button", {
+      name: "Reject Email Address suggestion 1 on page 2",
+    })
+    .click();
+  await expect(
+    page.getByText("1 pending · 0 accepted · 1 rejected"),
+  ).toBeVisible();
+  await page
+    .getByRole("button", {
+      name: "Accept Email Address suggestion 1 on page 1",
+    })
+    .click();
+  await expect(
+    page.getByText("0 pending · 1 accepted · 1 rejected"),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Download redacted PDF" })
     .first()
@@ -47,7 +80,20 @@ test("scans an email and downloads a redacted copy without leaking the token", a
   expect(download.bytes.toString("latin1")).not.toContain(
     "jane.secret@example.com",
   );
-  expect(output.getPageCount()).toBe(1);
+  expect(output.getPageCount()).toBe(2);
+  const loadingTask = getDocument({
+    data: new Uint8Array(download.bytes),
+  });
+  try {
+    const rendered = await loadingTask.promise;
+    const secondPage = await rendered.getPage(2);
+    const text = await secondPage.getTextContent();
+    expect(
+      text.items.map((item) => ("str" in item ? item.str : "")).join(" "),
+    ).toContain("keep@example.com");
+  } finally {
+    await loadingTask.destroy();
+  }
   expect(leakedRequests).toEqual([]);
 });
 

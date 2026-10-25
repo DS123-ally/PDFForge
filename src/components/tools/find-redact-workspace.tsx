@@ -10,6 +10,10 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import {
+  PiiReviewQueue,
+  type ReviewDecision,
+} from "@/components/tools/pii-review-queue";
 import { RedactionCheckNotice } from "@/components/tools/redaction-check-notice";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -27,7 +31,7 @@ import {
   type RedactionCheckResult,
 } from "@/lib/pdf/redaction-check";
 
-type ListedMatch = PiiMatch & { confirmed: boolean; id: string };
+type ListedMatch = PiiMatch & { decision: ReviewDecision; id: string };
 
 const allPresets: PiiPreset[] = ["email", "phone", "id"];
 
@@ -39,6 +43,8 @@ export function FindRedactWorkspace() {
   const [presets, setPresets] = useState<PiiPreset[]>(allPresets);
   const [customPhrase, setCustomPhrase] = useState("");
   const [matches, setMatches] = useState<ListedMatch[]>([]);
+  const [activeMatchId, setActiveMatchId] = useState<string | null>(null);
+  const [textlessPages, setTextlessPages] = useState<number[]>([]);
   const [status, setStatus] = useState<
     "idle" | "searching" | "processing" | "success" | "error"
   >("idle");
@@ -50,17 +56,23 @@ export function FindRedactWorkspace() {
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
-  const confirmed = matches.filter((match) => match.confirmed);
+  const accepted = matches.filter((match) => match.decision === "accepted");
+  const pendingCount = matches.filter(
+    (match) => match.decision === "pending",
+  ).length;
   const canSearch =
     Boolean(selectedFile && document) && status !== "processing";
   const canRedact =
-    Boolean(selectedFile && document && confirmed.length > 0) &&
+    Boolean(selectedFile && document && accepted.length > 0) &&
+    pendingCount === 0 &&
     status !== "processing" &&
     status !== "searching";
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
     setMatches([]);
+    setActiveMatchId(null);
+    setTextlessPages([]);
     setPageNumber(1);
     setStatus("idle");
     setMessage("Ready");
@@ -116,22 +128,28 @@ export function FindRedactWorkspace() {
     setOutput(null);
 
     try {
-      const found = await findPiiInDocument(document, {
-        customPhrase,
-        presets,
-      });
+      const pagesWithoutText: number[] = [];
+      const found = await findPiiInDocument(
+        document,
+        { customPhrase, presets },
+        (page, hasSelectableText) => {
+          if (!hasSelectableText) pagesWithoutText.push(page);
+        },
+      );
+      setTextlessPages(pagesWithoutText);
+      setActiveMatchId(null);
       setMatches(
         found.map((match, index) => ({
           ...match,
-          confirmed: false,
-          id: `match-${index}-${match.text}`,
+          decision: "pending",
+          id: `match-${index}`,
         })),
       );
       setStatus("idle");
       setMessage(
         found.length === 0
           ? "No text-layer matches. Scanned pages without selectable text will not appear."
-          : `${found.length} match${found.length === 1 ? "" : "es"} found. Confirm each one before redacting.`,
+          : `${found.length} suggestion${found.length === 1 ? "" : "s"} found. Review each one before redacting.`,
       );
     } catch {
       setStatus("error");
@@ -140,18 +158,23 @@ export function FindRedactWorkspace() {
   }
 
   async function runRedaction() {
-    if (!selectedFile || !document || confirmed.length === 0) {
+    if (
+      !selectedFile ||
+      !document ||
+      accepted.length === 0 ||
+      pendingCount > 0
+    ) {
       return;
     }
 
     setStatus("processing");
-    setMessage("Rasterizing confirmed matches locally");
+    setMessage("Rasterizing accepted matches locally");
     setOutput(null);
 
     try {
       const regions = [];
 
-      for (const match of confirmed) {
+      for (const match of accepted) {
         const page = await document.getPage(match.box.pageNumber);
         const viewport = page.getViewport({ scale: 1 });
         regions.push(
@@ -170,7 +193,7 @@ export function FindRedactWorkspace() {
       });
       const redactionCheck = await verifyTokensRemovedFromTextLayer(
         result.outputBytes,
-        confirmed.map((match) => match.text),
+        accepted.map((match) => match.text),
       );
       setOutput({
         bytes: result.outputBytes,
@@ -192,6 +215,8 @@ export function FindRedactWorkspace() {
 
   function processAnother() {
     setMatches([]);
+    setActiveMatchId(null);
+    setTextlessPages([]);
     setOutput(null);
     setStatus("idle");
     setClearSignal((signal) => signal + 1);
@@ -239,7 +264,7 @@ export function FindRedactWorkspace() {
           <h2 className="text-lg font-black">Find PII in the text layer</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-600">
             Pick patterns or type a phrase. Matches are highlighted for review.
-            Only confirmed hits are rasterized with the same redaction path as
+            Only accepted hits are rasterized with the same redaction path as
             Redact PDF. Scanned pages without a text layer will not match.
           </p>
           <fieldset className="mt-4">
@@ -269,25 +294,13 @@ export function FindRedactWorkspace() {
               value={customPhrase}
             />
           </label>
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-4">
             <Button
               disabled={!canSearch || status === "searching"}
               onClick={() => void searchMatches()}
               type="button"
             >
               Find matches
-            </Button>
-            <Button
-              disabled={matches.length === 0}
-              onClick={() =>
-                setMatches((current) =>
-                  current.map((match) => ({ ...match, confirmed: true })),
-                )
-              }
-              type="button"
-              variant="secondary"
-            >
-              Confirm all
             </Button>
           </div>
         </section>
@@ -296,6 +309,7 @@ export function FindRedactWorkspace() {
       {selectedFile && document ? (
         <section className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
           <MatchPreview
+            activeId={activeMatchId}
             document={document}
             matches={matches.filter(
               (match) => match.box.pageNumber === pageNumber,
@@ -317,52 +331,64 @@ export function FindRedactWorkspace() {
                 ))}
               </select>
             </label>
-            <ul className="mt-4 space-y-2">
-              {matches.length === 0 ? (
-                <li className="text-sm text-zinc-600">
-                  Run Find matches to list hits.
-                </li>
-              ) : (
-                matches.map((match) => (
-                  <li
-                    className="rounded-lg bg-zinc-50 px-3 py-2 text-sm"
-                    key={match.id}
-                  >
-                    <label className="flex min-h-11 items-start gap-3 font-bold">
-                      <input
-                        checked={match.confirmed}
-                        className="mt-1 size-4 accent-red-600"
-                        onChange={() =>
-                          setMatches((current) =>
-                            current.map((item) =>
-                              item.id === match.id
-                                ? { ...item, confirmed: !item.confirmed }
-                                : item,
-                            ),
-                          )
-                        }
-                        type="checkbox"
-                      />
-                      <span>
-                        <span className="block text-xs font-bold tracking-wide text-red-600 uppercase">
-                          {match.kind} · page {match.box.pageNumber}
-                        </span>
-                        <span className="mt-1 block font-semibold text-zinc-950">
-                          {match.text}
-                        </span>
-                      </span>
-                    </label>
-                  </li>
-                ))
-              )}
-            </ul>
+            <PiiReviewQueue
+              activeId={activeMatchId}
+              matches={matches.map((match) => ({
+                category:
+                  match.kind === "custom"
+                    ? "Custom phrase"
+                    : piiPresetLabels[match.kind],
+                decision: match.decision,
+                evidence:
+                  match.kind === "custom"
+                    ? "Exact phrase found in selectable text."
+                    : "Pattern found in selectable text; review the surrounding page.",
+                id: match.id,
+                pageNumber: match.box.pageNumber,
+                text: match.text,
+              }))}
+              onDecision={(id, decision) =>
+                setMatches((current) =>
+                  current.map((match) =>
+                    match.id === id ? { ...match, decision } : match,
+                  ),
+                )
+              }
+              onDecisionAll={(decision) =>
+                setMatches((current) =>
+                  current.map((match) =>
+                    match.decision === "pending"
+                      ? { ...match, decision }
+                      : match,
+                  ),
+                )
+              }
+              onView={(id, page) => {
+                setActiveMatchId(id);
+                setPageNumber(page);
+              }}
+            />
+            {textlessPages.length > 0 ? (
+              <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                Manual review needed: no selectable text was found on page
+                {textlessPages.length === 1 ? " " : "s "}
+                {textlessPages.join(", ")}. These pages may be scans or blank;
+                pattern search could not inspect image text.
+              </p>
+            ) : null}
+            {pendingCount > 0 ? (
+              <p className="mt-3 text-sm font-semibold text-amber-900">
+                Review {pendingCount} pending suggestion
+                {pendingCount === 1 ? "" : "s"} before redacting.
+              </p>
+            ) : null}
             <div className="mt-5 hidden md:block">
               <Button
                 disabled={!canRedact}
                 onClick={() => void runRedaction()}
                 type="button"
               >
-                Redact confirmed matches
+                Redact accepted matches
               </Button>
             </div>
           </div>
@@ -396,7 +422,7 @@ export function FindRedactWorkspace() {
       <MobileActionBar
         disabled={matches.length === 0 ? !canSearch : !canRedact}
         label={
-          matches.length === 0 ? "Find matches" : "Redact confirmed matches"
+          matches.length === 0 ? "Find matches" : "Redact accepted matches"
         }
         onClick={() =>
           void (matches.length === 0 ? searchMatches() : runRedaction())
@@ -407,10 +433,12 @@ export function FindRedactWorkspace() {
 }
 
 function MatchPreview({
+  activeId,
   document,
   matches,
   pageNumber,
 }: {
+  activeId: string | null;
   document: PDFDocumentProxy;
   matches: readonly ListedMatch[];
   pageNumber: number;
@@ -463,11 +491,7 @@ function MatchPreview({
       {matches.map((match) => (
         <span
           aria-hidden="true"
-          className={
-            match.confirmed
-              ? "pointer-events-none absolute bg-black/75"
-              : "pointer-events-none absolute bg-amber-400/55"
-          }
+          className={`pointer-events-none absolute ${match.decision === "accepted" ? "bg-black/75" : match.decision === "rejected" ? "bg-zinc-400/30" : "bg-amber-400/55"} ${activeId === match.id ? "ring-2 ring-red-600" : ""}`}
           key={match.id}
           style={{
             height: `${match.box.height}%`,
