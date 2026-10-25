@@ -19,7 +19,7 @@ export const compressFidelity: Record<
   pictures: {
     label: "Page pictures",
     detail:
-      "Each page is drawn as a JPEG in a new PDF. This is the mode that shrinks scans and photo pages. Selectable text, links, and form fields are not kept.",
+      "Each page is drawn as a JPEG in a new PDF. This can shrink scans and photo pages. Selectable text, links, forms, attachments, and signatures are not kept.",
   },
   rewrite: {
     label: "Lossless rewrite",
@@ -37,8 +37,10 @@ export const picturePresets: Record<
   smaller: { label: "Smaller", quality: 0.55, scale: 1 },
 };
 
-const maxPicturePages = 80;
 const maxEdge = 4096;
+const minimumPictureQuality = 0.38;
+const minimumPictureScale = 0.75;
+const mebibyte = 1024 * 1024;
 
 export class CompressPdfError extends Error {
   constructor(message: string) {
@@ -53,8 +55,18 @@ export type CompressResult = {
   originalBytes: number;
   outputBytes: number;
   pageCount: number;
+  pictureSettings?: { quality: number; scale: number };
   warnings: string[];
 };
+
+export function parseTargetMegabytes(value: string) {
+  if (!value.trim()) return undefined;
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0.01 || amount > 2048) {
+    throw new CompressPdfError("Enter a target from 0.01 to 2048 MB.");
+  }
+  return Math.round(amount * mebibyte);
+}
 
 export async function rewritePdf(bytes: Uint8Array): Promise<CompressResult> {
   const document = await loadSource(bytes);
@@ -74,9 +86,11 @@ export async function rewritePdf(bytes: Uint8Array): Promise<CompressResult> {
 export async function picturePdf(
   bytes: Uint8Array,
   preset: PicturePresetId,
+  options: PictureOptions = {},
 ): Promise<CompressResult> {
-  const pages = await renderPicturePages(bytes, picturePresets[preset]);
-  const output = await picturePagesToPdf(pages.pages);
+  const settings = picturePresets[preset];
+  const rendered = await renderPicturePdf(bytes, settings, options);
+  const output = rendered.bytes;
   const keptOriginal = output.byteLength >= bytes.byteLength;
 
   return {
@@ -84,8 +98,94 @@ export async function picturePdf(
     keptOriginal,
     originalBytes: bytes.byteLength,
     outputBytes: keptOriginal ? bytes.byteLength : output.byteLength,
-    pageCount: pages.pages.length,
-    warnings: pages.warnings,
+    pageCount: rendered.pageCount,
+    pictureSettings: keptOriginal ? undefined : settings,
+    warnings: rendered.warnings,
+  };
+}
+
+export async function picturePdfToTarget(
+  bytes: Uint8Array,
+  preset: PicturePresetId,
+  targetBytes: number,
+  options: PictureOptions = {},
+): Promise<CompressResult> {
+  if (!Number.isFinite(targetBytes) || targetBytes < 1) {
+    throw new CompressPdfError("Enter a valid target size.");
+  }
+
+  if (bytes.byteLength <= targetBytes) {
+    return {
+      bytes,
+      keptOriginal: true,
+      originalBytes: bytes.byteLength,
+      outputBytes: bytes.byteLength,
+      pageCount: await countPages(bytes),
+      warnings: [],
+    };
+  }
+
+  const candidates = targetPictureSettings(preset);
+  let best: {
+    bytes: Uint8Array;
+    pageCount: number;
+    settings: PictureSettings;
+    warnings: string[];
+  } | null = null;
+
+  for (const [index, settings] of candidates.entries()) {
+    if (options.signal?.aborted)
+      throw new CompressPdfError("Compression cancelled.");
+    const rendered = await renderPicturePdf(bytes, settings, {
+      ...options,
+      onProgress: (_attempt, _attempts, page, total) =>
+        options.onProgress?.(index + 1, candidates.length, page, total),
+    });
+
+    if (
+      rendered.bytes.byteLength < bytes.byteLength &&
+      (!best || rendered.bytes.byteLength < best.bytes.byteLength)
+    ) {
+      best = { ...rendered, settings };
+    }
+
+    if (rendered.bytes.byteLength <= targetBytes) {
+      return {
+        bytes: rendered.bytes,
+        keptOriginal: false,
+        originalBytes: bytes.byteLength,
+        outputBytes: rendered.bytes.byteLength,
+        pageCount: rendered.pageCount,
+        pictureSettings: settings,
+        warnings: rendered.warnings,
+      };
+    }
+  }
+
+  if (!best) {
+    return {
+      bytes,
+      keptOriginal: true,
+      originalBytes: bytes.byteLength,
+      outputBytes: bytes.byteLength,
+      pageCount: await countPages(bytes),
+      warnings: [
+        "The target could not be reached without making the file larger.",
+      ],
+    };
+  }
+
+  return {
+    bytes: best.bytes,
+    keptOriginal: false,
+    originalBytes: bytes.byteLength,
+    outputBytes: best.bytes.byteLength,
+    pageCount: best.pageCount,
+    pictureSettings: best.settings,
+    warnings: [
+      ...best.warnings,
+      "The target could not be reached within the available picture quality range.",
+    ],
   };
 }
 
@@ -112,9 +212,64 @@ export async function picturePagesToPdf(
   return savePdf(pdf);
 }
 
-async function renderPicturePages(
+type PictureSettings = { quality: number; scale: number };
+type PictureOptions = {
+  onProgress?: (
+    attempt: number,
+    attempts: number,
+    page: number,
+    pages: number,
+  ) => void;
+  signal?: AbortSignal;
+};
+
+function targetPictureSettings(preset: PicturePresetId): PictureSettings[] {
+  const preferred = picturePresets[preset];
+  const candidates = [
+    preferred,
+    {
+      quality: Math.min(preferred.quality, 0.7),
+      scale: Math.min(preferred.scale, 1.5),
+    },
+    {
+      quality: Math.min(preferred.quality, 0.55),
+      scale: Math.min(preferred.scale, 1.2),
+    },
+    {
+      quality: Math.min(preferred.quality, 0.45),
+      scale: Math.min(preferred.scale, 1),
+    },
+    { quality: minimumPictureQuality, scale: minimumPictureScale },
+  ];
+  return candidates.filter(
+    (candidate, index) =>
+      candidates.findIndex(
+        (other) =>
+          other.quality === candidate.quality &&
+          other.scale === candidate.scale,
+      ) === index,
+  );
+}
+
+async function countPages(bytes: Uint8Array) {
+  const pdfjs = await getPdfJs();
+  const loadingTask = pdfjs.getDocument({
+    data: bytes.slice(),
+    disableAutoFetch: true,
+    disableStream: true,
+    useWorkerFetch: false,
+  });
+  try {
+    return (await loadingTask.promise).numPages;
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
+async function renderPicturePdf(
   bytes: Uint8Array,
-  preset: { quality: number; scale: number },
+  settings: PictureSettings,
+  options: PictureOptions,
 ) {
   const pdfjs = await getPdfJs();
   const loadingTask = pdfjs.getDocument({
@@ -127,19 +282,15 @@ async function renderPicturePages(
   try {
     const document = await loadingTask.promise;
 
-    if (document.numPages > maxPicturePages) {
-      throw new CompressPdfError(
-        `Picture mode can redraw up to ${maxPicturePages} pages in this browser.`,
-      );
-    }
-
-    const pages: { height: number; jpeg: Uint8Array; width: number }[] = [];
+    const output = await PDFDocument.create();
     let clamped = false;
 
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      if (options.signal?.aborted)
+        throw new CompressPdfError("Compression cancelled.");
       const page = await document.getPage(pageNumber);
       const base = page.getViewport({ scale: 1 });
-      let scale = preset.scale;
+      let scale = settings.scale;
 
       if (base.width * scale > maxEdge || base.height * scale > maxEdge) {
         scale = Math.min(maxEdge / base.width, maxEdge / base.height);
@@ -160,19 +311,24 @@ async function renderPicturePages(
       context.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvas, canvasContext: context, viewport }).promise;
       page.cleanup();
-      pages.push({
+      const jpeg = await canvasToJpeg(canvas, settings.quality);
+      const image = await output.embedJpg(jpeg);
+      output.addPage([base.width, base.height]).drawImage(image, {
         height: base.height,
-        jpeg: await canvasToJpeg(canvas, preset.quality),
         width: base.width,
+        x: 0,
+        y: 0,
       });
       canvas.width = 0;
       canvas.height = 0;
+      options.onProgress?.(1, 1, pageNumber, document.numPages);
     }
 
     await document.cleanup();
 
     return {
-      pages,
+      bytes: await savePdf(output),
+      pageCount: document.numPages,
       warnings: clamped
         ? ["A page was drawn smaller so it would fit in this browser."]
         : [],

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   FileUploader,
@@ -18,7 +18,9 @@ import { createOutputName } from "@/lib/files/create-output-name";
 import {
   CompressPdfError,
   compressFidelity,
+  parseTargetMegabytes,
   picturePdf,
+  picturePdfToTarget,
   picturePresets,
   rewritePdf,
   type CompressMode,
@@ -33,6 +35,10 @@ export function CompressPdfWorkspace() {
   const [clearSignal, setClearSignal] = useState(0);
   const [mode, setMode] = useState<CompressMode>("rewrite");
   const [preset, setPreset] = useState<PicturePresetId>("balanced");
+  const [targetInput, setTargetInput] = useState("");
+  const [progress, setProgress] = useState<number | undefined>();
+  const abortRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef(0);
   const [status, setStatus] = useState<
     "idle" | "processing" | "success" | "error"
   >("idle");
@@ -43,23 +49,53 @@ export function CompressPdfWorkspace() {
     keptOriginal: boolean;
     originalBytes: number;
     outputBytes: number;
+    pictureSettings?: { quality: number; scale: number };
+    targetBytes?: number;
     warnings: string[];
   } | null>(null);
   const selectedFile = files[0];
-  const canCompress = Boolean(selectedFile) && status !== "processing";
+  let targetError: string | null = null;
+  try {
+    parseTargetMegabytes(targetInput);
+  } catch (error) {
+    targetError =
+      error instanceof Error ? error.message : "Enter a valid target size.";
+  }
+  const canCompress =
+    Boolean(selectedFile) && status !== "processing" && !targetError;
+
+  useEffect(() => () => abortRef.current?.abort(), []);
+
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
+    abortRef.current?.abort();
+    runIdRef.current += 1;
     setFiles(nextFiles);
     setOutput(null);
     setStatus("idle");
     setMessage("Ready");
+    setProgress(undefined);
   }, []);
+
+  function cancelCompression() {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    runIdRef.current += 1;
+    setStatus("idle");
+    setMessage("Compression cancelled");
+    setProgress(undefined);
+  }
 
   async function compress() {
     if (!selectedFile) {
       return;
     }
 
+    const runId = ++runIdRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const targetBytes = parseTargetMegabytes(targetInput);
     setStatus("processing");
+    setProgress(undefined);
     setMessage(
       mode === "rewrite"
         ? "Rewriting the PDF in this tab"
@@ -69,10 +105,30 @@ export function CompressPdfWorkspace() {
 
     try {
       const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
+      if (controller.signal.aborted) return;
       const result =
         mode === "rewrite"
           ? await rewritePdf(bytes)
-          : await picturePdf(bytes, preset);
+          : targetBytes
+            ? await picturePdfToTarget(bytes, preset, targetBytes, {
+                signal: controller.signal,
+                onProgress: (attempt, attempts, page, pages) => {
+                  setProgress(
+                    Math.round(((attempt - 1 + page / pages) / attempts) * 100),
+                  );
+                  setMessage(
+                    `Trying picture settings ${attempt} of ${attempts}, page ${page} of ${pages}`,
+                  );
+                },
+              })
+            : await picturePdf(bytes, preset, {
+                signal: controller.signal,
+                onProgress: (_attempt, _attempts, page, pages) => {
+                  setProgress(Math.round((page / pages) * 100));
+                  setMessage(`Redrawing page ${page} of ${pages}`);
+                },
+              });
+      if (controller.signal.aborted || runId !== runIdRef.current) return;
       setOutput({
         bytes: result.bytes,
         filename: createOutputName(selectedFile.file.name, {
@@ -82,17 +138,28 @@ export function CompressPdfWorkspace() {
         keptOriginal: result.keptOriginal,
         originalBytes: result.originalBytes,
         outputBytes: result.outputBytes,
-        warnings: result.warnings,
+        pictureSettings: result.pictureSettings,
+        targetBytes,
+        warnings:
+          targetBytes && result.outputBytes > targetBytes && mode === "rewrite"
+            ? [
+                ...result.warnings,
+                "Lossless rewriting could not reach the target. Choose Page pictures if losing selectable text and interactive content is acceptable.",
+              ]
+            : result.warnings,
       });
       setStatus("success");
       setMessage("PDF ready");
     } catch (error) {
+      if (controller.signal.aborted || runId !== runIdRef.current) return;
       setStatus("error");
       setMessage(
         error instanceof CompressPdfError
           ? error.message
           : "This PDF could not be compressed.",
       );
+    } finally {
+      if (runId === runIdRef.current) abortRef.current = null;
     }
   }
 
@@ -132,6 +199,7 @@ export function CompressPdfWorkspace() {
                 <input
                   checked={selected}
                   className="sr-only"
+                  disabled={status === "processing"}
                   name="compress-mode"
                   onChange={() => {
                     setMode(entry);
@@ -152,6 +220,35 @@ export function CompressPdfWorkspace() {
           })}
         </div>
       </fieldset>
+      <label className="mt-5 block text-sm font-bold text-zinc-950">
+        Target size (MB, optional)
+        <input
+          className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+          disabled={status === "processing"}
+          inputMode="decimal"
+          max={2048}
+          min={0.01}
+          onChange={(event) => {
+            setTargetInput(event.target.value);
+            setOutput(null);
+            setStatus("idle");
+          }}
+          placeholder="For example, 2"
+          step={0.01}
+          type="number"
+          value={targetInput}
+        />
+      </label>
+      <p className="mt-2 text-xs leading-5 text-zinc-600">
+        Set a maximum output size. Lossless rewrite keeps text selectable; Page
+        pictures can reduce image quality to try to reach the target. The result
+        may remain above the target when further reduction would be too severe.
+      </p>
+      {targetError ? (
+        <p className="mt-2 text-xs text-red-700" role="alert">
+          {targetError}
+        </p>
+      ) : null}
       {mode === "pictures" ? (
         <fieldset className="mt-4">
           <legend className="text-sm font-bold text-zinc-950">
@@ -170,8 +267,13 @@ export function CompressPdfWorkspace() {
                 <input
                   checked={preset === entry}
                   className="sr-only"
+                  disabled={status === "processing"}
                   name="picture-size"
-                  onChange={() => setPreset(entry)}
+                  onChange={() => {
+                    setPreset(entry);
+                    setOutput(null);
+                    setStatus("idle");
+                  }}
                   type="radio"
                   value={entry}
                 />
@@ -182,7 +284,17 @@ export function CompressPdfWorkspace() {
         </fieldset>
       ) : null}
       {status === "processing" ? (
-        <ProgressIndicator className="mt-5" label={message} />
+        <div className="mt-5">
+          <ProgressIndicator label={message} value={progress} />
+          <Button
+            className="mt-3"
+            onClick={cancelCompression}
+            type="button"
+            variant="secondary"
+          >
+            Cancel compression
+          </Button>
+        </div>
       ) : null}
       {status === "error" ? (
         <div className="mt-5">
@@ -236,8 +348,23 @@ function describeOutput(output: {
   keptOriginal: boolean;
   originalBytes: number;
   outputBytes: number;
+  pictureSettings?: { quality: number; scale: number };
+  targetBytes?: number;
 }) {
   const sizes = `${formatFileSize(output.originalBytes)} to ${formatFileSize(output.outputBytes)}.`;
+
+  if (output.targetBytes) {
+    const target = formatFileSize(output.targetBytes);
+    const result =
+      output.outputBytes <= output.targetBytes
+        ? `Target met (${target}).`
+        : `Target not reached (${target}).`;
+    const settings = output.pictureSettings
+      ? ` Used ${Math.round(output.pictureSettings.quality * 100)}% JPEG quality at ${output.pictureSettings.scale}x resolution.`
+      : "";
+    const original = output.keptOriginal ? " The original PDF was kept." : "";
+    return `${sizes} ${result}${original}${settings}`;
+  }
 
   if (output.keptOriginal) {
     return `${sizes} The new copy was not smaller, so this download is your original file.`;

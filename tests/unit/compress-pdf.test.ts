@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   CompressPdfError,
   compressFidelity,
+  parseTargetMegabytes,
   picturePagesToPdf,
   rewritePdf,
 } from "@/lib/pdf/compress-pdf";
@@ -31,6 +32,12 @@ const tinyJpeg = Uint8Array.from([
 ]);
 
 describe("compress pdf", () => {
+  it("parses an optional target in MB", () => {
+    expect(parseTargetMegabytes("")).toBeUndefined();
+    expect(parseTargetMegabytes("2")).toBe(2 * 1024 * 1024);
+    expect(() => parseTargetMegabytes("0")).toThrow("0.01 to 2048 MB");
+    expect(() => parseTargetMegabytes("not-a-size")).toThrow("0.01 to 2048 MB");
+  });
   it("names the two local modes", () => {
     expect(compressFidelity.rewrite.label).toBe("Lossless rewrite");
     expect(compressFidelity.pictures.label).toBe("Page pictures");
