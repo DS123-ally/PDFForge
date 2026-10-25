@@ -1,228 +1,211 @@
 # PDFForge
 
-PDFForge is a privacy-first PDF studio. The Next.js app is only a shell: **every document operation runs in the visitor’s browser**. Files, extracted text, metadata, and passwords are not uploaded, stored on a server, or sent to a third-party processing API.
+PDFForge is a browser-based PDF and document workspace for preparing files to share. Its server serves the website, static assets, and a health endpoint. Document reading, conversion, editing, OCR, checks, and download creation run in the visitor's browser. The app has no document-upload or conversion API, account service, or application database.
 
-The public product name is **PDFForge**. Older Figma frames may still show the placeholder brand “PDFLocal.”
+The current catalog contains **35 tools** across Organize, Edit, Convert, Privacy, Security, and Business. Tools are available as individual pages and through a noindex workspace. This README describes the implemented application; [docs/architecture.md](docs/architecture.md) is an earlier planning record.
 
-## Why this architecture
+## Quick start
 
-Typical “online PDF tools” send your file to a conversion server. PDFForge inverts that:
-
-```mermaid
-flowchart LR
-  user[Visitor]
-  edge[Next.js HTML JS WASM]
-  tab[Browser tab]
-  worker[PDF Web Worker]
-  user -->|"opens site"| edge
-  edge -->|"same-origin assets"| tab
-  tab -->|"PDF bytes stay here"| worker
-  worker -->|"download in tab"| user
-```
-
-Extra users cost the host **bandwidth for JS/OCR assets**, not CPU for their PDFs. Do not add an upload or conversion API to “scale”; that would break the privacy model.
-
-## Architecture
-
-### Layers
-
-| Layer                           | Responsibility                                                                                                    |
-| ------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| **Edge / Node**                 | Serve pages, hashed `/_next/static` files, `/ocr` WASM/lang data, `/sw.js`. `GET /health` for probes. No PDF I/O. |
-| **Next.js App Router**          | Marketing routes, SEO, CSP nonces in [`src/proxy.ts`](src/proxy.ts), tool pages at `/tools/[slug]`.               |
-| **React workspaces**            | UI only. They never mutate PDF bytes themselves.                                                                  |
-| **`src/lib/*`**                 | Validation, PDF.js rendering/text, pdf-lib edits, OCR, OOXML/HTML convert, recipes, GST invoices.                 |
-| **`src/workers/pdf.worker.ts`** | Isolated thread for merge/split/organize and other mutations.                                                     |
-| **Browser**                     | File API, memory, downloads. Optional PWA shell cache (never document bytes).                                     |
-
-### Request vs document path
-
-- **Host may see:** public paths (`/`, `/tools/merge-pdf`), hashed static URLs. Access logs must not include filenames or query strings that might name files.
-- **Host must not see:** PDF bytes, passwords, extracted text, OCR output, hashes of user files beyond what the user keeps locally.
-
-Security headers and a nonce-based Content-Security-Policy apply on HTML. PDF.js workers, Tesseract, and fonts are **same-origin** (`public/ocr`, vendor copies). No CDN on the document-processing path.
-
-### Repository layout
-
-```text
-pdfforge/
-├── src/
-│   ├── app/                 # /, /tools, /tools/[tool], /workspace, /compare, /for, /privacy, /about, /offline, /health
-│   ├── proxy.ts             # CSP nonce + security headers
-│   ├── components/
-│   │   ├── home/            # Landing: hero, solutions, tools, recipes, pricing
-│   │   ├── layout/          # Header, footer, page shell
-│   │   ├── pdf/             # Uploader, thumbnails (no byte mutation)
-│   │   ├── tools/           # Per-tool workspaces
-│   │   ├── privacy/         # Cleanup, hash-URL, extension guard
-│   │   └── pwa/
-│   ├── config/              # tools.ts, SEO, comparisons, industries, site URL
-│   ├── hooks/               # Worker orchestration
-│   ├── lib/
-│   │   ├── pdf/             # pdf-lib / PDF.js operations
-│   │   ├── convert/         # Office, Markdown, CSV, HTML ↔ PDF (client)
-│   │   ├── gst/             # GST invoice PDF
-│   │   ├── scan/            # Camera flatten + on-device OCR
-│   │   ├── recipes/         # Private Recipes pipeline
-│   │   ├── privacy/         # Persistence rules, cleanup
-│   │   ├── workers/         # Worker client and lifecycle
-│   │   └── files/           # Intake validation
-│   └── workers/             # pdf.worker.ts
-├── public/                  # sw.js, icons, /ocr WASM and English tessdata
-├── deploy/nginx/            # TLS reverse proxy for Docker/VPS
-├── tests/                   # unit, e2e, fixtures
-├── docs/                    # architecture, privacy audit, release, acceptance
-├── Dockerfile               # Multi-stage standalone image
-├── docker-compose.yml       # Local HTTP (port 8080)
-└── docker-compose.prod.yml  # HTTPS overlay
-```
-
-UI components call libraries; libraries may post work to the PDF worker. That keeps React free of raw `Uint8Array` mutation.
-
-### Tools (by category)
-
-Defined in [`src/config/tools.ts`](src/config/tools.ts). Each tool has a page at `/tools/[slug]` and can also open in the noindex workspace.
-
-| Category | Tools                                                                                                                                   |
-| -------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Organize | Merge PDF, Compress PDF, Repair PDF, Private Recipes, Split PDF, Organize PDF                                                           |
-| Convert  | Scan Document, Images to PDF, PDF to Images, PDF to Word / Excel / PowerPoint / HTML, Word / Excel / PowerPoint / Markdown / CSV to PDF |
-| Edit     | Rotate PDF, Crop PDF, Add Watermark, Add Page Numbers, Add Headers and Footers                                                          |
-| Privacy  | Privacy Risk Scanner, Privacy Inspector, Remove Metadata, View Metadata, Extract Text                                                   |
-| Security | Password Protect PDF, Unlock PDF, Find and Redact PII, Redact PDF, Flatten PDF, Document Integrity                                      |
-| Business | GST Invoice                                                                                                                             |
-
-Conversion and OCR use the in-tab text layer and optional on-device English Tesseract. They are not desktop-publisher reconstructions of layout. Compress PDF can rewrite the file (selectable text stays) or redraw pages as pictures. Crop PDF can resize page boxes or keep only the cropped JPEG. Repair PDF rebuilds readable pages, or recovers pages that can be drawn as pictures.
-
-## What the product includes
-
-All of this still runs **in the tab**.
-
-| Area     | Behavior                                                                                                                                        |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Home     | Private studio landing: drop zone, tool groups, recipes (Send externally, Clean a copy, Redact a copy, Number a packet), and local-only pricing |
-| Privacy  | Privacy Inspector (metadata, JS, hidden text, EXIF); Privacy Risk Scanner (Aadhaar, PAN, cards, emails, IFSC) with optional raster redaction    |
-| Convert  | PDF ↔ Word, Excel, PowerPoint; Markdown, CSV, and HTML; OCR on pages with no selectable text                                                    |
-| Capture  | Scan Document: camera/photos, perspective flatten, searchable PDF                                                                               |
-| Workflow | Private Recipes: chain steps (merge, numbers, watermark, strip metadata, protect) in one local session                                          |
-| Edit     | Crop PDF: page boxes keep selectable text; page pictures keep only the cropped JPEG                                                             |
-| Organize | Compress (lossless rewrite or page pictures) and Repair (rebuild pages or recover pictures)                                                     |
-| Business | GST Invoice PDF built in the browser                                                                                                            |
-| Trust    | Document Integrity: SHA-256/512 fingerprint, compare two files, verify a known hash                                                             |
-| Pages    | Comparisons (`/compare/ilovepdf`, `/compare/smallpdf`, `/compare/adobe`) and audiences (`/for/ca-firms`, `/for/law-firms`, `/for/hr`)           |
-| Hosting  | Docker + nginx (cache static/OCR, `no-store` on `/sw.js`), `/health`, Vercel without `standalone`                                               |
-
-### Next enhancements (keep local-first)
-
-These are the honest gaps—not a conversion microservice.
-
-- **Office fidelity:** reconstruct tables, fonts, and vector art better in DOCX/XLSX/PPTX without uploading files.
-- **OCR languages:** ship more tessdata packs same-origin (beyond English).
-- **Redact/unlock:** fewer rasterized pages; broader AES-128 / annotation flatten coverage.
-- **PWA:** cache tool chunks so a tool works offline on first visit; reuse the PDF worker after password jobs.
-- **CSP:** tighten `style-src` (today it still allows `'unsafe-inline'`).
-- **Product:** custom domain on Vercel or VPS; Lighthouse/performance pass on a real origin.
-
-Do **not** “enhance” by adding file-upload APIs, PDF queues, or a third-party CDN for `pdf.worker` / Tesseract.
-
-## Stack
-
-- Next.js 16 App Router, React 19, TypeScript (strict)
-- Tailwind CSS 4
-- `pdfjs-dist` — parse, render, text
-- `pdf-lib` + `pdf-lib-encrypt` — mutations, AES-256 protect/unlock
-- JSZip — ZIP and Office Open XML
-- Tesseract.js — English OCR, assets copied to `public/ocr`
-- Vitest, Playwright, ESLint, Prettier, GitHub Actions
-
-## Routes
-
-| Path                             | Role                                                    |
-| -------------------------------- | ------------------------------------------------------- |
-| `/`                              | Landing: studio, solutions, tools, recipes, pricing     |
-| `/tools`                         | Directory (category in the URL hash)                    |
-| `/tools/[slug]`                  | Indexed tool page + workspace                           |
-| `/workspace#slug`                | Noindex workspace (tool name not in the path)           |
-| `/compare/[product]`             | Comparisons: `ilovepdf`, `smallpdf`, `adobe`            |
-| `/for/[audience]`                | Audience pages: `ca-firms`, `law-firms`, `hr`           |
-| `/privacy`, `/about`, `/offline` | Policy, product, PWA fallback                           |
-| `/health`                        | Liveness JSON, `noindex`                                |
-| `/tools/merge-pdf/states`        | Noindex UI reference for processing and download states |
-| `/sitemap.xml`, `/robots.txt`    | Public routes only                                      |
-
-## Privacy invariants
-
-- No document bytes or derived content to an application server or third party.
-- Do not log filenames, document text, metadata, passwords, or errors that may contain them.
-- In-memory buffers and object URLs by default; IndexedDB only for explicit temporary recovery.
-- Revoke object URLs, terminate workers, and drop temporary records after success, cancel, or leave.
-- Self-host processing scripts. No analytics SDK that can see documents.
-
-Full audit: [`docs/privacy-audit.md`](docs/privacy-audit.md). Design record: [`docs/architecture.md`](docs/architecture.md).
-
-## Prerequisites
-
-- Node.js **24** (see `.nvmrc`). `pdfjs-dist` needs Node `>=22.13.0`.
-- npm with the committed `package-lock.json`.
-
-## Local development
+Use Node.js **24** (see [`.nvmrc`](.nvmrc)); the package requires Node.js 22.13 or newer. npm and the committed lockfile are used for installation.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Copy `.env.example` if you need `NEXT_PUBLIC_SITE_URL` (canonical URLs and sitemap).
+Open [http://localhost:3000](http://localhost:3000). `npm ci` runs the postinstall script that copies the English OCR worker, WASM, and language data into `public/ocr`. Copy [`.env.example`](.env.example) to `.env` only when you need to set the public canonical origin:
 
-### Quality
-
-CI runs these on every push to `main` and on pull requests. `format:check` is required; a class-order or whitespace mismatch fails the quality job before tests.
-
-```bash
-npm run audit
-npm run release:check
-npm run format:check
-npm run lint
-npm run typecheck
-npm run test:unit
-npm run build
-npx playwright install chromium firefox webkit   # once
-npm run test:e2e
+```text
+NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-`npm run format` rewrites files to satisfy `format:check`. E2E serves the production build on port **3100** and covers Chromium, Firefox, and WebKit. Run `npm run build` first if that output is stale.
+This variable is used for canonical URLs and the sitemap. On Vercel, the app can derive an origin from Vercel environment variables. It is not a document-processing endpoint.
 
-## Run in Docker (this machine)
+## How the application works
 
-Port **80** is often already used (for example WSL nginx). Compose publishes **8080**:
+```mermaid
+flowchart LR
+  subgraph Host["Web host (Next.js / nginx / Vercel)"]
+    Routes["Pages, static JS/CSS, fonts, OCR assets"]
+    Health["GET /health"]
+  end
+  subgraph Browser["Visitor's browser"]
+    UI["React tool workspace"]
+    Intake["File validation and preview"]
+    Main["Direct in-tab operations"]
+    Worker["PDF processing Web Worker"]
+    PDFJS["PDF.js rendering worker"]
+    OCR["Tesseract worker (optional)"]
+    Results["Checks, Blob URL, local download"]
+    Settings["Opt-in recipe settings"]
+  end
+  Routes --> UI
+  UI --> Intake
+  Intake --> Main
+  Intake --> Worker
+  Intake --> PDFJS
+  Main --> Results
+  Worker --> Results
+  PDFJS --> OCR
+  OCR --> Results
+  UI -. "settings only" .-> Settings
+  Health
+```
+
+A typical operation follows these steps:
+
+1. The visitor picks or drops a file. [`FileUploader`](src/components/pdf/file-uploader.tsx) checks type, emptiness, duplicate selection, and the per-file size limit. PDFs are parsed during validation to catch unreadable and password-protected inputs where appropriate. The default limit is **100 MiB per file**; a large-selection warning uses the device's reported memory when available.
+2. The workspace displays the file and tool options. PDF.js supplies page rendering, thumbnails, and selectable text. Blob URLs used for previews are tracked and revoked when files are removed or the workspace is cleaned up.
+3. The operation runs locally. Some tools call a library directly from the client workspace; others use [`usePdfWorkerProcessor`](src/hooks/use-pdf-worker-processor.ts) and the typed [PDF worker protocol](src/lib/workers/pdf-worker-types.ts). Input `ArrayBuffer` objects are transferred to [`pdf.worker.ts`](src/workers/pdf.worker.ts), which reports progress, completion, cancellation, or a bounded error.
+4. The result is held in browser memory. A download button creates a `Blob` and temporary object URL; the browser writes the downloaded file to the location chosen by the visitor. The application does not save the generated document on its server.
+5. Workspaces revoke URLs and release worker references on removal, reset, unmount, and page exit where their lifecycle permits. Browser and OS memory reclamation is not instantaneous or guaranteed to erase bytes immediately.
+
+The PDF worker handles merge, split, organize, images-to-PDF, common edits, password operations, flattening, sanitization, and recipes. Compression, crop, repair, privacy review, OCR-assisted work, and several conversions have their own client-side orchestration. PDF.js and optional Tesseract also create their own workers. There is no single server-side processing queue.
+
+### Repository map
+
+| Path                                           | Responsibility                                                                                                       |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| [`src/app`](src/app)                           | App Router pages, route metadata, sitemap, robots, and `/health`.                                                    |
+| [`src/config`](src/config)                     | Tool registry, SEO copy, per-tool privacy descriptions, site URL, security headers, and industry/comparison content. |
+| [`src/components/tools`](src/components/tools) | Tool workspaces, options, review queues, status, and result UI.                                                      |
+| [`src/components/pdf`](src/components/pdf)     | File selection, validation display, PDF viewer, and page thumbnails.                                                 |
+| [`src/hooks`](src/hooks)                       | Worker orchestration for ordinary and batch recipe jobs.                                                             |
+| [`src/lib/files`](src/lib/files)               | File validation, safe output names, Blob URL ownership, and browser downloads.                                       |
+| [`src/lib/pdf`](src/lib/pdf)                   | PDF parsing, rendering support, editing, redaction, compression, privacy audit, and output checks.                   |
+| [`src/lib/recipes`](src/lib/recipes)           | Recipe step definitions, execution, opt-in settings, JSON export, integrity trail, and ZIP assembly.                 |
+| [`src/lib/convert`](src/lib/convert)           | Local PDF, Office Open XML, HTML, Markdown, and CSV conversion.                                                      |
+| [`src/lib/scan`](src/lib/scan)                 | Camera/image flattening, perspective correction, English OCR, and searchable PDFs.                                   |
+| [`src/lib/privacy`](src/lib/privacy)           | Persistence policy, workspace URL handling, and temporary cleanup.                                                   |
+| [`src/workers`](src/workers)                   | Module worker entry point for supported PDF jobs.                                                                    |
+| [`public`](public)                             | PWA service worker, manifest, icons, and copied OCR assets.                                                          |
+| [`tests`](tests)                               | Unit, browser end-to-end, and synthetic fixture tests.                                                               |
+| [`deploy`](deploy)                             | nginx configuration and certificate instructions for self-hosting.                                                   |
+
+The tool list and categories come from [`src/config/tools.ts`](src/config/tools.ts); [`ToolWorkspace`](src/components/tools/tool-workspace.tsx) selects the corresponding UI. The registry is a directory and routing definition, while worker operations are separately defined in `pdf-worker-types.ts`.
+
+## Implemented workflows
+
+### Organize and edit
+
+- **Merge, split, organize, rotate, crop:** combine files, export selected pages or ZIPs, reorder/remove/rotate pages, or crop by page boxes or page pictures. A page-box crop can leave content outside the visible box in the PDF; page-picture crop reconstructs the selected area.
+- **Watermark, page numbers, headers and footers:** add text to a new PDF using the options in each workspace.
+- **Repair:** rebuild pages that the parser can read or recover renderable pages as pictures. Repair cannot recover every damaged PDF.
+- **Compress:** a lossless rewrite retains selectable text when possible; picture mode renders each page into a JPEG-backed PDF and loses selectable text, links, forms, attachments, and signatures. An optional **target size in MB** (0.01–2048) checks the actual output against the requested maximum. Picture mode tries progressively lower JPEG quality and resolution down to a defined floor. It may report **Target not reached** and still offer the smallest acceptable result. If a rewrite or picture conversion would be larger, the original is kept. Picture pages are added to the output one at a time; there is no fixed 80-page cap, although browser memory still limits large jobs.
+
+### Convert and capture
+
+- **Images to PDF / PDF to images:** local JPG/PNG import or page export with size, fit, format, and resolution controls.
+- **PDF to Word, Excel, PowerPoint, HTML:** exports are built from selectable text, detected structure, or rendered page pictures according to each tool's options. Optional English OCR can read pages without selectable text. These are useful reconstructions, not guaranteed desktop-editor fidelity.
+- **Word, Excel, PowerPoint, Markdown, CSV to PDF:** Word pages are rendered in the browser; spreadsheet cells use saved values, including cached formula results; PowerPoint imports slide text rather than full design; Markdown and CSV use supported text/table features. Complex fonts, formulas, charts, shapes, and print layouts may not survive.
+- **Scan Document:** capture or import images, correct page perspective, and optionally add an English OCR text layer. OCR assets are served from this app's `/ocr` path.
+
+### Privacy and security
+
+- **Privacy Inspector:** inspects supported PDF locations for standard metadata, attachments, JavaScript, form values, hidden text, incremental leftovers, and image EXIF, then can create a sanitized copy.
+- **Privacy Risk Scanner:** suggests patterns including Aadhaar, PAN, GSTIN, IFSC, UPI, cards, bank accounts, emails, and phones. Aadhaar candidates use checksum validation. Suggestions require human review; pattern matching and OCR can miss information or produce false positives.
+- **Find and Redact PII:** finds selected text patterns or a phrase, optionally scans textless pages with English OCR, and lets the user accept, reject, or draw manual regions. Accepted regions are rasterized into a new PDF. Unaffected pages may be copied as PDF pages.
+- **Redact PDF:** lets the user draw regions directly. Rasterization removes the original page objects from affected pages but also removes their searchable text and interactive structure. A black rectangle, crop box, or PDF permission is not treated as redaction.
+- **Protect / unlock / flatten:** AES-256 protection for a new PDF, local unlock with a supplied password where the format is supported, and AcroForm flattening. A drawn mark is not a certificate-based digital signature.
+- **Document Integrity:** compute SHA-256 or SHA-512, compare two files, or check a supplied hash. A matching hash identifies matching bytes; it does not prove who changed a file or why.
+- **GST Invoice:** enter seller, buyer, and line items; calculate CGST/SGST/IGST in the tab and download a PDF.
+
+### Private Recipes and batch mode
+
+[`Private Recipes`](src/components/tools/recipe-workspace.tsx) chains supported PDF steps such as merge, rotate, watermark, page numbering, metadata removal, PII scan/redaction, form flattening, sanitization, and password protection. The current presets are **Send externally**, **Clean a copy**, **Redact a copy**, and **Number a packet**. Steps and their order are visible before execution. Password protection must be the last step.
+
+- **One output / merge** runs one pipeline on the selected PDFs; multiple inputs must begin with Merge PDFs.
+- **Batch / separate outputs** runs the same non-merge recipe on each selected PDF, one worker job at a time. One failure does not discard successful outputs. The UI shows per-file progress and checks, can retry failed or unfinished files, and can download results individually or as a ZIP. The ZIP contains successful PDFs and their available JSON check reports; duplicate output names are disambiguated.
+- The batch picker can traverse a folder when the browser exposes `showDirectoryPicker`. Multi-file selection remains available when it does not.
+- Recipe settings may be saved **only after opt-in** to `localStorage` under `forge.private-recipes.v1`. Saved settings and exported versioned JSON strip passwords. Files, filenames, output bytes, and passwords are not saved with the settings. JSON recipe **export** is implemented; importing a JSON recipe is not currently a UI feature.
+- A recipe displays SHA-256 hashes before and after processing. Those hashes and filenames are local to the result view and may themselves be sensitive.
+
+### Output check reports
+
+Find and Redact, Privacy Risk Scanner, and Recipes can create a local [output check report](src/lib/pdf/output-check-report.ts). Its versioned JSON records the tool version, timestamp, operations, output SHA-256, page count, and individual **passed**, **failed**, or **not checked** outcomes. It omits source filenames and matched text by default.
+
+The report reopens unencrypted output, checks page count, searches for accepted text values in the output text layer, and examines requested sanitization fields in supported PDF locations. Password-protected final outputs cannot be reopened by this check. OCR and manually selected regions remain **not checked** for visual coverage. Failed or required unchecked results show a review warning; the download remains available for inspection. The report is a processing record, **not a compliance certificate or proof that all sensitive information was found**.
+
+## Privacy, security, and offline scope
+
+- Document bytes and derived content are processed in the current tab and its local workers. There is no application upload API, document database, or document telemetry SDK. The host can still see ordinary page and asset requests; it should not log filenames, passwords, or document-derived data. A browser extension, operating system, or selected download location is outside the app's trust boundary.
+- [`src/proxy.ts`](src/proxy.ts) adds a per-request CSP nonce and security headers. Production CSP restricts scripts and connections to the origin; `style-src` still permits `'unsafe-inline'`. PDF.js workers and English OCR assets are bundled or served from the same origin.
+- Application code does not use IndexedDB for document recovery. Tesseract is configured with `cacheMethod: "none"`. Opt-in recipe settings are the one localStorage exception.
+- The production [service worker](public/sw.js) caches selected public shell pages and static assets. It excludes PDF/ZIP responses, Blob/data URLs, OCR paths, and non-GET requests. The shell can reopen offline after installation; a tool or OCR path that needs an asset not previously loaded may still need a connection. The service worker is not a document cache.
+- End-to-end tests inspect tool requests for POSTs, document signatures, or unexpected origins. A separate merge test blocks network requests **after the required assets have loaded**. These are tested boundaries, not a universal guarantee for every browser, extension, and workflow.
+
+See [privacy audit](docs/privacy-audit.md) for the threat model and current controls. Avoid adding document uploads, third-party processing, or client telemetry without revisiting this architecture and its tests.
+
+## Technology stack
+
+Versions below reflect [`package.json`](package.json); the lockfile fixes the installed versions.
+
+| Area                   | Technology                                                                                             | Use                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Runtime and UI         | Node.js 24 for development/build; Next.js 16.4 App Router; React 19.2; strict TypeScript               | Routing, server-rendered page shell and SEO, interactive client workspaces.   |
+| Styling and components | Tailwind CSS 4, Radix UI, class-variance-authority, clsx, tailwind-merge, Lucide React                 | Responsive UI, accessible primitives, variants, icons.                        |
+| Fonts                  | Locally bundled `@fontsource/*` families                                                               | Website and document conversion typography without runtime font CDN requests. |
+| PDF reading            | `pdfjs-dist` 6.3                                                                                       | Parse/render pages, preview, text extraction, and page images.                |
+| PDF writing/security   | `pdf-lib` 1.17 and `pdf-lib-encrypt` 1.0                                                               | Page edits, assembly, metadata/forms, AES-256 password operations.            |
+| OCR and image capture  | Tesseract.js 6, local English trained data, Canvas APIs, `html-to-image`                               | English OCR, raster processing, document capture, and page rendering.         |
+| Document packages      | JSZip 3.10, `docx-preview` 0.4                                                                         | ZIP outputs, Office Open XML reading/writing, Word layout preview.            |
+| Browser APIs           | File/Blob/Object URL, Web Workers, Web Crypto, Canvas, service worker, optional File System Access API | Local intake, processing, hashing, output, PWA shell, folder selection.       |
+| Verification           | Vitest 5, Testing Library, jsdom, Playwright, ESLint 9, Prettier 3 with Tailwind plugin                | Unit/component tests, browser tests, lint, and formatting.                    |
+| Hosting                | Next.js standalone Docker image, nginx 1.27, or Vercel                                                 | Serve pages and static assets; no server-side document processing.            |
+
+## Routes
+
+| Path                                    | Purpose                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
+| `/`                                     | Homepage and workflow entry points.                                                   |
+| `/tools`                                | Searchable, categorized directory.                                                    |
+| `/tools/[slug]`                         | Tool workspace with tool-specific SEO copy, FAQ, and privacy details.                 |
+| `/workspace#slug`                       | Noindex workspace; the tool slug is in the URL fragment rather than the request path. |
+| `/compare/[product]`, `/for/[audience]` | Comparison and industry pages.                                                        |
+| `/privacy`, `/about`, `/offline`        | Policy, product details, and offline fallback.                                        |
+| `/health`                               | Noindex liveness response for deployments.                                            |
+| `/tools/merge-pdf/states`               | Noindex UI state reference.                                                           |
+| `/sitemap.xml`, `/robots.txt`           | Public route discovery rules.                                                         |
+
+Indexed tool paths can appear in ordinary host access logs. The fragment after `#` in `/workspace#slug` is not part of the HTTP request.
+
+## Development and verification
+
+```bash
+npm run dev             # Next.js development server using webpack
+npm run typecheck       # TypeScript, no emit
+npm run lint            # ESLint
+npm run format:check    # Prettier, including Tailwind class order
+npm run test:unit       # Vitest
+npm run build           # Optimized production build
+npx playwright install chromium firefox webkit
+npm run test:e2e        # Playwright against the built app
+npm run audit           # Production dependency audit, high severity+
+npm run release:check   # Release and deployment checks
+```
+
+Build before running E2E when `.next` may be stale. [`playwright.config.ts`](playwright.config.ts) starts the production server at `127.0.0.1:3100` and runs Chromium, Firefox, and WebKit projects. [GitHub Actions](.github/workflows/ci.yml) runs quality and browser jobs on pushes to `main` and pull requests, using Node.js 24. The quality job checks audit, release rules, formatting, lint, types, unit tests, and build; the browser job builds and runs Playwright.
+
+## Deployment
+
+### Docker and nginx
+
+The multi-stage [Dockerfile](Dockerfile) builds a Next.js standalone app, copies local OCR assets, and runs as a non-root user. [Docker Compose](docker-compose.yml) starts two app instances behind nginx; the default HTTP port on the host is **8080**.
 
 ```bash
 docker compose up -d --build
 ```
 
-Open **http://127.0.0.1:8080** — not `http://localhost` if port 80 is another server.
+Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The [production overlay](docker-compose.prod.yml) adds TLS listeners on 443 and 8443 and expects certificate files in `deploy/certs`; configure real certificates before public use. See [release instructions](docs/release.md).
 
-HTTPS overlay (self-signed or Let’s Encrypt files in `deploy/certs/`):
+### Vercel
 
-```bash
-docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
-```
+Import this repository with its root as the project directory. [`next.config.ts`](next.config.ts) enables standalone output outside Vercel and omits it on Vercel. Set `NEXT_PUBLIC_SITE_URL` to the public origin for canonical URLs; Vercel URL variables are a fallback.
 
-Then **https://127.0.0.1:8443** when 443 is busy. Details: [`docs/release.md`](docs/release.md).
+## Limits and maintenance notes
 
-## Public hosting
-
-| Option          | When to use                                                                                                                         |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Vercel**      | Public `https://….vercel.app` without a VPS. Import the GitHub repo; root is this directory. `output: "standalone"` is Docker-only. |
-| **VPS + nginx** | Your domain, HSTS, cache `/_next/static` and `/ocr`, `no-store` on `/sw.js`.                                                        |
-
-Set `NEXT_PUBLIC_SITE_URL` to the public origin before a production build (Vercel can fall back to `VERCEL_URL`). Staging and rollback: [`docs/acceptance.md`](docs/acceptance.md), [`docs/release.md`](docs/release.md).
-
-## Further docs
-
-- [`docs/architecture.md`](docs/architecture.md) — phase history and constraints
-- [`docs/privacy-audit.md`](docs/privacy-audit.md) — threat model
-- [`docs/release.md`](docs/release.md) — Docker, nginx, Vercel, rollback
-- [`docs/acceptance.md`](docs/acceptance.md) — browser and release checks
-- [Figma prototype](https://www.figma.com/proto/eSdbWCDJ0EqKUPESoR66nx/PDFLocal-%E2%80%94-Privacy-First-PDF-Tools?node-id=0-1) (PDFLocal placeholder branding)
+- The default picker limit is **100 MiB per file**. Page count, canvas size, ZIP assembly, and browser memory can impose additional practical limits. An 81-page picture-compression case is tested, but there is no universal unlimited-pages guarantee.
+- Target-size compression is best effort. Lossless mode never silently rasterizes; picture mode changes document fidelity. Review the actual byte count and downloaded pages before sharing.
+- OCR is English only in the current bundled configuration. A passed text-layer check cannot establish that all image text was detected or visually removed.
+- Recipes export versioned JSON but do not yet import it through the UI. Folder picking is conditional on browser capability.
+- [`docs/architecture.md`](docs/architecture.md) records the original Phase 0 proposal and contains historical assumptions. Use this README and the current source for implemented behavior; [`docs/acceptance.md`](docs/acceptance.md), [`docs/privacy-audit.md`](docs/privacy-audit.md), and [`docs/release.md`](docs/release.md) provide focused test and deployment context.
