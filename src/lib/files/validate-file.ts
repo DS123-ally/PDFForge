@@ -12,6 +12,7 @@ export type FileValidationOptions = {
   acceptedTypes?: readonly AcceptedFileType[];
   allowPasswordProtected?: boolean;
   existingFingerprints?: ReadonlySet<string>;
+  fingerprintForFile?: (file: File) => string;
   maxFileSizeBytes?: number;
 };
 
@@ -89,7 +90,8 @@ export async function validateFile(
 ): Promise<ValidatedFile> {
   const acceptedTypes = options.acceptedTypes ?? ["pdf"];
   const maxFileSizeBytes = options.maxFileSizeBytes ?? defaultMaxFileSizeBytes;
-  const fingerprint = createFileFingerprint(file);
+  const fingerprint =
+    options.fingerprintForFile?.(file) ?? createFileFingerprint(file);
 
   if (options.existingFingerprints?.has(fingerprint)) {
     throw new FilePipelineError("duplicate_file");

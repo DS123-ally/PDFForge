@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils";
 
 type FileUploaderProps = {
   acceptedTypes?: readonly AcceptedFileType[];
+  allowDirectorySelection?: boolean;
   allowPasswordProtected?: boolean;
   allowReorder?: boolean;
   clearSignal?: number;
@@ -43,6 +45,7 @@ export type LocalUploadedFile = {
   isPasswordProtected?: boolean;
   pageCount?: number;
   previewUrl: string;
+  relativePath?: string;
 };
 
 type RejectedFile = {
@@ -51,8 +54,15 @@ type RejectedFile = {
   message: string;
 };
 
+type LocalDirectoryHandle = {
+  kind: "directory";
+  name: string;
+  values(): AsyncIterable<LocalDirectoryHandle | FileSystemFileHandle>;
+};
+
 export function FileUploader({
   acceptedTypes = ["pdf"],
+  allowDirectorySelection = false,
   allowPasswordProtected = false,
   allowReorder = false,
   clearSignal = 0,
@@ -69,6 +79,11 @@ export function FileUploader({
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [rejectedFiles, setRejectedFiles] = useState<RejectedFile[]>([]);
   const [isChecking, setIsChecking] = useState(false);
+  const supportsDirectoryPicker = useSyncExternalStore(
+    subscribeToDirectoryPickerAvailability,
+    () => "showDirectoryPicker" in window,
+    () => false,
+  );
 
   const accept = useMemo(
     () => getAcceptAttribute(acceptedTypes),
@@ -109,7 +124,10 @@ export function FileUploader({
     }
   }, [clearSignal]);
 
-  async function addFiles(fileList: FileList | File[]) {
+  async function addFiles(
+    fileList: FileList | File[],
+    relativePaths: ReadonlyMap<File, string> = new Map(),
+  ) {
     const incomingFiles = Array.from(fileList);
 
     if (incomingFiles.length === 0) {
@@ -123,6 +141,12 @@ export function FileUploader({
         acceptedTypes,
         allowPasswordProtected,
         existingFingerprints: selectedFingerprints,
+        fingerprintForFile: (file) => {
+          const relativePath = relativePaths.get(file);
+          return relativePath
+            ? `${relativePath.toLowerCase()}::${file.size}::${file.lastModified}`
+            : createFileFingerprint(file);
+        },
         maxFileSizeBytes,
       },
     );
@@ -136,6 +160,7 @@ export function FileUploader({
         isPasswordProtected,
         pageCount,
         previewUrl: manager?.create(file) ?? "",
+        relativePath: relativePaths.get(file),
       }),
     );
 
@@ -165,6 +190,57 @@ export function FileUploader({
 
     if (inputRef.current) {
       inputRef.current.value = "";
+    }
+  }
+
+  async function chooseDirectory() {
+    const picker = (
+      window as unknown as {
+        showDirectoryPicker?: (options: {
+          mode: "read";
+        }) => Promise<LocalDirectoryHandle>;
+      }
+    ).showDirectoryPicker;
+    if (!picker) return;
+
+    try {
+      const directory = await picker.call(window, { mode: "read" });
+      const selected: File[] = [];
+      const relativePaths = new Map<File, string>();
+
+      async function collect(handle: LocalDirectoryHandle, path: string) {
+        for await (const child of handle.values()) {
+          if (child.kind === "directory") {
+            await collect(child, `${path}${child.name}/`);
+          } else if (child.name.toLowerCase().endsWith(".pdf")) {
+            const file = await child.getFile();
+            selected.push(file);
+            relativePaths.set(file, `${path}${child.name}`);
+          }
+        }
+      }
+
+      await collect(directory, "");
+      if (selected.length === 0) {
+        setRejectedFiles([
+          {
+            id: "empty-folder",
+            name: directory.name,
+            message: "No PDF files were found in this folder.",
+          },
+        ]);
+        return;
+      }
+      await addFiles(selected, relativePaths);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+      setRejectedFiles([
+        {
+          id: "folder-error",
+          name: "Folder",
+          message: "The folder could not be read. Select PDF files instead.",
+        },
+      ]);
     }
   }
 
@@ -323,6 +399,21 @@ export function FileUploader({
                   ? "Select Files"
                   : "Choose File"}
             </Button>
+            {allowDirectorySelection && supportsDirectoryPicker ? (
+              <Button
+                className="px-4 text-xs"
+                disabled={isChecking}
+                onClick={(event) => {
+                  event.stopPropagation();
+                  void chooseDirectory();
+                }}
+                size="sm"
+                type="button"
+                variant="secondary"
+              >
+                Select Folder
+              </Button>
+            ) : null}
           </div>
 
           <div
@@ -438,4 +529,8 @@ function getHelperText(acceptedTypes: readonly AcceptedFileType[]) {
 
   const uppercase = acceptedTypes.map((type) => type.toUpperCase());
   return `Supports ${uppercase.join(", ")}`;
+}
+
+function subscribeToDirectoryPickerAvailability() {
+  return () => {};
 }

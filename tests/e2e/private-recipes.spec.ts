@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { PDFDocument } from "pdf-lib";
+import JSZip from "jszip";
 
 import { createPdfBytes } from "../fixtures/pdf";
 
@@ -88,6 +89,155 @@ test("chains merge and page numbers, then saves settings without the PDF", async
   expect(persisted.raw).not.toContain("%PDF");
   expect(persisted.raw).not.toMatch(/"password"\s*:\s*"/);
   expect(leakedRequests).toEqual([]);
+});
+
+test("runs a recipe separately for each PDF and downloads a ZIP of checked outputs", async ({
+  page,
+}) => {
+  const firstPdf = await createPdfBytes({ pageCount: 1 });
+  const secondPdf = await createPdfBytes({ pageCount: 2 });
+  await page.goto("/workspace#private-recipes");
+  await page.getByRole("button", { name: "Batch / separate outputs" }).click();
+  await page.locator("input[type='file']").setInputFiles([
+    {
+      buffer: Buffer.from(firstPdf),
+      mimeType: "application/pdf",
+      name: "first.pdf",
+    },
+    {
+      buffer: Buffer.from(secondPdf),
+      mimeType: "application/pdf",
+      name: "second.pdf",
+    },
+  ]);
+  await expect(page.getByText("2 files ready")).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByLabel("Step to add").selectOption("add-page-numbers");
+  await page.getByRole("button", { name: "Add step" }).click();
+  await page.getByRole("button", { name: "Run batch" }).first().click();
+  await expect(page.getByText("2 of 2 ready")).toBeVisible({ timeout: 45_000 });
+
+  const download = await downloadBytes(
+    page,
+    "Download 2 successful PDFs as ZIP",
+  );
+  expect(download.filename).toBe("pdfforge-batch-recipes.zip");
+  const zip = await JSZip.loadAsync(download.bytes);
+  const first = await PDFDocument.load(
+    await zip.file("first-recipe.pdf")!.async("uint8array"),
+  );
+  const second = await PDFDocument.load(
+    await zip.file("second-recipe.pdf")!.async("uint8array"),
+  );
+  expect(first.getPageCount()).toBe(1);
+  expect(second.getPageCount()).toBe(2);
+  const report = JSON.parse(
+    await zip.file("checks/first-recipe.json")!.async("string"),
+  );
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "page-count", status: "passed" }),
+  );
+  expect(JSON.stringify(report)).not.toContain("first.pdf");
+});
+
+test("selects PDFs recursively from a folder and keeps duplicate filenames separate", async ({
+  page,
+}) => {
+  const pdf = Array.from(await createPdfBytes({ pageCount: 1 }));
+  await page.addInitScript((bytes) => {
+    const makeFile = () => ({
+      kind: "file",
+      name: "same.pdf",
+      async getFile() {
+        return new File([new Uint8Array(bytes)], "same.pdf", {
+          type: "application/pdf",
+          lastModified: 123,
+        });
+      },
+    });
+    const makeDirectory = (name: string) => ({
+      kind: "directory",
+      name,
+      async *values() {
+        yield makeFile();
+      },
+    });
+    Object.defineProperty(window, "showDirectoryPicker", {
+      configurable: true,
+      value: async () => ({
+        kind: "directory",
+        name: "samples",
+        async *values() {
+          yield makeDirectory("a");
+          yield makeDirectory("b");
+        },
+      }),
+    });
+  }, pdf);
+  await page.goto("/workspace#private-recipes");
+  await page.getByRole("button", { name: "Batch / separate outputs" }).click();
+  await page.getByRole("button", { name: "Select Folder" }).click();
+  await expect(page.getByText("2 files ready")).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByLabel("Step to add").selectOption("add-page-numbers");
+  await page.getByRole("button", { name: "Add step" }).click();
+  await page.getByRole("button", { name: "Run batch" }).first().click();
+  await expect(page.getByText("2 of 2 ready")).toBeVisible({ timeout: 45_000 });
+  const download = await downloadBytes(
+    page,
+    "Download 2 successful PDFs as ZIP",
+  );
+  const zip = await JSZip.loadAsync(download.bytes);
+  expect(zip.file("same-recipe.pdf")).not.toBeNull();
+  expect(zip.file("same-recipe-2.pdf")).not.toBeNull();
+});
+
+test("keeps successful PDFs when another batch item fails and retries only unfinished files", async ({
+  page,
+}) => {
+  const onePage = await createPdfBytes({ pageCount: 1 });
+  const twoPages = await createPdfBytes({ pageCount: 2 });
+  await page.goto("/workspace#private-recipes");
+  await page.getByRole("button", { name: "Batch / separate outputs" }).click();
+  await page.locator("input[type='file']").setInputFiles([
+    {
+      buffer: Buffer.from(onePage),
+      mimeType: "application/pdf",
+      name: "short.pdf",
+    },
+    {
+      buffer: Buffer.from(twoPages),
+      mimeType: "application/pdf",
+      name: "long.pdf",
+    },
+  ]);
+  await expect(page.getByText("2 files ready")).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.getByLabel("Step to add").selectOption("rotate-pdf");
+  await page.getByRole("button", { name: "Add step" }).click();
+  await page.getByRole("textbox", { name: "Pages" }).fill("2");
+  await page.getByRole("button", { name: "Run batch" }).first().click();
+  await expect(page.getByText("1 of 2 ready")).toBeVisible({ timeout: 45_000 });
+  await expect(
+    page.getByRole("button", { name: "Retry failed or unfinished (1)" }),
+  ).toBeVisible();
+  const download = await downloadBytes(
+    page,
+    "Download 1 successful PDF as ZIP",
+  );
+  const zip = await JSZip.loadAsync(download.bytes);
+  expect(zip.file("long-recipe.pdf")).not.toBeNull();
+  expect(zip.file("short-recipe.pdf")).toBeNull();
+  await page
+    .getByRole("button", { name: "Retry failed or unfinished (1)" })
+    .click();
+  await expect(page.getByText("1 of 2 ready")).toBeVisible({ timeout: 45_000 });
+  await expect(
+    page.getByRole("button", { name: "Retry failed or unfinished (1)" }),
+  ).toBeVisible();
 });
 
 async function downloadBytes(page: Page, buttonName: string) {

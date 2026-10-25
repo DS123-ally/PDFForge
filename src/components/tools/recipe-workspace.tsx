@@ -15,6 +15,7 @@ import {
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
+import { BatchRecipeWorkspace } from "@/components/tools/batch-recipe-workspace";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
 import { OutputCheckReportPanel } from "@/components/tools/output-check-report-panel";
 import { ProcessingCard } from "@/components/tools/processing-card";
@@ -57,6 +58,7 @@ const fieldClass =
 
 export function RecipeWorkspace() {
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
+  const [mode, setMode] = useState<"single" | "batch">("single");
   const [clearSignal, setClearSignal] = useState(0);
   const [steps, setSteps] = useState<RecipeStep[]>([]);
   const [addType, setAddType] = useState<PipelineStepType>("merge-pdf");
@@ -211,9 +213,37 @@ export function RecipeWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <section className="mb-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+        <h2 className="text-lg font-black">How should these PDFs run?</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button
+            aria-pressed={mode === "single"}
+            onClick={() => {
+              setMode("single");
+              reset();
+            }}
+            type="button"
+            variant={mode === "single" ? "primary" : "secondary"}
+          >
+            One output / merge
+          </Button>
+          <Button
+            aria-pressed={mode === "batch"}
+            onClick={() => {
+              setMode("batch");
+              reset();
+            }}
+            type="button"
+            variant={mode === "batch" ? "primary" : "secondary"}
+          >
+            Batch / separate outputs
+          </Button>
+        </div>
+      </section>
       <FileUploader
         acceptedTypes={["pdf"]}
-        allowReorder
+        allowDirectorySelection={mode === "batch"}
+        allowReorder={mode === "single"}
         clearSignal={clearSignal}
         multiple
         onFilesChange={handleFilesChange}
@@ -222,8 +252,9 @@ export function RecipeWorkspace() {
       <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-black">Recipe steps</h2>
         <p className="mt-2 text-sm leading-6 text-zinc-600">
-          Drop files once, then chain tools that output a PDF. Split, images,
-          extract, and redact stay as separate workspaces.
+          {mode === "batch"
+            ? "Choose one recipe to apply to every PDF separately. Merge PDFs cannot be used in a batch."
+            : "Drop files once, then chain tools that output a PDF. Split, images, extract, and redact stay as separate workspaces."}
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {recipePresets.map((preset) => (
@@ -246,7 +277,7 @@ export function RecipeWorkspace() {
             </div>
           ))}
         </div>
-        {files.length > 1 ? (
+        {mode === "single" && files.length > 1 ? (
           <p className="mt-3 text-sm leading-6 text-zinc-700">
             Start with Merge PDFs when more than one file is selected.
           </p>
@@ -334,11 +365,13 @@ export function RecipeWorkspace() {
           </ol>
         )}
 
-        <div className="mt-5 hidden justify-end md:flex">
-          <Button disabled={!canRun} onClick={runPipeline} type="button">
-            Run recipe
-          </Button>
-        </div>
+        {mode === "single" ? (
+          <div className="mt-5 hidden justify-end md:flex">
+            <Button disabled={!canRun} onClick={runPipeline} type="button">
+              Run recipe
+            </Button>
+          </div>
+        ) : null}
       </section>
 
       <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
@@ -424,13 +457,21 @@ export function RecipeWorkspace() {
         </div>
       ) : null}
 
-      {state.status !== "idle" && state.status !== "success" ? (
+      {mode === "batch" ? (
+        <BatchRecipeWorkspace files={files} steps={steps} />
+      ) : null}
+
+      {mode === "single" &&
+      state.status !== "idle" &&
+      state.status !== "success" ? (
         <div className="mt-8">
           <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
         </div>
       ) : null}
 
-      {state.status === "success" && state.result?.outputBytes ? (
+      {mode === "single" &&
+      state.status === "success" &&
+      state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
             description={`${state.result.fileCount} file${state.result.fileCount === 1 ? "" : "s"} processed into ${state.result.totalPages} pages.`}
@@ -473,11 +514,13 @@ export function RecipeWorkspace() {
       <div className="mt-7">
         <PrivacyNotice />
       </div>
-      <MobileActionBar
-        disabled={!canRun}
-        label="Run recipe"
-        onClick={runPipeline}
-      />
+      {mode === "single" ? (
+        <MobileActionBar
+          disabled={!canRun}
+          label="Run recipe"
+          onClick={runPipeline}
+        />
+      ) : null}
     </div>
   );
 }

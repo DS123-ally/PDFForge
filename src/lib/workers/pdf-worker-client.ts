@@ -8,12 +8,13 @@ import type {
 
 type WorkerHandlers = {
   onMessage: (message: PdfWorkerResponse) => void;
+  onError?: (error: ErrorEvent) => void;
 };
 
 export class PdfWorkerClient {
   private worker: Worker;
 
-  constructor({ onMessage }: WorkerHandlers) {
+  constructor({ onMessage, onError }: WorkerHandlers) {
     this.worker = new Worker(
       new URL("../../workers/pdf.worker.ts", import.meta.url),
       {
@@ -22,6 +23,9 @@ export class PdfWorkerClient {
       },
     );
     this.setHandler(onMessage);
+    if (onError) {
+      this.worker.onerror = onError;
+    }
   }
 
   setHandler(onMessage: WorkerHandlers["onMessage"]) {
