@@ -403,12 +403,12 @@ export const toolSeo: ToolSeoContent[] = [
     metaDescription:
       "Turn a .docx into a PDF in your browser. Pictures, headers, and page layout are drawn on this device. Nothing is uploaded.",
     intro:
-      "Word to PDF draws the Word pages in this browser, including pictures, headers, footers, and page size, then saves that drawing as a PDF. Nothing is uploaded.",
+      "Word to PDF draws saved Word pages in this browser and continues overflowing content onto extra PDF pages. Preview the result for differences in drawings, fields, or fonts. Nothing is uploaded.",
     steps: [
       "Select a .docx file from your device.",
       "Read the fidelity note before you convert.",
       "Choose Create PDF and wait for local processing to finish.",
-      "Download the PDF. The original Word file stays unchanged.",
+      "Review the PDF preview, then download it. The original Word file stays unchanged.",
     ],
     faqs: [
       {
@@ -419,7 +419,7 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "Will the PDF look like the Word file?",
         answer:
-          "Yes. Pictures, headers, and page layout are drawn from the Word file, and the words stay selectable. Office fonts are included, and any other font name uses Noto. A font embedded in the Word file is used.",
+          "The browser draws the Word pages and keeps the words selectable, but complex drawings, fields, and substituted fonts can differ. Review each page in the local PDF preview before downloading.",
       },
       {
         question: "Which Word files work?",

@@ -23,7 +23,7 @@ export const sourceFidelity: Record<
   docx: {
     label: "Page fidelity",
     detail:
-      "Each Word page is drawn in this browser, including pictures, headers, footers, tables, and the page size. The words stay selectable. Office fonts and a Noto fallback are included, and a font embedded in the Word file is used.",
+      "Word pages are drawn locally with selectable text. Saved page breaks are kept, and overflow continues onto new PDF pages. Complex drawings, fields, and substituted fonts may shift, so review the PDF preview before downloading.",
   },
   markdown: {
     label: "Text fidelity",

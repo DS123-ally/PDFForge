@@ -117,6 +117,67 @@ test("keeps saved Word page breaks instead of shrinking all content onto one pag
   expect(pdf.getPageCount()).toBe(2);
   expect(await pdfText(bytes, 1)).toContain("First section");
   expect(await pdfText(bytes, 2)).toContain("Second section");
+  await expect(
+    page.getByRole("toolbar", { name: "PDF preview controls" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect(page.getByText("2 / 2")).toBeVisible();
+});
+
+test("continues overflowing Word content onto additional PDF pages", async ({
+  page,
+}) => {
+  const lines = Array.from({ length: 95 }, (_, index) => ({
+    cells: [`Report line ${index + 1}`],
+    text: `Report line ${index + 1}`,
+    y: 700 - index * 10,
+  }));
+  lines.push({ cells: ["END OF REPORT"], text: "END OF REPORT", y: 0 });
+  const docx = await buildDocx(
+    [{ height: 792, lines, pageNumber: 1, width: 612 }],
+    "overflow",
+  );
+
+  await page.goto("/tools/word-to-pdf");
+  await addDocx(page, "overflow.docx", docx);
+  await expect(page.getByText("1 file ready")).toBeVisible();
+  await page.getByRole("button", { name: "Create PDF" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Your PDF is ready" }),
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(
+    page.getByText(/Content overflowed a saved Word page/),
+  ).toBeVisible();
+
+  const { bytes } = await downloadPdf(page);
+  const pdf = await PDFDocument.load(bytes);
+  expect(pdf.getPageCount()).toBeGreaterThan(1);
+  expect(await pdfText(bytes, 1)).toContain("Report line 1");
+  expect(await pdfText(bytes, pdf.getPageCount())).toContain("END OF REPORT");
+  await expect(
+    page.getByRole("toolbar", { name: "PDF preview controls" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Next page" }).click();
+  await expect
+    .poll(async () => {
+      return page.getByLabel("Rendered PDF page 2").evaluate((element) => {
+        const canvas = element as HTMLCanvasElement;
+        const context = canvas.getContext("2d");
+        if (!context || canvas.width === 0 || canvas.height === 0) return 0;
+        const pixels = context.getImageData(
+          0,
+          0,
+          canvas.width,
+          canvas.height,
+        ).data;
+        let ink = 0;
+        for (let index = 0; index < pixels.length; index += 32) {
+          if (pixels[index] < 220) ink += 1;
+        }
+        return ink;
+      });
+    })
+    .toBeGreaterThan(100);
 });
 
 async function addDocx(page: Page, name: string, bytes: Uint8Array) {

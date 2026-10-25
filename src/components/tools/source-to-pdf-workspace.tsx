@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 
 import {
   FileUploader,
   type LocalUploadedFile,
 } from "@/components/pdf/file-uploader";
+import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
@@ -37,6 +38,15 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     replacedCharacters: number;
     warnings: string[];
   } | null>(null);
+  const previewFile = useMemo(() => {
+    if (kind !== "docx" || !output) {
+      return null;
+    }
+
+    const buffer = new ArrayBuffer(output.bytes.byteLength);
+    new Uint8Array(buffer).set(output.bytes);
+    return new File([buffer], output.filename, { type: "application/pdf" });
+  }, [kind, output]);
   const selectedFile = files[0];
   const canConvert = Boolean(selectedFile) && status !== "processing";
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
@@ -125,24 +135,38 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
       ) : null}
       {output ? (
         <div className="mt-5">
-          <DownloadResultCard
-            description={describeOutput(output)}
-            downloadLabel="Download PDF"
-            onDownload={downloadPdf}
-            onProcessAnother={() => {
-              setOutput(null);
-              setStatus("idle");
-              setClearSignal((current) => current + 1);
-            }}
-            title="Your PDF is ready"
-          />
           {output.warnings.length > 0 ? (
-            <ul className="mt-4 list-disc space-y-1 pl-5 text-sm leading-6 text-zinc-700">
-              {output.warnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
+            <section
+              className="rounded-xl border border-amber-300 bg-amber-50 p-4"
+              aria-labelledby="conversion-warnings-title"
+            >
+              <h2
+                className="text-sm font-bold text-amber-950"
+                id="conversion-warnings-title"
+              >
+                Check these details before downloading
+              </h2>
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-sm leading-6 text-amber-950">
+                {output.warnings.map((warning) => (
+                  <li key={warning}>{warning}</li>
+                ))}
+              </ul>
+            </section>
           ) : null}
+          {previewFile ? <PdfViewer file={previewFile} /> : null}
+          <div className="mt-6">
+            <DownloadResultCard
+              description={describeOutput(output)}
+              downloadLabel="Download PDF"
+              onDownload={downloadPdf}
+              onProcessAnother={() => {
+                setOutput(null);
+                setStatus("idle");
+                setClearSignal((current) => current + 1);
+              }}
+              title="Your PDF is ready"
+            />
+          </div>
         </div>
       ) : null}
       <div className="mt-5 hidden justify-end md:flex">

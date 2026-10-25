@@ -9,6 +9,7 @@ import {
 
 import JSZip from "jszip";
 
+import { docxFidelityWarnings } from "@/lib/convert/docx-fidelity";
 import { SourceDocumentError } from "@/lib/convert/read-source";
 import { savePdf } from "@/lib/pdf/save-pdf";
 
@@ -74,11 +75,12 @@ export async function renderDocxLayoutToPdf(
 
   try {
     onProgress?.("Drawing the Word pages in this tab");
-    const fontNames = await bundledFontNames(bytes);
+    const prepared = await prepareDocxSource(bytes);
+    const { fontNames } = prepared;
+    warnings.push(...prepared.warnings);
     installFallbackFaces(fontNames);
     await loadBundledWordFonts(fontNames);
-    const source = await preferGroupedDrawingFallbacks(bytes);
-    await renderAsync(copyBytes(source), body, body, {
+    await renderAsync(copyBytes(prepared.bytes), body, body, {
       breakPages: true,
       className: "docx-page",
       experimental: true,
@@ -120,27 +122,72 @@ export async function renderDocxLayoutToPdf(
     const textFont = await pdf.embedFont(StandardFonts.Helvetica);
 
     for (const [index, page] of pages.entries()) {
-      onProgress?.(`Drawing page ${index + 1} of ${pages.length}`);
-      await revealPageContent(page);
-      const canvas = await capturePage(page, fontEmbedCSS, toCanvas, warnings);
-      const jpeg = await canvasToJpeg(canvas);
-      const image = await pdf.embedJpg(jpeg);
       const width = cssPoints(page.style.width, page.offsetWidth);
       const height = cssPoints(
         page.style.minHeight || page.style.height,
         page.offsetHeight,
       );
-      const pdfPage = pdf.addPage([width, height]);
+      await revealPageContent(page);
+      const pageHeightPx = (height * 96) / 72;
+      const textRuns = collectTextRuns(page);
+      const contentHeightPx = measuredContentHeight(
+        page,
+        textRuns,
+        pageHeightPx,
+      );
+      const slices = Math.max(
+        1,
+        Math.ceil((contentHeightPx - 4) / pageHeightPx),
+      );
 
-      pdfPage.drawImage(image, {
-        height,
-        width,
-        x: 0,
-        y: 0,
-      });
-      drawSelectableText(pdfPage, page, height, textFont);
-      canvas.width = 0;
-      canvas.height = 0;
+      if (pdf.getPageCount() + slices > maxDocxPages) {
+        throw new SourceDocumentError(
+          `This Word file needs more than ${maxDocxPages} PDF pages. Split it, then convert each part.`,
+        );
+      }
+
+      if (
+        slices > 1 &&
+        !warnings.some((warning) => warning.includes("overflowed"))
+      ) {
+        warnings.push(
+          "Content overflowed a saved Word page and continued onto extra PDF pages. Review the page breaks in the preview.",
+        );
+      }
+
+      for (let slice = 0; slice < slices; slice += 1) {
+        onProgress?.(
+          slices === 1
+            ? `Drawing page ${index + 1} of ${pages.length}`
+            : `Drawing section ${index + 1}, page ${slice + 1} of ${slices}`,
+        );
+        const canvas =
+          slices === 1
+            ? await capturePage(page, fontEmbedCSS, toCanvas, warnings)
+            : await capturePageSlice(
+                page,
+                slice * pageHeightPx,
+                pageHeightPx,
+                fontEmbedCSS,
+                toCanvas,
+                warnings,
+              );
+        const jpeg = await canvasToJpeg(canvas);
+        const image = await pdf.embedJpg(jpeg);
+        const pdfPage = pdf.addPage([width, height]);
+
+        pdfPage.drawImage(image, { height, width, x: 0, y: 0 });
+        drawSelectableText(
+          pdfPage,
+          textRuns,
+          height,
+          textFont,
+          slice * pageHeightPx,
+          pageHeightPx,
+        );
+        canvas.width = 0;
+        canvas.height = 0;
+      }
     }
 
     return {
@@ -156,7 +203,7 @@ export async function renderDocxLayoutToPdf(
   }
 }
 
-async function bundledFontNames(bytes: Uint8Array) {
+async function prepareDocxSource(bytes: Uint8Array) {
   const zip = await JSZip.loadAsync(bytes);
   const xml = (await zip.file("word/fontTable.xml")?.async("string")) ?? "";
   const names = new Set<string>();
@@ -173,7 +220,32 @@ async function bundledFontNames(bytes: Uint8Array) {
     names.add("Calibri");
   }
 
-  return [...names];
+  const parts = Object.keys(zip.files).filter((name) =>
+    /^word\/(document|header\d+|footer\d+)\.xml$/i.test(name),
+  );
+  const xmlParts: string[] = [];
+
+  for (const name of parts) {
+    const part = await zip.file(name)?.async("string");
+
+    if (!part) {
+      continue;
+    }
+
+    xmlParts.push(part);
+
+    if (part.includes("<mc:AlternateContent")) {
+      zip.file(name, replaceGroupedDrawings(part));
+    }
+  }
+
+  const fontNames = [...names];
+
+  return {
+    bytes: await zip.generateAsync({ type: "uint8array" }),
+    fontNames,
+    warnings: docxFidelityWarnings(xmlParts, fontNames),
+  };
 }
 
 function installFallbackFaces(names: readonly string[]) {
@@ -278,25 +350,6 @@ async function loadBundledWordFonts(families: readonly string[]) {
       ].map((pending) => pending.catch(() => undefined)),
     ),
   );
-}
-
-async function preferGroupedDrawingFallbacks(bytes: Uint8Array) {
-  const zip = await JSZip.loadAsync(bytes);
-  const parts = Object.keys(zip.files).filter((name) =>
-    /^word\/(document|header\d+|footer\d+)\.xml$/i.test(name),
-  );
-
-  for (const name of parts) {
-    const xml = await zip.file(name)?.async("string");
-
-    if (!xml?.includes("<mc:AlternateContent")) {
-      continue;
-    }
-
-    zip.file(name, replaceGroupedDrawings(xml));
-  }
-
-  return zip.generateAsync({ type: "uint8array" });
 }
 
 function replaceGroupedDrawings(xml: string) {
@@ -452,7 +505,7 @@ async function revealPageContent(section: HTMLElement) {
 }
 
 async function capturePage(
-  page: HTMLElement,
+  node: HTMLElement,
   fontEmbedCSS: string | undefined,
   toCanvas: typeof import("html-to-image").toCanvas,
   warnings: string[],
@@ -468,7 +521,7 @@ async function capturePage(
   };
 
   try {
-    return await toCanvas(page, {
+    return await toCanvas(node, {
       ...options,
       fontEmbedCSS,
       skipFonts: fontEmbedCSS === undefined,
@@ -481,7 +534,7 @@ async function capturePage(
     }
 
     try {
-      return await toCanvas(page, {
+      return await toCanvas(node, {
         ...options,
         skipFonts: true,
       });
@@ -491,23 +544,54 @@ async function capturePage(
   }
 }
 
+async function capturePageSlice(
+  page: HTMLElement,
+  top: number,
+  height: number,
+  fontEmbedCSS: string | undefined,
+  toCanvas: typeof import("html-to-image").toCanvas,
+  warnings: string[],
+) {
+  const viewport = document.createElement("div");
+  const originalTransform = page.style.transform;
+  const originalMargin = page.style.margin;
+  viewport.style.width = `${page.offsetWidth}px`;
+  viewport.style.height = `${height}px`;
+  viewport.style.overflow = "hidden";
+  viewport.style.background = "#ffffff";
+  page.replaceWith(viewport);
+  viewport.append(page);
+
+  try {
+    page.style.margin = "0";
+    page.style.transform = `translateY(-${top}px)`;
+    return await capturePage(viewport, fontEmbedCSS, toCanvas, warnings);
+  } finally {
+    page.style.transform = originalTransform;
+    page.style.margin = originalMargin;
+    viewport.replaceWith(page);
+  }
+}
+
 function drawSelectableText(
   pdfPage: PDFPage,
-  page: HTMLElement,
+  runs: readonly TextRun[],
   pageHeight: number,
   font: PDFFont,
+  sliceTopPx: number,
+  sliceHeightPx: number,
 ) {
-  const pageRect = page.getBoundingClientRect();
-  const scale = 72 / 96;
-  const runs = collectTextRuns(page, pageRect, pageHeight, scale);
+  const visibleRuns = runs.filter(
+    (run) => run.top >= sliceTopPx && run.top < sliceTopPx + sliceHeightPx,
+  );
 
-  if (runs.length === 0) {
+  if (visibleRuns.length === 0) {
     return;
   }
 
   pdfPage.pushOperators(setTextRenderingMode(TextRenderingMode.Invisible));
 
-  for (const run of runs) {
+  for (const run of visibleRuns) {
     const text = textFontCanDraw(font, run.text);
 
     if (!text) {
@@ -518,18 +602,37 @@ function drawSelectableText(
       font,
       size: run.size,
       x: run.x,
-      y: run.y,
+      y: pageHeight - (run.top - sliceTopPx) * (72 / 96) - run.size * 0.82,
     });
   }
 }
 
-function collectTextRuns(
+type TextRun = { size: number; text: string; top: number; x: number };
+
+function measuredContentHeight(
   page: HTMLElement,
-  pageRect: DOMRect,
-  pageHeight: number,
-  scale: number,
+  runs: readonly TextRun[],
+  pageHeightPx: number,
 ) {
-  const runs: { size: number; text: string; x: number; y: number }[] = [];
+  let bottom = pageHeightPx;
+
+  for (const run of runs) {
+    bottom = Math.max(bottom, run.top + (run.size * 96) / 72 + 8);
+  }
+
+  const pageTop = page.getBoundingClientRect().top;
+
+  for (const element of page.querySelectorAll("img, svg, canvas")) {
+    bottom = Math.max(bottom, element.getBoundingClientRect().bottom - pageTop);
+  }
+
+  return bottom <= pageHeightPx + 24 ? pageHeightPx : bottom + 8;
+}
+
+function collectTextRuns(page: HTMLElement) {
+  const pageRect = page.getBoundingClientRect();
+  const scale = 72 / 96;
+  const runs: TextRun[] = [];
   const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
   let node = walker.nextNode();
 
@@ -569,7 +672,7 @@ function collectTextRuns(
           size,
           text,
           x: (rect.left - pageRect.left) * scale,
-          y: pageHeight - (rect.top - pageRect.top) * scale - size * 0.82,
+          top: rect.top - pageRect.top,
         });
       });
       range.detach();
@@ -586,7 +689,7 @@ function collectTextRuns(
         size: 12,
         text: plain,
         x: 48,
-        y: pageHeight - 72,
+        top: 96,
       });
     }
   }
