@@ -1,4 +1,10 @@
-import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
+import {
+  PDFDocument,
+  PDFHexString,
+  PDFName,
+  PDFString,
+  StandardFonts,
+} from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { stripJpegApp1Exif } from "@/lib/pdf/jpeg-exif";
@@ -29,6 +35,55 @@ describe("privacy inspector", () => {
         "forms",
       ]),
     );
+    expect(
+      report.inspection.checks.find((check) => check.label === "Metadata")
+        ?.status,
+    ).toBe("found");
+    expect(
+      report.inspection.checks.find((check) => check.label === "Annotations")
+        ?.status,
+    ).toBe("found");
+    expect(
+      report.inspection.checks.find(
+        (check) => check.label === "Signature validity",
+      )?.status,
+    ).toBe("unsupported");
+  });
+
+  it("flags a filled signature field without claiming signature validity", async () => {
+    const pdf = await PDFDocument.create();
+    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    pdf.addPage([320, 420]).drawText("Selectable", {
+      font,
+      size: 14,
+      x: 32,
+      y: 360,
+    });
+    pdf.addPage([320, 420]);
+
+    const signature = pdf.context.obj({
+      ByteRange: [0, 0, 0, 0],
+      Contents: PDFHexString.fromText("fixture"),
+    });
+    const field = pdf.context.obj({
+      FT: PDFName.of("Sig"),
+      T: PDFString.of("Approval"),
+      V: pdf.context.register(signature),
+    });
+    pdf.catalog.set(
+      PDFName.of("AcroForm"),
+      pdf.context.register(
+        pdf.context.obj({ Fields: [pdf.context.register(field)] }),
+      ),
+    );
+
+    const report = await auditPdfPrivacy(await pdf.save());
+    const signatureFields = report.inspection.checks.find(
+      (check) => check.label === "Signature fields",
+    );
+
+    expect(signatureFields).toMatchObject({ status: "found" });
+    expect(signatureFields?.detail).toContain("1 filled of 1");
   });
 
   it("counts extra %%EOF markers as incremental leftovers", async () => {

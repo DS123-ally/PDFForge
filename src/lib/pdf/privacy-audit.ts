@@ -43,16 +43,37 @@ export type PrivacyAuditReport = {
   formFields: Array<{ name: string; value: string }>;
   hiddenTextCount: number;
   incrementalEofCount: number;
+  inspection: DocumentInspection;
   javascript: string[];
   pageCount: number;
   standardMetadata: Record<string, string>;
   xmpPresent: boolean;
 };
 
+export type InspectionStatus = "checked" | "found" | "unsupported" | "unknown";
+
+export type InspectionCheck = {
+  detail: string;
+  label: string;
+  status: InspectionStatus;
+};
+
+export type DocumentInspection = {
+  checks: InspectionCheck[];
+  fileSizeBytes: number;
+};
+
+type PrivacyAuditOptions = {
+  onTextPageChecked?: (checkedPages: number, totalPages: number) => void;
+};
+
 const latin1 = new TextDecoder("latin1");
 const utf8 = new TextDecoder("utf-8", { fatal: false });
 
-export async function auditPdfPrivacy(source: ArrayBuffer | Uint8Array) {
+export async function auditPdfPrivacy(
+  source: ArrayBuffer | Uint8Array,
+  options: PrivacyAuditOptions = {},
+) {
   const bytes = source instanceof Uint8Array ? source : new Uint8Array(source);
   const pdf = await loadPdf(bytes);
   const raw = latin1.decode(bytes);
@@ -60,11 +81,77 @@ export async function auditPdfPrivacy(source: ArrayBuffer | Uint8Array) {
   const xmpPreview = readXmpPreview(pdf);
   const attachments = readAttachments(pdf);
   const javascript = readJavascript(pdf);
-  const formFields = readFormFields(pdf);
+  const forms = readFormFields(pdf);
+  const formFields = forms.fields;
   const incrementalEofCount = countEofMarkers(raw);
-  const hidden = await readHiddenText(bytes, pdf);
+  const hidden = await readHiddenText(bytes, pdf, options.onTextPageChecked);
   const leftover = readIncrementalLeftovers(raw, hidden.visibleText);
   const exif = readEmbeddedImageExif(pdf);
+  const annotationCount = countAnnotations(pdf);
+  const signatures = inspectSignatureFields(pdf);
+  const inspectedAllTextPages =
+    hidden.complete && hidden.checkedPages === pdf.getPageCount();
+  const metadataCount = Object.values(standardMetadata).filter(Boolean).length;
+
+  const inspection: DocumentInspection = {
+    fileSizeBytes: bytes.byteLength,
+    checks: [
+      {
+        label: "Selectable text",
+        status: inspectedAllTextPages
+          ? hidden.pagesWithText > 0
+            ? "found"
+            : "checked"
+          : "unknown",
+        detail: inspectedAllTextPages
+          ? `${hidden.pagesWithText} of ${hidden.checkedPages} pages have selectable text. Pages without text may be scans or blank.`
+          : `Text checked on ${hidden.checkedPages} of ${pdf.getPageCount()} pages. Remaining pages are unknown.`,
+      },
+      {
+        label: "Metadata",
+        status: metadataCount > 0 || xmpPreview.present ? "found" : "checked",
+        detail: `${metadataCount} standard fields populated; XMP ${xmpPreview.present ? "present" : "not found"}.`,
+      },
+      {
+        label: "Annotations",
+        status: annotationCount > 0 ? "found" : "checked",
+        detail: `${annotationCount} page annotation${annotationCount === 1 ? "" : "s"} listed, including form widgets.`,
+      },
+      {
+        label: "Attachments",
+        status: attachments.length > 0 ? "found" : "checked",
+        detail: `${attachments.length} attachment reference${attachments.length === 1 ? "" : "s"} found in supported locations.`,
+      },
+      {
+        label: "Form fields",
+        status: forms.checked
+          ? formFields.length > 0
+            ? "found"
+            : "checked"
+          : "unknown",
+        detail: forms.checked
+          ? `${formFields.length} AcroForm field${formFields.length === 1 ? "" : "s"} listed.`
+          : "The AcroForm field list could not be read.",
+      },
+      {
+        label: "Signature fields",
+        status: signatures.checked
+          ? signatures.fieldCount > 0
+            ? "found"
+            : "checked"
+          : "unknown",
+        detail: signatures.checked
+          ? `${signatures.signedCount} filled of ${signatures.fieldCount} AcroForm signature fields. Sanitizing or other edits may invalidate a filled signature.`
+          : "Signature fields could not be inspected.",
+      },
+      {
+        label: "Signature validity",
+        status: "unsupported",
+        detail:
+          "Cryptographic signature verification is not available in this inspector.",
+      },
+    ],
+  };
 
   const findings: PrivacyFinding[] = [];
 
@@ -182,6 +269,7 @@ export async function auditPdfPrivacy(source: ArrayBuffer | Uint8Array) {
     formFields,
     hiddenTextCount: hidden.items.length,
     incrementalEofCount,
+    inspection,
     javascript,
     pageCount: pdf.getPageCount(),
     standardMetadata,
@@ -308,7 +396,7 @@ function readJavascript(pdf: PDFDocument) {
 
 function readFormFields(pdf: PDFDocument) {
   try {
-    return pdf
+    const fields = pdf
       .getForm()
       .getFields()
       .map((field) => {
@@ -318,9 +406,57 @@ function readFormFields(pdf: PDFDocument) {
           value: withText.getText?.()?.trim() ?? "",
         };
       });
+    return { checked: true, fields };
   } catch {
-    return [];
+    return { checked: false, fields: [] };
   }
+}
+
+function countAnnotations(pdf: PDFDocument) {
+  return pdf.getPages().reduce((count, page) => {
+    const annotations = page.node.lookup(PDFName.of("Annots"));
+    return count + (annotations instanceof PDFArray ? annotations.size() : 0);
+  }, 0);
+}
+
+function inspectSignatureFields(pdf: PDFDocument) {
+  const acroForm = pdf.catalog.lookup(PDFName.of("AcroForm"));
+  if (!(acroForm instanceof PDFDict)) {
+    return { checked: true, fieldCount: 0, signedCount: 0 };
+  }
+
+  const fields = acroForm.lookup(PDFName.of("Fields"));
+  if (!(fields instanceof PDFArray)) {
+    return { checked: false, fieldCount: 0, signedCount: 0 };
+  }
+
+  const seen = new Set<PDFDict>();
+  let fieldCount = 0;
+  let signedCount = 0;
+
+  function visit(items: PDFArray, inheritedType = "") {
+    for (let index = 0; index < items.size(); index += 1) {
+      const field = items.lookup(index);
+      if (!(field instanceof PDFDict) || seen.has(field)) {
+        continue;
+      }
+      seen.add(field);
+
+      const type = field.lookup(PDFName.of("FT"))?.toString() ?? inheritedType;
+      const kids = field.lookup(PDFName.of("Kids"));
+      if (kids instanceof PDFArray && kids.size() > 0) {
+        visit(kids, type);
+      } else if (type === "/Sig") {
+        fieldCount += 1;
+        if (field.lookup(PDFName.of("V")) instanceof PDFDict) {
+          signedCount += 1;
+        }
+      }
+    }
+  }
+
+  visit(fields);
+  return { checked: true, fieldCount, signedCount };
 }
 
 function countEofMarkers(raw: string) {
@@ -352,10 +488,16 @@ function readIncrementalLeftovers(raw: string, visibleText: string) {
   return { samples: unique(samples) };
 }
 
-async function readHiddenText(bytes: Uint8Array, pdf: PDFDocument) {
+async function readHiddenText(
+  bytes: Uint8Array,
+  pdf: PDFDocument,
+  onPageChecked?: (checkedPages: number, totalPages: number) => void,
+) {
   const items: string[] = [];
   const visibleChunks: string[] = [];
-  const pageCount = Math.min(pdf.getPageCount(), 25);
+  const pageCount = pdf.getPageCount();
+  let checkedPages = 0;
+  let pagesWithText = 0;
 
   try {
     const pdfjs = await getPdfJs();
@@ -365,56 +507,82 @@ async function readHiddenText(bytes: Uint8Array, pdf: PDFDocument) {
       disableStream: true,
       useWorkerFetch: false,
     });
-    const document = await loadingTask.promise;
+    try {
+      const document = await loadingTask.promise;
+      try {
+        for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+          const page = await document.getPage(pageNumber);
+          try {
+            const viewport = page.getViewport({ scale: 1 });
+            const content = await page.getTextContent();
+            checkedPages += 1;
+            onPageChecked?.(checkedPages, pageCount);
+            if (
+              content.items.some((item) => "str" in item && item.str.trim())
+            ) {
+              pagesWithText += 1;
+            }
 
-    for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
-      const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1 });
-      const content = await page.getTextContent();
+            for (const item of content.items) {
+              if (!("str" in item) || !item.str.trim()) {
+                continue;
+              }
 
-      for (const item of content.items) {
-        if (!("str" in item) || !item.str.trim()) {
-          continue;
+              visibleChunks.push(item.str);
+              const transform =
+                "transform" in item ? item.transform : undefined;
+              const height = "height" in item ? Number(item.height) : 0;
+              const [x, y] = transform
+                ? viewport.convertToViewportPoint(transform[4], transform[5])
+                : [0, 0];
+              const reasons: string[] = [];
+
+              if (
+                x < -4 ||
+                y < -4 ||
+                x > viewport.width + 4 ||
+                y > viewport.height + 4
+              ) {
+                reasons.push("off-page");
+              }
+
+              if (height > 0 && height < 1) {
+                reasons.push("tiny-font");
+              }
+
+              if (reasons.length > 0) {
+                items.push(
+                  `Page ${pageNumber} (${reasons.join(", ")}): ${clip(item.str)}`,
+                );
+              }
+            }
+          } finally {
+            page.cleanup();
+          }
         }
-
-        visibleChunks.push(item.str);
-        const transform = "transform" in item ? item.transform : undefined;
-        const height = "height" in item ? Number(item.height) : 0;
-        const [x, y] = transform
-          ? viewport.convertToViewportPoint(transform[4], transform[5])
-          : [0, 0];
-        const reasons: string[] = [];
-
-        if (
-          x < -4 ||
-          y < -4 ||
-          x > viewport.width + 4 ||
-          y > viewport.height + 4
-        ) {
-          reasons.push("off-page");
-        }
-
-        if (height > 0 && height < 1) {
-          reasons.push("tiny-font");
-        }
-
-        if (reasons.length > 0) {
-          items.push(
-            `Page ${pageNumber} (${reasons.join(", ")}): ${clip(item.str)}`,
-          );
-        }
+      } finally {
+        await document.cleanup();
       }
-
-      page.cleanup();
+    } finally {
+      await loadingTask.destroy();
     }
-
-    await document.cleanup();
-    await loadingTask.destroy();
   } catch {
-    return { items, visibleText: visibleChunks.join(" ") };
+    return {
+      checkedPages,
+      complete: false,
+      items,
+      pagesWithText,
+      visibleText: visibleChunks.join(" "),
+    };
   }
 
-  return { items, visibleText: visibleChunks.join(" ") };
+  return {
+    checkedPages,
+    complete: true,
+    items,
+    pagesWithText,
+    visibleText: visibleChunks.join(" "),
+  };
 }
 
 function readEmbeddedImageExif(pdf: PDFDocument) {

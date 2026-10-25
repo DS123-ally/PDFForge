@@ -1,9 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts } from "pdf-lib";
 
 import { createTextPdfBytes } from "../fixtures/pdf";
 
 test("scans a PDF and writes a sanitized local copy", async ({ page }) => {
+  test.setTimeout(60_000);
   const leakedRequests: string[] = [];
   const sourcePdf = await createTextPdfBytes("Visible invoice");
 
@@ -26,6 +27,20 @@ test("scans a PDF and writes a sanitized local copy", async ({ page }) => {
   });
   await expect(page.getByText("Standard metadata")).toBeVisible();
   await expect(
+    page.getByRole("heading", { name: "Document inspection" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Selectable text" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("1 of 1 pages have selectable text.", { exact: false }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Cryptographic signature verification is not available in this inspector.",
+    ),
+  ).toBeVisible();
+  await expect(
     page.getByText(/does not prove the file is empty/i),
   ).toBeVisible();
 
@@ -41,6 +56,28 @@ test("scans a PDF and writes a sanitized local copy", async ({ page }) => {
   expect(output.getTitle()).toBe("");
   expect(output.getAuthor()).toBe("");
   expect(leakedRequests).toEqual([]);
+
+  await page.getByRole("button", { name: "Process Another File" }).click();
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  for (let pageNumber = 1; pageNumber < 26; pageNumber += 1) {
+    pdf.addPage([200, 200]);
+  }
+  pdf.addPage([200, 200]).drawText("Last page text", {
+    font,
+    size: 12,
+    x: 20,
+    y: 150,
+  });
+  await addPdfFile(page, "long.pdf", await pdf.save());
+  await expect(page.getByText("1 file ready")).toBeVisible();
+  await page.getByRole("button", { name: "Scan PDF" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Scan report" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("1 of 26 pages have selectable text.", { exact: false }),
+  ).toBeVisible();
 });
 
 async function addPdfFile(page: Page, name: string, bytes: Uint8Array) {

@@ -14,6 +14,7 @@ import { ProcessingCard } from "@/components/tools/processing-card";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { createDownload } from "@/lib/files/create-download";
+import { formatFileSize } from "@/lib/files/format-file-size";
 import {
   auditPdfPrivacy,
   type PrivacyAuditReport,
@@ -27,6 +28,7 @@ export function PrivacyInspectorWorkspace() {
   const [report, setReport] = useState<PrivacyAuditReport | null>(null);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState(0);
   const [options, setOptions] = useState(defaultPrivacySanitizeOptions);
   const { cancel, reset, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
@@ -39,6 +41,7 @@ export function PrivacyInspectorWorkspace() {
       setFiles(nextFiles);
       setReport(null);
       setScanError(null);
+      setScanProgress(0);
       reset();
     },
     [reset],
@@ -50,13 +53,22 @@ export function PrivacyInspectorWorkspace() {
     }
 
     setScanning(true);
+    setScanProgress(5);
     setScanError(null);
     setReport(null);
     reset();
 
     try {
       const bytes = await selectedFile.file.arrayBuffer();
-      setReport(await auditPdfPrivacy(bytes));
+      setReport(
+        await auditPdfPrivacy(bytes, {
+          onTextPageChecked: (checkedPages, totalPages) => {
+            const progress = 10 + Math.round((checkedPages / totalPages) * 80);
+            setScanProgress((current) => Math.max(current, progress));
+          },
+        }),
+      );
+      setScanProgress(100);
     } catch {
       setScanError("PDFForge could not audit this PDF locally.");
     } finally {
@@ -76,6 +88,7 @@ export function PrivacyInspectorWorkspace() {
     setFiles([]);
     setReport(null);
     setScanError(null);
+    setScanProgress(0);
     setClearSignal((value) => value + 1);
     setOptions(defaultPrivacySanitizeOptions);
     reset();
@@ -131,8 +144,8 @@ export function PrivacyInspectorWorkspace() {
       {scanning ? (
         <ProcessingCard
           state={{
-            message: "Reading the PDF locally",
-            progress: 35,
+            message: "Inspecting PDF pages locally",
+            progress: scanProgress,
             status: "processing",
           }}
         />
@@ -229,9 +242,34 @@ function AuditReport({ report }: { report: PrivacyAuditReport }) {
     <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
       <h2 className="text-2xl font-bold">Scan report</h2>
       <p className="mt-2 text-sm text-zinc-600">
-        {report.pageCount} page{report.pageCount === 1 ? "" : "s"} inspected on
-        this device.
+        {report.pageCount} page{report.pageCount === 1 ? "" : "s"} in this PDF.
+        File size: {formatFileSize(report.inspection.fileSizeBytes)}.
       </p>
+      <h3 className="mt-6 text-lg font-bold text-zinc-950">
+        Document inspection
+      </h3>
+      <p className="mt-1 text-sm leading-6 text-zinc-600">
+        Checked means nothing was found in the stated scope. Unknown and
+        unsupported checks need manual review.
+      </p>
+      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+        {report.inspection.checks.map((check) => (
+          <li
+            className="rounded-xl border border-zinc-200 bg-zinc-50 p-4"
+            key={check.label}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h4 className="font-semibold text-zinc-950">{check.label}</h4>
+              <span className="rounded-full border border-zinc-300 bg-white px-2.5 py-0.5 text-xs font-semibold text-zinc-700 capitalize">
+                {check.status}
+              </span>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-zinc-600">
+              {check.detail}
+            </p>
+          </li>
+        ))}
+      </ul>
       {report.findings.length === 0 ? (
         <p className="mt-4 text-sm leading-6 text-zinc-600">
           No extra leak sources were detected with this scanner. That is not a
