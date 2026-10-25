@@ -10,6 +10,7 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { OutputCheckReportPanel } from "@/components/tools/output-check-report-panel";
 import { PiiMatchPreview } from "@/components/tools/pii-match-preview";
 import {
   PiiReviewQueue,
@@ -22,6 +23,11 @@ import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
 import type { PiiMatchBox } from "@/lib/pdf/find-pii";
 import { ocrPdfPage } from "@/lib/pdf/ocr-pii";
+import {
+  createOutputCheckReport,
+  outputNeedsReview,
+  type OutputCheckReport,
+} from "@/lib/pdf/output-check-report";
 import { percentRectToPdfRegion, redactPdf } from "@/lib/pdf/redact-pdf";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import {
@@ -68,6 +74,7 @@ export function PrivacyRiskScannerWorkspace() {
     filename: string;
     redactedCount: number;
     redactionCheck: RedactionCheckResult | null;
+    outputCheckReport: OutputCheckReport;
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
@@ -315,8 +322,28 @@ export function PrivacyRiskScannerWorkspace() {
           ? await verifyTokensRemovedFromTextLayer(
               sanitized.outputBytes,
               textTokens,
-            )
+            ).catch(() => null)
           : null;
+      setMessage("Checking the reviewed output locally");
+      const outputCheckReport = await createOutputCheckReport(
+        sanitized.outputBytes,
+        {
+          expectedPageCount: totalPages,
+          manualRegionCount: accepted.filter(
+            (match) => match.source === "manual",
+          ).length,
+          ocrSuggestionCount: accepted.filter((match) => match.source === "ocr")
+            .length,
+          operations:
+            accepted.length > 0
+              ? ["redact-pdf", "sanitize-pdf"]
+              : ["sanitize-pdf"],
+          sanitize: defaultPrivacySanitizeOptions,
+          textCheck: redactionCheck,
+          textTokens,
+          uninspectedImagePages: report.textlessPages.length,
+        },
+      );
 
       setOutput({
         bytes: sanitized.outputBytes,
@@ -325,6 +352,7 @@ export function PrivacyRiskScannerWorkspace() {
         }),
         redactedCount: accepted.length,
         redactionCheck,
+        outputCheckReport,
         totalPages,
       });
       setStatus("success");
@@ -365,10 +393,13 @@ export function PrivacyRiskScannerWorkspace() {
           )
         }
         onProcessAnother={processAnother}
+        needsReview={outputNeedsReview(output.outputCheckReport)}
         title={
-          output.redactedCount > 0
-            ? "Your redacted PDF is ready"
-            : "Your sanitized PDF is ready"
+          outputNeedsReview(output.outputCheckReport)
+            ? "Review the output PDF"
+            : output.redactedCount > 0
+              ? "Your redacted PDF is ready"
+              : "Your sanitized PDF is ready"
         }
       >
         {output.redactedCount > 0 ? (
@@ -376,12 +407,9 @@ export function PrivacyRiskScannerWorkspace() {
             {output.redactionCheck ? (
               <RedactionCheckNotice result={output.redactionCheck} />
             ) : null}
-            <p className="mt-3 text-sm text-zinc-700">
-              Inspect every redacted page in the downloaded PDF. Text-layer
-              checks cannot verify OCR or manually drawn regions.
-            </p>
           </>
         ) : null}
+        <OutputCheckReportPanel report={output.outputCheckReport} />
       </DownloadResultCard>
     );
   }

@@ -1,4 +1,4 @@
-import { CheckCircle2, Download, RefreshCw } from "lucide-react";
+import { CheckCircle2, Download, RefreshCw, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ type DownloadResultCardProps = {
   title?: string;
   description?: string;
   downloadLabel?: string;
+  needsReview?: boolean;
   onDownload?: () => void;
   onProcessAnother?: () => void;
 };
@@ -18,6 +19,7 @@ export function DownloadResultCard({
   title = "Your document is ready",
   description = "Files were processed locally in your browser RAM.",
   downloadLabel = "Download PDF",
+  needsReview = false,
   onDownload,
   onProcessAnother,
 }: DownloadResultCardProps) {
@@ -26,8 +28,14 @@ export function DownloadResultCard({
       aria-live="polite"
       className="border-border/80 rounded-3xl border bg-white p-6 text-center shadow-lg sm:p-10"
     >
-      <div className="mx-auto grid size-16 place-items-center rounded-2xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-200">
-        <CheckCircle2 aria-hidden="true" className="size-8" />
+      <div
+        className={`mx-auto grid size-16 place-items-center rounded-2xl ring-1 ${needsReview ? "bg-amber-50 text-amber-700 ring-amber-200" : "bg-emerald-50 text-emerald-600 ring-emerald-200"}`}
+      >
+        {needsReview ? (
+          <TriangleAlert aria-hidden="true" className="size-8" />
+        ) : (
+          <CheckCircle2 aria-hidden="true" className="size-8" />
+        )}
       </div>
 
       <h2 className="mt-5 text-2xl font-bold tracking-tight text-zinc-950">

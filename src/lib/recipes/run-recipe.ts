@@ -3,15 +3,16 @@ import { hashBytes } from "@/lib/integrity/hash-file";
 import { editPdfBuffer } from "@/lib/pdf/edit-pdf";
 import { flattenPdfBuffer } from "@/lib/pdf/flatten-pdf";
 import { mergePdfBuffers, PdfMergeCancelledError } from "@/lib/pdf/merge-pdf";
+import { createOutputCheckReport } from "@/lib/pdf/output-check-report";
 import { protectPdfBuffer } from "@/lib/pdf/password-pdf";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
-import { sanitizePdfBuffer } from "@/lib/pdf/privacy-sanitize";
+import {
+  sanitizePdfBuffer,
+  type PrivacySanitizeOptions,
+} from "@/lib/pdf/privacy-sanitize";
 import { scanPrivacyRisk } from "@/lib/pdf/privacy-risk";
 import { percentRectToPdfRegion, redactPdfBuffer } from "@/lib/pdf/redact-pdf";
-import {
-  verifyTokensRemovedFromTextLayer,
-  type RedactionCheckResult,
-} from "@/lib/pdf/redaction-check";
+import { verifyTokensRemovedFromTextLayer } from "@/lib/pdf/redaction-check";
 import {
   pipelineStepLabels,
   toEditOptions,
@@ -27,9 +28,10 @@ export type RecipeFile = {
 
 type RecipeWorkingFile = {
   bytes: ArrayBuffer;
+  confirmedTokens: string[];
   name: string;
   pages: number;
-  redactionCheck?: RedactionCheckResult;
+  uninspectedImagePages: number;
 };
 
 export async function runRecipe(
@@ -48,8 +50,10 @@ export async function runRecipe(
 
   let current: RecipeWorkingFile[] = files.map((file) => ({
     bytes: file.bytes,
+    confirmedTokens: [],
     name: file.name,
     pages: 0,
+    uninspectedImagePages: 0,
   }));
   const sourceName = files[0]?.name ?? "document.pdf";
   const beforeHashes = await Promise.all(
@@ -74,7 +78,7 @@ export async function runRecipe(
     throw new Error("The recipe produced no PDF.");
   }
 
-  options.onProgress?.(100, "Recipe output is ready");
+  options.onProgress?.(92, "Checking the output locally");
   const filename = createOutputName(sourceName, { suffix: "recipe" });
   const integrityTrail: RecipeIntegrityTrail = {
     after: {
@@ -84,13 +88,33 @@ export async function runRecipe(
     algorithm: "SHA-256",
     before: beforeHashes,
   };
+  const passwordProtected = steps.at(-1)?.type === "password-protect-pdf";
+  const redactionCheck =
+    !passwordProtected && output.confirmedTokens.length > 0
+      ? await verifyTokensRemovedFromTextLayer(
+          output.bytes,
+          output.confirmedTokens,
+        ).catch(() => undefined)
+      : undefined;
+  const outputCheckReport = await createOutputCheckReport(output.bytes, {
+    expectedPageCount: output.pages,
+    operations: steps.map((step) => step.type),
+    passwordProtected,
+    sanitize: requestedSanitization(steps),
+    textCheck: redactionCheck,
+    textTokens: output.confirmedTokens,
+    uninspectedImagePages: output.uninspectedImagePages,
+  });
+  throwIfCancelled(options.isCancelled);
+  options.onProgress?.(100, "Recipe output is ready");
 
   return {
     fileCount: files.length,
     filename,
     integrityTrail,
+    outputCheckReport,
     outputBytes: output.bytes,
-    redactionCheck: output.redactionCheck,
+    redactionCheck,
     totalPages: output.pages,
   };
 }
@@ -108,8 +132,10 @@ async function runStep(
     );
     return {
       bytes: merged.outputBytes,
+      confirmedTokens: [],
       name: sourceName,
       pages: merged.totalPages,
+      uninspectedImagePages: 0,
     };
   }
 
@@ -125,9 +151,10 @@ async function runStep(
     const edited = await editPdfBuffer(input.bytes, edit, sourceName);
     return {
       bytes: edited.outputBytes,
+      confirmedTokens: input.confirmedTokens,
       name: sourceName,
       pages: edited.totalPages,
-      redactionCheck: input.redactionCheck,
+      uninspectedImagePages: input.uninspectedImagePages,
     };
   }
 
@@ -135,9 +162,10 @@ async function runStep(
     const flattened = await flattenPdfBuffer(input.bytes, sourceName);
     return {
       bytes: flattened.outputBytes,
+      confirmedTokens: input.confirmedTokens,
       name: sourceName,
       pages: flattened.totalPages,
-      redactionCheck: input.redactionCheck,
+      uninspectedImagePages: input.uninspectedImagePages,
     };
   }
 
@@ -149,14 +177,15 @@ async function runStep(
     );
     return {
       bytes: sanitized.outputBytes,
+      confirmedTokens: input.confirmedTokens,
       name: sourceName,
       pages: sanitized.totalPages,
-      redactionCheck: input.redactionCheck,
+      uninspectedImagePages: input.uninspectedImagePages,
     };
   }
 
   if (step.type === "scan-redact-pii") {
-    return scanAndRedactPii(input.bytes, step, sourceName);
+    return scanAndRedactPii(input, step, sourceName);
   }
 
   if (step.type === "password-protect-pdf") {
@@ -167,9 +196,10 @@ async function runStep(
     );
     return {
       bytes: protectedPdf.outputBytes,
+      confirmedTokens: input.confirmedTokens,
       name: sourceName,
       pages: protectedPdf.totalPages,
-      redactionCheck: input.redactionCheck,
+      uninspectedImagePages: input.uninspectedImagePages,
     };
   }
 
@@ -177,10 +207,11 @@ async function runStep(
 }
 
 async function scanAndRedactPii(
-  bytes: ArrayBuffer,
+  input: RecipeWorkingFile,
   step: Extract<RecipeStep, { type: "scan-redact-pii" }>,
   sourceName: string,
 ) {
+  const bytes = input.bytes;
   const pdfjs = await getPdfJs();
   const loadingTask = pdfjs.getDocument({
     data: new Uint8Array(bytes.slice(0)),
@@ -194,8 +225,12 @@ async function scanAndRedactPii(
     const report = await scanPrivacyRisk(bytes, document);
     const regions = [];
     const confirmedTokens = step.confirmAllMatches
-      ? report.matches.map((match) => match.text)
-      : [];
+      ? [...input.confirmedTokens, ...report.matches.map((match) => match.text)]
+      : input.confirmedTokens;
+    const uninspectedImagePages = Math.max(
+      input.uninspectedImagePages,
+      report.textlessPages.length,
+    );
 
     if (step.confirmAllMatches) {
       for (const match of report.matches) {
@@ -218,12 +253,14 @@ async function scanAndRedactPii(
 
     if (regions.length === 0 && rasterizePages.length === 0) {
       const totalPages = document.numPages;
-      const redactionCheck = await verifyTokensRemovedFromTextLayer(
+      await document.cleanup();
+      return {
         bytes,
         confirmedTokens,
-      );
-      await document.cleanup();
-      return { bytes, name: sourceName, pages: totalPages, redactionCheck };
+        name: sourceName,
+        pages: totalPages,
+        uninspectedImagePages,
+      };
     }
 
     const redacted = await redactPdfBuffer(bytes, {
@@ -231,17 +268,14 @@ async function scanAndRedactPii(
       regions,
       sourceName,
     });
-    const redactionCheck = await verifyTokensRemovedFromTextLayer(
-      redacted.outputBytes,
-      confirmedTokens,
-    );
     await document.cleanup();
 
     return {
       bytes: redacted.outputBytes,
+      confirmedTokens,
       name: sourceName,
       pages: redacted.totalPages,
-      redactionCheck,
+      uninspectedImagePages,
     };
   } finally {
     destroyLoadingTask(loadingTask);
@@ -252,4 +286,24 @@ function throwIfCancelled(isCancelled?: () => boolean) {
   if (isCancelled?.()) {
     throw new PdfMergeCancelledError();
   }
+}
+
+function requestedSanitization(steps: readonly RecipeStep[]) {
+  const requested: Partial<PrivacySanitizeOptions> = {};
+
+  for (const step of steps) {
+    if (step.type === "remove-metadata") {
+      requested.stripMetadata = true;
+    }
+
+    if (step.type === "sanitize-pdf") {
+      for (const key of Object.keys(step.sanitize) as Array<
+        keyof PrivacySanitizeOptions
+      >) {
+        requested[key] = Boolean(requested[key] || step.sanitize[key]);
+      }
+    }
+  }
+
+  return requested;
 }

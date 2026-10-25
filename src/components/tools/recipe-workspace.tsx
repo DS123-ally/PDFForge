@@ -16,6 +16,7 @@ import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { OutputCheckReportPanel } from "@/components/tools/output-check-report-panel";
 import { ProcessingCard } from "@/components/tools/processing-card";
 import { RedactionCheckNotice } from "@/components/tools/redaction-check-notice";
 import { RecipeIntegrityTrailNotice } from "@/components/tools/recipe-integrity-trail";
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
 import { createDownload } from "@/lib/files/create-download";
+import { outputNeedsReview } from "@/lib/pdf/output-check-report";
 import {
   createRecipeStep,
   getRecipePreset,
@@ -433,6 +435,11 @@ export function RecipeWorkspace() {
           <DownloadResultCard
             description={`${state.result.fileCount} file${state.result.fileCount === 1 ? "" : "s"} processed into ${state.result.totalPages} pages.`}
             downloadLabel="Download PDF"
+            needsReview={
+              state.result.outputCheckReport
+                ? outputNeedsReview(state.result.outputCheckReport)
+                : false
+            }
             onDownload={() =>
               createDownload(
                 new Blob([state.result!.outputBytes!], {
@@ -442,10 +449,18 @@ export function RecipeWorkspace() {
               )
             }
             onProcessAnother={processAnother}
-            title="Your recipe PDF is ready"
+            title={
+              state.result.outputCheckReport &&
+              outputNeedsReview(state.result.outputCheckReport)
+                ? "Review the recipe PDF"
+                : "Your recipe PDF is ready"
+            }
           >
             {state.result.redactionCheck ? (
               <RedactionCheckNotice result={state.result.redactionCheck} />
+            ) : null}
+            {state.result.outputCheckReport ? (
+              <OutputCheckReportPanel report={state.result.outputCheckReport} />
             ) : null}
             {state.result.integrityTrail ? (
               <RecipeIntegrityTrailNotice trail={state.result.integrityTrail} />

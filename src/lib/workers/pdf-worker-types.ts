@@ -7,6 +7,7 @@ import type {
 } from "@/lib/pdf/image-layout";
 import type { RecipeStep } from "@/lib/recipes/recipe";
 import type { RedactionCheckResult } from "@/lib/pdf/redaction-check";
+import type { OutputCheckReport } from "@/lib/pdf/output-check-report";
 
 export type PdfWorkerFile = {
   id: string;
@@ -115,6 +116,7 @@ export type PdfWorkerResult = {
   fileCount: number;
   filename?: string;
   integrityTrail?: RecipeIntegrityTrail;
+  outputCheckReport?: OutputCheckReport;
   outputMimeType?: string;
   outputBytes?: ArrayBuffer;
   redactionCheck?: RedactionCheckResult;

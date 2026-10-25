@@ -2,6 +2,7 @@ import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { hashBytes } from "@/lib/integrity/hash-file";
+import { outputNeedsReview } from "@/lib/pdf/output-check-report";
 import {
   createCleanCopyPresetSteps,
   createNumberPacketPresetSteps,
@@ -146,6 +147,13 @@ describe("runRecipe", () => {
       ],
     });
     expect(result.integrityTrail?.after.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(result.outputCheckReport.output.sha256).toBe(
+      result.integrityTrail?.after.hash,
+    );
+    expect(result.outputCheckReport.checks).toContainEqual(
+      expect.objectContaining({ id: "page-count", status: "passed" }),
+    );
+    expect(outputNeedsReview(result.outputCheckReport)).toBe(false);
   });
 });
 

@@ -72,6 +72,8 @@ test("scans an email and downloads a redacted copy without leaking the token", a
     timeout: 30_000,
   });
   await expect(page.getByText("Visible redaction check: Pass")).toBeVisible();
+  await expect(page.getByText("Requested metadata removal")).toBeVisible();
+  await expect(page.getByText("Requested attachment removal")).toBeVisible();
 
   const download = await downloadBytes(page, "Download PDF");
   const output = await PDFDocument.load(download.bytes);
@@ -138,12 +140,25 @@ test("adds OCR findings to the privacy review queue", async ({ page }) => {
     .first()
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your redacted PDF is ready" }),
+    page.getByRole("heading", { name: "Review the output PDF" }),
   ).toBeVisible({ timeout: 45_000 });
   await expect(page.getByText("Visible redaction check: Pass")).toHaveCount(0);
-  await expect(
-    page.getByText(/Text-layer checks cannot verify OCR/),
-  ).toBeVisible();
+  await expect(page.getByText("OCR redaction coverage")).toBeVisible();
+  const reportDownload = await downloadBytes(
+    page,
+    "Download check report JSON",
+  );
+  const report = JSON.parse(reportDownload.bytes.toString("utf8"));
+  expect(report.checks).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "ocr-regions", status: "not_checked" }),
+      expect.objectContaining({ id: "metadata", status: "passed" }),
+      expect.objectContaining({ id: "attachments", status: "passed" }),
+    ]),
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain(
+    "jane@example.com",
+  );
 });
 
 async function addPdfFile(page: Page, name: string, bytes: Uint8Array) {

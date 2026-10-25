@@ -356,6 +356,7 @@ async function recipeJob(
     fileCount: result.fileCount,
     filename: result.filename,
     integrityTrail: result.integrityTrail,
+    outputCheckReport: result.outputCheckReport,
     outputBytes: result.outputBytes,
     redactionCheck: result.redactionCheck,
     totalBytes: request.files.reduce((total, file) => total + file.size, 0),

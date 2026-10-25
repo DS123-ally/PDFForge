@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 
 test.describe.configure({ timeout: 60_000 });
@@ -67,7 +68,7 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
     .first()
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your PDF is ready" }),
+    page.getByRole("heading", { name: "Review the output PDF" }),
   ).toBeVisible({
     timeout: 30_000,
   });
@@ -75,10 +76,26 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
 
   const download = await downloadBytes(page, "Download PDF");
   const output = await PDFDocument.load(download.bytes);
+  const reportDownload = await downloadBytes(
+    page,
+    "Download check report JSON",
+  );
+  const report = JSON.parse(reportDownload.bytes.toString("utf8"));
 
   expect(download.filename).toBe("secret-redacted.pdf");
   expect(download.bytes.toString("latin1")).not.toContain("CONFIDENTIAL-TOKEN");
   expect(output.getPageCount()).toBe(2);
+  expect(report.schema).toBe("forge.output-check.v1");
+  expect(report.output.sha256).toBe(
+    createHash("sha256").update(download.bytes).digest("hex"),
+  );
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "text-removal", status: "passed" }),
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain(
+    "CONFIDENTIAL-TOKEN",
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain("secret.pdf");
   expect(leakedRequests).toEqual([]);
 });
 
@@ -144,10 +161,28 @@ test("reviews OCR suggestions and manual boxes on a scanned page", async ({
     .first()
     .click();
   await expect(
-    page.getByRole("heading", { name: "Your PDF is ready" }),
+    page.getByRole("heading", { name: "Review the output PDF" }),
   ).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByText("OCR redaction coverage")).toBeVisible();
+  await expect(page.getByText("Manual redaction coverage")).toBeVisible();
   const download = await downloadBytes(page, "Download PDF");
   expect((await PDFDocument.load(download.bytes)).getPageCount()).toBe(1);
+  const reportDownload = await downloadBytes(
+    page,
+    "Download check report JSON",
+  );
+  const report = JSON.parse(reportDownload.bytes.toString("utf8"));
+  expect(report.checks).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({ id: "ocr-regions", status: "not_checked" }),
+      expect.objectContaining({ id: "manual-regions", status: "not_checked" }),
+      expect.objectContaining({ id: "image-pages", status: "not_checked" }),
+    ]),
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain(
+    "jane@example.com",
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain("scan.pdf");
 });
 
 async function addPdfFile(page: Page, name: string, bytes: Uint8Array) {

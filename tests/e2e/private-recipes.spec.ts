@@ -50,6 +50,16 @@ test("chains merge and page numbers, then saves settings without the PDF", async
 
   expect(download.filename).toBe("first-recipe.pdf");
   expect(output.getPageCount()).toBe(3);
+  const reportDownload = await downloadBytes(
+    page,
+    "Download check report JSON",
+  );
+  const report = JSON.parse(reportDownload.bytes.toString("utf8"));
+  expect(report.operations).toEqual(["merge-pdf", "add-page-numbers"]);
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "page-count", status: "passed" }),
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain("first.pdf");
 
   await page.getByLabel("Save recipe settings on this device").check();
   await page.getByRole("button", { name: "Save recipe" }).click();

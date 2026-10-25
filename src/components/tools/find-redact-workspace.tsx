@@ -10,6 +10,7 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { OutputCheckReportPanel } from "@/components/tools/output-check-report-panel";
 import { PiiMatchPreview } from "@/components/tools/pii-match-preview";
 import {
   PiiReviewQueue,
@@ -28,6 +29,11 @@ import {
   type PiiPreset,
 } from "@/lib/pdf/find-pii";
 import { ocrPdfPage } from "@/lib/pdf/ocr-pii";
+import {
+  createOutputCheckReport,
+  outputNeedsReview,
+  type OutputCheckReport,
+} from "@/lib/pdf/output-check-report";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import { percentRectToPdfRegion, redactPdf } from "@/lib/pdf/redact-pdf";
 import {
@@ -64,6 +70,7 @@ export function FindRedactWorkspace() {
     bytes: ArrayBuffer;
     filename: string;
     redactionCheck: RedactionCheckResult | null;
+    report: OutputCheckReport;
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
@@ -284,12 +291,25 @@ export function FindRedactWorkspace() {
           ? await verifyTokensRemovedFromTextLayer(
               result.outputBytes,
               textTokens,
-            )
+            ).catch(() => null)
           : null;
+      setMessage("Checking the redacted output locally");
+      const report = await createOutputCheckReport(result.outputBytes, {
+        expectedPageCount: result.totalPages,
+        manualRegionCount: accepted.filter((match) => match.source === "manual")
+          .length,
+        ocrSuggestionCount: accepted.filter((match) => match.source === "ocr")
+          .length,
+        operations: ["redact-pdf"],
+        textCheck: redactionCheck,
+        textTokens,
+        uninspectedImagePages: textlessPages.length,
+      });
       setOutput({
         bytes: result.outputBytes,
         filename: result.filename,
         redactionCheck,
+        report,
         totalPages: result.totalPages,
       });
       setStatus("success");
@@ -327,6 +347,7 @@ export function FindRedactWorkspace() {
     return (
       <DownloadResultCard
         description={`${output.totalPages} pages processed locally. Confirmed matches were rasterized black.`}
+        needsReview={outputNeedsReview(output.report)}
         onDownload={() =>
           createDownload(
             new Blob([output.bytes], { type: "application/pdf" }),
@@ -336,15 +357,16 @@ export function FindRedactWorkspace() {
           )
         }
         onProcessAnother={processAnother}
-        title="Your PDF is ready"
+        title={
+          outputNeedsReview(output.report)
+            ? "Review the output PDF"
+            : "Your PDF is ready"
+        }
       >
         {output.redactionCheck ? (
           <RedactionCheckNotice result={output.redactionCheck} />
         ) : null}
-        <p className="mt-3 text-sm text-zinc-700">
-          Inspect every redacted page in the downloaded PDF. Text-layer checks
-          cannot verify OCR or manually drawn regions.
-        </p>
+        <OutputCheckReportPanel report={output.report} />
       </DownloadResultCard>
     );
   }
