@@ -7,7 +7,7 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /clean, redact, and share without uploading/i,
+      name: /clean, redact, and share on your device/i,
     }),
   ).toBeVisible();
   await expect(
@@ -28,7 +28,7 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
     ).toBeVisible();
   }
   await expect(
-    page.getByText("Your documents never leave your device"),
+    page.getByText("Document work runs in your browser"),
   ).toBeVisible();
 });
 

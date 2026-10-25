@@ -48,8 +48,8 @@ const quickTools = [
 const trustPillars = [
   {
     icon: ShieldCheck,
-    label: "Zero Server Uploads",
-    desc: "Your documents never leave your device",
+    label: "Local Processing",
+    desc: "Document work runs in your browser",
   },
   {
     icon: Cpu,
@@ -63,8 +63,8 @@ const trustPillars = [
   },
   {
     icon: WifiOff,
-    label: "100% Offline Ready",
-    desc: "Works without an internet connection",
+    label: "Offline After Setup",
+    desc: "Cached tools can work without a connection",
   },
 ];
 
@@ -90,7 +90,7 @@ export function HomeHero() {
             <span className="text-zinc-600">Private Studio</span>
             <span className="text-zinc-300">•</span>
             <span className="font-semibold text-zinc-950">
-              Zero Network Uploads
+              Local Document Processing
             </span>
             <ArrowRight className="size-3 text-zinc-400 transition-transform group-hover:translate-x-0.5" />
           </Link>
@@ -101,12 +101,12 @@ export function HomeHero() {
           <h1 className="text-4xl font-semibold tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
             Clean, redact, and share{" "}
             <span className="block font-normal text-zinc-400 sm:mt-1">
-              without uploading.
+              on your device.
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg">
-            Merge, edit, convert, and lock PDFs on this device. Nothing is sent
-            to a server.
+            Merge, edit, convert, and lock PDFs in your browser. Document
+            processing uses local tools.
           </p>
 
           {/* Action buttons */}
@@ -148,7 +148,7 @@ export function HomeHero() {
 
             <div className="hidden items-center gap-2 text-xs font-medium text-emerald-700 sm:flex">
               <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-              <span>Engine Status: Ready (0 KB transferred)</span>
+              <span>Local engine ready</span>
             </div>
           </div>
 

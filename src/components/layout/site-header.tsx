@@ -113,7 +113,7 @@ export function SiteHeader() {
             <span>Navigation</span>
             <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
-              100% Client-side
+              Local processing
             </span>
           </div>
           <div className="grid grid-cols-2 gap-1 pt-3">

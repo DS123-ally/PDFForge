@@ -12,13 +12,12 @@ export function SiteFooter() {
           <div className="md:col-span-2">
             <Brand />
             <p className="mt-3 max-w-sm text-xs leading-5 text-zinc-500">
-              The zero-upload PDF studio. Process, redact, convert, and protect
-              confidential documents securely within your browser&apos;s
-              WebAssembly engine.
+              Process, redact, convert, and protect documents with tools that
+              run in your browser.
             </p>
             <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
-              100% Client-Side Engine
+              Local Document Processing
             </div>
           </div>
 

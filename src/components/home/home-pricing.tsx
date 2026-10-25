@@ -5,14 +5,14 @@ import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const included = [
-  "100% In-browser WebAssembly execution",
-  "Zero file transmission over the network",
+  "Document operations run in this browser",
+  "No document upload API",
   "No account creation or credit card needed",
   "No watermarks added to downloaded files",
   "Multi-step automated recipe pipelines",
-  "No file size or daily document caps",
-  "Instant session clearance on tab close",
-  "Full offline capability as a PWA",
+  "No daily document limit",
+  "Temporary file data cleared when the session ends",
+  "Cached tools can work offline after setup",
 ];
 
 export function HomePricing() {
@@ -32,14 +32,12 @@ export function HomePricing() {
             className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl"
             id="pricing-title"
           >
-            Zero cost. Zero subscriptions.
-            <span className="block text-zinc-400">Zero data collection.</span>
+            Free to use today.
+            <span className="block text-zinc-400">No account needed.</span>
           </h2>
           <p className="mt-4 text-base leading-7 text-zinc-600">
-            PDFForge runs entirely on your computer hardware using your
-            browser&apos;s WebAssembly engine. Because we don&apos;t maintain
-            server-side document storage or cloud processing infrastructure,
-            there is no subscription cost to pass on to you.
+            PDFForge processes documents in your browser and has no server-side
+            document store. Core tools are available without an account.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -61,20 +59,19 @@ export function HomePricing() {
           <div className="border-border/80 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
             <div>
               <span className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-                Privacy-First Plan
+                Current access
               </span>
               <h3 className="text-3xl font-bold tracking-tight text-zinc-950">
-                Free Forever
+                Free tools
               </h3>
             </div>
             <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-              Community Supported
+              No account required
             </span>
           </div>
 
           <p className="mt-5 text-xs text-zinc-500">
-            Everything you need for enterprise-grade PDF operations in an
-            isolated local sandbox:
+            Current browser-based document tools include:
           </p>
 
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">

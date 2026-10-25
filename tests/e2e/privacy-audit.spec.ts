@@ -75,6 +75,105 @@ test("sends security headers and no document bytes on the network", async ({
   expect(persistence.localKeys).toEqual([]);
 });
 
+test.describe("network-blocked processing", () => {
+  test.use({ serviceWorkers: "block" });
+
+  test("merges and downloads after required assets load without network access", async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const workerUrls = new Set<string>();
+    page.on("request", (request) => {
+      if (
+        request.url().includes("pdf.worker.min.") &&
+        request.url().endsWith(".mjs")
+      ) {
+        workerUrls.add(request.url());
+      }
+    });
+    await page.goto("/workspace#merge-pdf", { waitUntil: "domcontentloaded" });
+    const firstPdf = await createPdfBytes({ pageCount: 1 });
+    const secondPdf = await createPdfBytes({ pageCount: 2 });
+
+    // Warm lazy chunks and workers before closing the network boundary.
+    await page.locator("input[type='file']").setInputFiles([
+      {
+        buffer: Buffer.from(firstPdf),
+        mimeType: "application/pdf",
+        name: "warm-a.pdf",
+      },
+      {
+        buffer: Buffer.from(secondPdf),
+        mimeType: "application/pdf",
+        name: "warm-b.pdf",
+      },
+    ]);
+    await expect(page.getByText("2 files ready")).toBeVisible();
+    await page.getByRole("button", { name: "Merge PDFs" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Your merged PDF is ready" }),
+    ).toBeVisible();
+    // Keep the already-loaded worker alive while replacing the input files.
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await expect(page.getByText("2 files ready")).toHaveCount(0);
+
+    const cachedWorkerScripts = new Map<string, Buffer>();
+    for (const url of workerUrls) {
+      const response = await page.request.get(url);
+      expect(response.ok()).toBe(true);
+      cachedWorkerScripts.set(url, await response.body());
+    }
+    expect(cachedWorkerScripts.size).toBeGreaterThan(0);
+
+    const attemptedRequests: string[] = [];
+    let servedWorkerScripts = 0;
+    await page.context().route("**/*", async (route) => {
+      const cachedScript = cachedWorkerScripts.get(route.request().url());
+      if (route.request().method() === "GET" && cachedScript) {
+        servedWorkerScripts += 1;
+        await route.fulfill({
+          body: cachedScript,
+          contentType: "text/javascript",
+        });
+        return;
+      }
+      attemptedRequests.push(
+        `${route.request().method()} ${route.request().url()}`,
+      );
+      await route.abort("internetdisconnected");
+    });
+    await page.context().routeWebSocket("**/*", (socket) => {
+      attemptedRequests.push(`WebSocket ${socket.url()}`);
+      socket.close();
+    });
+
+    await page.locator("input[type='file']").setInputFiles([
+      {
+        buffer: Buffer.from(firstPdf),
+        mimeType: "application/pdf",
+        name: "offline-a.pdf",
+      },
+      {
+        buffer: Buffer.from(secondPdf),
+        mimeType: "application/pdf",
+        name: "offline-b.pdf",
+      },
+    ]);
+    await expect(page.getByText("2 files ready")).toBeVisible();
+    await page.getByRole("button", { name: "Merge PDFs" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Your merged PDF is ready" }),
+    ).toBeVisible();
+
+    const downloadPromise = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Download merged PDF" }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe("offline-a-merged.pdf");
+    expect(servedWorkerScripts).toBeGreaterThan(0);
+    expect(attemptedRequests).toEqual([]);
+  });
+});
+
 function listenForDocumentLeak(page: Page, baseURL: string) {
   const leaked: string[] = [];
   const origin = new URL(baseURL).origin;
