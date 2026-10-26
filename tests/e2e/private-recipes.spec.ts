@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName } from "pdf-lib";
 import JSZip from "jszip";
 
 import { createPdfBytes } from "../fixtures/pdf";
@@ -14,7 +14,16 @@ test("previews and applies a local recipe import without automatic save or run",
     id: "import-source",
     name: "Clean client copy",
     schema: "forge.private-recipe.v1",
-    steps: [{ id: "clean", type: "remove-metadata" }],
+    steps: [
+      { id: "clean", type: "remove-metadata" },
+      {
+        format: "page-of-total",
+        id: "number",
+        position: "bottom-right",
+        startNumber: 1,
+        type: "add-page-numbers",
+      },
+    ],
   };
   const jsonFile = {
     buffer: Buffer.from(JSON.stringify(recipe)),
@@ -47,8 +56,17 @@ test("previews and applies a local recipe import without automatic save or run",
     await page.evaluate(() => localStorage.getItem("forge.private-recipes.v1")),
   ).toBeNull();
 
+  const source = await PDFDocument.create();
+  source.addPage([320, 420]);
+  source.setTitle("Private title");
+  source.catalog.set(
+    PDFName.of("Metadata"),
+    source.context.register(
+      source.context.stream("<x:xmpmeta>Private XMP</x:xmpmeta>", {}),
+    ),
+  );
   await page.locator("input[type='file'][accept*='.pdf']").setInputFiles({
-    buffer: Buffer.from(await createPdfBytes({ pageCount: 1 })),
+    buffer: Buffer.from(await source.save()),
     mimeType: "application/pdf",
     name: "client.pdf",
   });
@@ -57,6 +75,12 @@ test("previews and applies a local recipe import without automatic save or run",
   await expect(
     page.getByRole("heading", { name: "Your recipe PDF is ready" }),
   ).toBeVisible({ timeout: 30_000 });
+  await expect(
+    page
+      .getByText("Requested metadata removal")
+      .locator("..")
+      .getByText("Passed"),
+  ).toBeVisible();
 });
 
 test("chains merge and page numbers, then saves settings without the PDF", async ({

@@ -1,6 +1,7 @@
 import { PDFArray, PDFDict, PDFName, PDFRawStream, PDFStream } from "pdf-lib";
 
 import { createOutputName } from "@/lib/files/create-output-name";
+import { clearPdfMetadata } from "@/lib/pdf/clear-metadata";
 import { stripJpegApp1Exif } from "@/lib/pdf/jpeg-exif";
 import { loadPdf } from "@/lib/pdf/load-pdf";
 import { savePdf } from "@/lib/pdf/save-pdf";
@@ -31,15 +32,7 @@ export async function sanitizePdfBuffer(
   const pdf = await loadPdf(bytes);
 
   if (options.stripMetadata) {
-    pdf.setTitle("");
-    pdf.setAuthor("");
-    pdf.setSubject("");
-    pdf.setKeywords([]);
-    pdf.setProducer("PDFForge");
-    pdf.setCreator("PDFForge");
-    pdf.setCreationDate(new Date(0));
-    pdf.setModificationDate(new Date(0));
-    pdf.catalog.delete(PDFName.of("Metadata"));
+    clearPdfMetadata(pdf);
   }
 
   if (options.dropAttachments) {

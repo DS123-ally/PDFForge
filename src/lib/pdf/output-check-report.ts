@@ -228,14 +228,20 @@ function addStructureChecks(
     const remaining = ["author", "title", "subject", "keywords"].filter((key) =>
       Boolean(standard[key]),
     );
+    const problems = [
+      ...(remaining.length > 0
+        ? [`Standard fields remain: ${remaining.join(", ")}.`]
+        : []),
+      ...(audit.xmpPresent ? ["An XMP metadata packet remains."] : []),
+    ];
     checks.push({
       detail:
-        remaining.length === 0 && !audit.xmpPresent
+        problems.length === 0
           ? "No author, title, subject, keywords, or XMP packet found. Other custom metadata was not checked."
-          : "One or more requested metadata fields or an XMP packet remain.",
+          : problems.join(" "),
       id: "metadata",
       label: "Requested metadata removal",
-      status: remaining.length === 0 && !audit.xmpPresent ? "passed" : "failed",
+      status: problems.length === 0 ? "passed" : "failed",
     });
   }
 

@@ -1,5 +1,6 @@
 import { degrees, rgb, StandardFonts } from "pdf-lib";
 
+import { clearPdfMetadata } from "@/lib/pdf/clear-metadata";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { loadPdf } from "@/lib/pdf/load-pdf";
 import {
@@ -74,7 +75,7 @@ export async function editPdfBuffer(
       await drawHeaderFooter(pdf, options.headerText, options.footerText);
       break;
     case "remove-metadata":
-      removeMetadata(pdf);
+      clearPdfMetadata(pdf);
       break;
   }
 
@@ -203,17 +204,6 @@ async function drawHeaderFooter(
       });
     }
   }
-}
-
-function removeMetadata(pdf: Awaited<ReturnType<typeof loadPdf>>) {
-  pdf.setTitle("");
-  pdf.setAuthor("");
-  pdf.setSubject("");
-  pdf.setKeywords([]);
-  pdf.setProducer("PDFForge");
-  pdf.setCreator("PDFForge");
-  pdf.setCreationDate(new Date(0));
-  pdf.setModificationDate(new Date(0));
 }
 
 function getSelectedPages(selection: PdfPageSelection, totalPages: number) {

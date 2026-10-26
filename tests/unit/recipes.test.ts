@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, PDFName } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
 import { hashBytes } from "@/lib/integrity/hash-file";
@@ -155,6 +155,36 @@ describe("runRecipe", () => {
       expect.objectContaining({ id: "page-count", status: "passed" }),
     );
     expect(outputNeedsReview(result.outputCheckReport)).toBe(false);
+  });
+
+  it("removes XMP before adding page numbers and passes the metadata check", async () => {
+    const source = await PDFDocument.create();
+    source.addPage([320, 420]);
+    source.setTitle("Private title");
+    source.setAuthor("Private author");
+    source.catalog.set(
+      PDFName.of("Metadata"),
+      source.context.register(
+        source.context.stream("<x:xmpmeta>Private XMP</x:xmpmeta>", {}),
+      ),
+    );
+
+    const result = await runRecipe(
+      [{ bytes: toArrayBuffer(await source.save()), name: "sample.pdf" }],
+      [
+        createRecipeStep("remove-metadata"),
+        createRecipeStep("add-page-numbers"),
+      ],
+    );
+    const output = await PDFDocument.load(result.outputBytes);
+
+    expect(output.catalog.lookup(PDFName.of("Metadata"))).toBeUndefined();
+    expect(new TextDecoder("latin1").decode(result.outputBytes)).not.toContain(
+      "Private XMP",
+    );
+    expect(result.outputCheckReport.checks).toContainEqual(
+      expect.objectContaining({ id: "metadata", status: "passed" }),
+    );
   });
 });
 

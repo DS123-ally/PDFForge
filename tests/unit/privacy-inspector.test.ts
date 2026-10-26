@@ -123,6 +123,10 @@ describe("privacy sanitize", () => {
     expect(result.filename).toBe("leaky-sanitized.pdf");
     expect(cleaned.standardMetadata.title).toBe("");
     expect(cleaned.standardMetadata.author).toBe("");
+    expect(cleaned.xmpPresent).toBe(false);
+    expect(new TextDecoder("latin1").decode(result.outputBytes)).not.toContain(
+      "secret-xmp",
+    );
     expect(cleaned.attachments).toEqual([]);
     expect(cleaned.javascript).toEqual([]);
     expect(cleaned.formFields.every((field) => !field.value)).toBe(true);

@@ -35,6 +35,9 @@ describe("local output check report", () => {
       ]),
     );
     expect(report.output.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(
+      report.checks.find((check) => check.id === "metadata")?.detail,
+    ).toContain("title");
     expect(outputNeedsReview(report)).toBe(true);
     expect(outputCheckReportToJson(report)).not.toContain("SECRET-CUSTOMER");
     expect(outputCheckReportToJson(report)).not.toContain("Sample title");
