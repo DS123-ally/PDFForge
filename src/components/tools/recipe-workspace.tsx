@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  type ChangeEvent,
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -42,7 +44,12 @@ import {
   createRecipeExport,
   recipeExportFilename,
   recipeExportToJson,
+  type ExportedRecipe,
 } from "@/lib/recipes/recipe-export";
+import {
+  maxRecipeImportBytes,
+  parseRecipeImport,
+} from "@/lib/recipes/recipe-import";
 import {
   deleteRecipe,
   getRecipeStoreServerSnapshot,
@@ -65,6 +72,12 @@ export function RecipeWorkspace() {
   const [recipeName, setRecipeName] = useState("Office packet");
   const [recipeId, setRecipeId] = useState(() => createLocalId());
   const [localError, setLocalError] = useState<string | null>(null);
+  const [pendingImport, setPendingImport] = useState<{
+    filename: string;
+    recipe: ExportedRecipe;
+  } | null>(null);
+  const [isReadingImport, setIsReadingImport] = useState(false);
+  const importRequest = useRef(0);
   const recipeStore = useSyncExternalStore(
     subscribeRecipeStore,
     getRecipeStoreSnapshot,
@@ -95,9 +108,12 @@ export function RecipeWorkspace() {
 
   const applyPreset = useCallback(
     (preset: RecipePreset) => {
+      importRequest.current += 1;
+      setIsReadingImport(false);
       setRecipeId(createLocalId());
       setRecipeName(preset.name);
       setSteps(preset.createSteps());
+      setPendingImport(null);
       setLocalError(null);
       reset();
 
@@ -197,9 +213,61 @@ export function RecipeWorkspace() {
   }
 
   function loadRecipe(recipe: StoredRecipe) {
+    importRequest.current += 1;
+    setIsReadingImport(false);
     setRecipeId(recipe.id);
     setRecipeName(recipe.name);
     setSteps(structuredClone(recipe.steps));
+    setPendingImport(null);
+    setLocalError(null);
+    reset();
+  }
+
+  async function selectRecipeJson(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    const request = ++importRequest.current;
+    setPendingImport(null);
+    setLocalError(null);
+
+    if (!file) return;
+    if (file.size > maxRecipeImportBytes) {
+      setIsReadingImport(false);
+      setLocalError("Recipe JSON must be 256 KiB or smaller.");
+      return;
+    }
+
+    setIsReadingImport(true);
+    try {
+      const recipe = parseRecipeImport(await file.text());
+      if (request === importRequest.current) {
+        setPendingImport({ filename: file.name, recipe });
+      }
+    } catch (error) {
+      if (request === importRequest.current) {
+        setLocalError(
+          error instanceof Error
+            ? error.message
+            : "The recipe could not be read.",
+        );
+      }
+    } finally {
+      if (request === importRequest.current) setIsReadingImport(false);
+    }
+  }
+
+  function applyImportedRecipe() {
+    if (!pendingImport) return;
+
+    setRecipeId(createLocalId());
+    setRecipeName(pendingImport.recipe.name);
+    setSteps(
+      pendingImport.recipe.steps.map((step) => ({
+        ...structuredClone(step),
+        id: createLocalId(),
+      })),
+    );
+    setPendingImport(null);
     setLocalError(null);
     reset();
   }
@@ -380,6 +448,8 @@ export function RecipeWorkspace() {
           Optional. Only step types and non-secret options are stored. PDFs,
           filenames, and passwords are never written to localStorage.
           Downloading JSON exports the same recipe settings to a local file.
+          Importing a JSON file only reads it in this tab; it does not save or
+          run the recipe.
         </p>
         <label className="mt-4 flex min-h-11 items-center gap-3 text-sm font-bold">
           <input
@@ -419,6 +489,78 @@ export function RecipeWorkspace() {
             Download recipe JSON
           </Button>
         </div>
+        <label className="mt-5 block text-sm font-bold">
+          Import recipe JSON
+          <input
+            accept=".json,application/json"
+            className={fieldClass}
+            disabled={isReadingImport || isBusy}
+            onChange={(event) => void selectRecipeJson(event)}
+            type="file"
+          />
+        </label>
+        {isReadingImport ? (
+          <p className="mt-2 text-sm text-zinc-600">Reading recipe JSON…</p>
+        ) : null}
+        {pendingImport ? (
+          <div className="mt-5 rounded-xl border border-zinc-300 bg-zinc-50 p-4">
+            <h3 className="font-bold">Review imported recipe</h3>
+            <p className="mt-2 text-sm leading-6 text-zinc-700">
+              {pendingImport.recipe.name} from {pendingImport.filename}.
+              Applying this replaces the steps in the editor. It will not run or
+              save automatically.
+            </p>
+            <ol className="mt-3 space-y-3">
+              {pendingImport.recipe.steps.map((step, index) => (
+                <li
+                  className="rounded-lg border border-zinc-200 bg-white p-3"
+                  key={step.id}
+                >
+                  <span className="text-sm font-bold">
+                    {index + 1}. {pipelineStepLabels[step.type]}
+                  </span>
+                  {recipeStepOptions(step).length > 0 ? (
+                    <dl className="mt-2 space-y-1 text-sm text-zinc-700">
+                      {recipeStepOptions(step).map(([key, value]) => (
+                        <div className="flex flex-wrap gap-x-2" key={key}>
+                          <dt className="font-semibold">{key}:</dt>
+                          <dd className="break-all">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
+            {pendingImport.recipe.steps.some(
+              (step) => step.type === "password-protect-pdf",
+            ) ? (
+              <p className="mt-3 text-sm leading-6 text-zinc-700">
+                Enter a new password in the editor before running this recipe.
+              </p>
+            ) : null}
+            {mode === "batch" &&
+            pendingImport.recipe.steps.some(
+              (step) => step.type === "merge-pdf",
+            ) ? (
+              <p className="mt-3 text-sm leading-6 text-zinc-700">
+                Merge PDFs requires One output / merge mode.
+              </p>
+            ) : null}
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button onClick={applyImportedRecipe} type="button">
+                Apply imported recipe
+              </Button>
+              <Button
+                onClick={() => setPendingImport(null)}
+                type="button"
+                variant="secondary"
+              >
+                Cancel import
+              </Button>
+            </div>
+          </div>
+        ) : null}
         {savedRecipes.length > 0 ? (
           <ul className="mt-4 space-y-2">
             {savedRecipes.map((recipe) => (
@@ -537,4 +679,13 @@ function createLocalId() {
   }
 
   return `recipe-${Date.now()}`;
+}
+
+function recipeStepOptions(step: RecipeStep): Array<[string, string]> {
+  return Object.entries(step)
+    .filter(([key]) => key !== "id" && key !== "type")
+    .map(([key, value]) => [
+      key,
+      typeof value === "object" ? JSON.stringify(value) : String(value),
+    ]);
 }

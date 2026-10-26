@@ -218,6 +218,26 @@ export function validateRecipe(
   steps: readonly RecipeStep[],
   fileCount: number,
 ) {
+  validateRecipeStructure(steps, fileCount);
+
+  const protectStep = steps.find(
+    (step) => step.type === "password-protect-pdf",
+  );
+
+  if (
+    protectStep?.type === "password-protect-pdf" &&
+    (protectStep.password?.length ?? 0) < minPasswordLength
+  ) {
+    throw new Error(
+      `Use a password of at least ${minPasswordLength} characters.`,
+    );
+  }
+}
+
+export function validateRecipeStructure(
+  steps: readonly RecipeStep[],
+  fileCount: number,
+) {
   if (steps.length === 0) {
     throw new Error("Add at least one step.");
   }
@@ -234,17 +254,6 @@ export function validateRecipe(
 
   if (protectIndex !== -1 && protectIndex !== steps.length - 1) {
     throw new Error("Password protect must be the last step.");
-  }
-
-  const protectStep = steps[protectIndex];
-
-  if (
-    protectStep?.type === "password-protect-pdf" &&
-    (protectStep.password?.length ?? 0) < minPasswordLength
-  ) {
-    throw new Error(
-      `Use a password of at least ${minPasswordLength} characters.`,
-    );
   }
 
   const mergeLater = steps.slice(1).some((step) => step.type === "merge-pdf");

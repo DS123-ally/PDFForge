@@ -6,6 +6,59 @@ import { createPdfBytes } from "../fixtures/pdf";
 
 test.describe.configure({ timeout: 60_000 });
 
+test("previews and applies a local recipe import without automatic save or run", async ({
+  page,
+}) => {
+  const recipe = {
+    exportedAt: "2026-10-10T00:00:00.000Z",
+    id: "import-source",
+    name: "Clean client copy",
+    schema: "forge.private-recipe.v1",
+    steps: [{ id: "clean", type: "remove-metadata" }],
+  };
+  const jsonFile = {
+    buffer: Buffer.from(JSON.stringify(recipe)),
+    mimeType: "application/json",
+    name: "clean-recipe.json",
+  };
+
+  await page.goto("/workspace#private-recipes");
+  await page.getByLabel("Import recipe JSON").setInputFiles({
+    ...jsonFile,
+    buffer: Buffer.from(JSON.stringify({ ...recipe, schema: "v2" })),
+  });
+  await expect(page.getByText(/unsupported recipe version/i)).toBeVisible();
+
+  await page.getByLabel("Import recipe JSON").setInputFiles(jsonFile);
+  await expect(
+    page.getByRole("heading", { name: "Review imported recipe" }),
+  ).toBeVisible();
+  await expect(page.getByText("No steps yet.")).toBeVisible();
+  await page.getByRole("button", { name: "Cancel import" }).click();
+  await expect(page.getByText("No steps yet.")).toBeVisible();
+
+  await page.getByLabel("Import recipe JSON").setInputFiles(jsonFile);
+  await page.getByRole("button", { name: "Apply imported recipe" }).click();
+  await expect(
+    page.getByRole("heading", { name: "1. Strip metadata" }),
+  ).toBeVisible();
+  await expect(page.getByLabel("Recipe name")).toHaveValue("Clean client copy");
+  expect(
+    await page.evaluate(() => localStorage.getItem("forge.private-recipes.v1")),
+  ).toBeNull();
+
+  await page.locator("input[type='file'][accept*='.pdf']").setInputFiles({
+    buffer: Buffer.from(await createPdfBytes({ pageCount: 1 })),
+    mimeType: "application/pdf",
+    name: "client.pdf",
+  });
+  await expect(page.getByText("1 file ready")).toBeVisible();
+  await page.getByRole("button", { name: "Run recipe" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your recipe PDF is ready" }),
+  ).toBeVisible({ timeout: 30_000 });
+});
+
 test("chains merge and page numbers, then saves settings without the PDF", async ({
   page,
 }) => {
@@ -22,7 +75,7 @@ test("chains merge and page numbers, then saves settings without the PDF", async
   });
 
   await page.goto("/workspace#private-recipes");
-  await page.locator("input[type='file']").setInputFiles([
+  await page.locator("input[type='file'][accept*='.pdf']").setInputFiles([
     {
       buffer: Buffer.from(firstPdf),
       mimeType: "application/pdf",
@@ -98,7 +151,7 @@ test("runs a recipe separately for each PDF and downloads a ZIP of checked outpu
   const secondPdf = await createPdfBytes({ pageCount: 2 });
   await page.goto("/workspace#private-recipes");
   await page.getByRole("button", { name: "Batch / separate outputs" }).click();
-  await page.locator("input[type='file']").setInputFiles([
+  await page.locator("input[type='file'][accept*='.pdf']").setInputFiles([
     {
       buffer: Buffer.from(firstPdf),
       mimeType: "application/pdf",
@@ -201,7 +254,7 @@ test("keeps successful PDFs when another batch item fails and retries only unfin
   const twoPages = await createPdfBytes({ pageCount: 2 });
   await page.goto("/workspace#private-recipes");
   await page.getByRole("button", { name: "Batch / separate outputs" }).click();
-  await page.locator("input[type='file']").setInputFiles([
+  await page.locator("input[type='file'][accept*='.pdf']").setInputFiles([
     {
       buffer: Buffer.from(onePage),
       mimeType: "application/pdf",

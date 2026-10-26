@@ -36,16 +36,11 @@ export function parsePageRanges(input: string, totalPages: number) {
   }
 
   const seenPages = new Set<number>();
-  const ranges = trimmedInput.split(",").map((part) => parsePart(part));
+  const ranges = trimmedInput
+    .split(",")
+    .map((part) => parsePart(part, totalPages));
 
   for (const range of ranges) {
-    if (range.start > totalPages || range.end > totalPages) {
-      throw new PageRangeError(
-        "page_out_of_bounds",
-        `Choose pages between 1 and ${totalPages}.`,
-      );
-    }
-
     for (const page of range.pages) {
       if (seenPages.has(page)) {
         throw new PageRangeError(
@@ -78,7 +73,7 @@ export function createEveryPageRanges(totalPages: number) {
   });
 }
 
-function parsePart(rawPart: string): PageRange {
+function parsePart(rawPart: string, totalPages: number): PageRange {
   const part = rawPart.trim();
 
   if (!part) {
@@ -107,6 +102,13 @@ function parsePart(rawPart: string): PageRange {
     throw new PageRangeError(
       "invalid_range",
       "Ranges must start before they end.",
+    );
+  }
+
+  if (start > totalPages || end > totalPages) {
+    throw new PageRangeError(
+      "page_out_of_bounds",
+      `Choose pages between 1 and ${totalPages}.`,
     );
   }
 

@@ -19,6 +19,7 @@ import {
   recipeExportFilename,
   recipeExportToJson,
 } from "@/lib/recipes/recipe-export";
+import { parseRecipeImport } from "@/lib/recipes/recipe-import";
 import {
   recipeStorageKey,
   recipeStoreContainsSecrets,
@@ -219,5 +220,106 @@ describe("recipe JSON export", () => {
     expect(recipeExportFilename(exported.name)).toBe(
       "send-externally-recipe.json",
     );
+  });
+});
+
+describe("recipe JSON import", () => {
+  const validJson = () =>
+    recipeExportToJson(
+      createRecipeExport({
+        exportedAt: "2026-10-10T00:00:00.000Z",
+        id: "imported-recipe",
+        name: "Client packet",
+        steps: [
+          createRecipeStep("merge-pdf"),
+          createRecipeStep("sanitize-pdf"),
+          {
+            id: "protect",
+            password: "secret-password",
+            type: "password-protect-pdf",
+          },
+        ],
+      }),
+    );
+
+  it("round-trips an export without restoring a password", () => {
+    const imported = parseRecipeImport(validJson());
+
+    expect(imported.name).toBe("Client packet");
+    expect(imported.steps.map((step) => step.type)).toEqual([
+      "merge-pdf",
+      "sanitize-pdf",
+      "password-protect-pdf",
+    ]);
+    expect(imported.steps[2]).toEqual({
+      id: "protect",
+      type: "password-protect-pdf",
+    });
+    expect(JSON.stringify(imported)).not.toContain("secret-password");
+    expect(() => validateRecipe(imported.steps, 2)).toThrow(/password/i);
+  });
+
+  it("rejects malformed, unsupported, and oversized files", () => {
+    expect(() => parseRecipeImport("{")).toThrow(/valid JSON/i);
+    expect(() => parseRecipeImport("x".repeat(256 * 1024 + 1))).toThrow(
+      /256 KiB/i,
+    );
+    expect(() =>
+      parseRecipeImport(validJson().replace("forge.private-recipe.v1", "v2")),
+    ).toThrow(/unsupported recipe version/i);
+  });
+
+  it("rejects unknown fields, unsupported steps, and embedded passwords", () => {
+    const base = JSON.parse(validJson());
+    expect(() =>
+      parseRecipeImport(
+        JSON.stringify({ ...base, steps: [{ id: "x", type: "run-script" }] }),
+      ),
+    ).toThrow(/unsupported type/i);
+    expect(() =>
+      parseRecipeImport(
+        JSON.stringify({
+          ...base,
+          steps: [{ id: "x", type: "remove-metadata", uploadUrl: "/api" }],
+        }),
+      ),
+    ).toThrow(/unsupported fields/i);
+    expect(() =>
+      parseRecipeImport(
+        JSON.stringify({
+          ...base,
+          steps: [
+            {
+              id: "x",
+              password: "should-not-import",
+              type: "password-protect-pdf",
+            },
+          ],
+        }),
+      ),
+    ).toThrow(/unsupported fields/i);
+  });
+
+  it("checks step options and order before preview", () => {
+    const base = JSON.parse(validJson());
+    expect(() =>
+      parseRecipeImport(
+        JSON.stringify({
+          ...base,
+          steps: [{ degrees: 45, id: "x", ranges: "1", type: "rotate-pdf" }],
+        }),
+      ),
+    ).toThrow(/degrees/i);
+    expect(() =>
+      parseRecipeImport(
+        JSON.stringify({
+          ...base,
+          steps: [
+            { id: "x", type: "password-protect-pdf" },
+            { id: "y", type: "remove-metadata" },
+          ],
+        }),
+      ),
+    ).toThrow(/last step/i);
   });
 });

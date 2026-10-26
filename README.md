@@ -73,7 +73,7 @@ The PDF worker handles merge, split, organize, images-to-PDF, common edits, pass
 | [`src/hooks`](src/hooks)                       | Worker orchestration for ordinary and batch recipe jobs.                                                             |
 | [`src/lib/files`](src/lib/files)               | File validation, safe output names, Blob URL ownership, and browser downloads.                                       |
 | [`src/lib/pdf`](src/lib/pdf)                   | PDF parsing, rendering support, editing, redaction, compression, privacy audit, and output checks.                   |
-| [`src/lib/recipes`](src/lib/recipes)           | Recipe step definitions, execution, opt-in settings, JSON export, integrity trail, and ZIP assembly.                 |
+| [`src/lib/recipes`](src/lib/recipes)           | Recipe step definitions, execution, opt-in settings, JSON import/export, integrity trail, and ZIP assembly.          |
 | [`src/lib/convert`](src/lib/convert)           | Local PDF, Office Open XML, HTML, Markdown, and CSV conversion.                                                      |
 | [`src/lib/scan`](src/lib/scan)                 | Camera/image flattening, perspective correction, English OCR, and searchable PDFs.                                   |
 | [`src/lib/privacy`](src/lib/privacy)           | Persistence policy, workspace URL handling, and temporary cleanup.                                                   |
@@ -117,7 +117,7 @@ The tool list and categories come from [`src/config/tools.ts`](src/config/tools.
 - **One output / merge** runs one pipeline on the selected PDFs; multiple inputs must begin with Merge PDFs.
 - **Batch / separate outputs** runs the same non-merge recipe on each selected PDF, one worker job at a time. One failure does not discard successful outputs. The UI shows per-file progress and checks, can retry failed or unfinished files, and can download results individually or as a ZIP. The ZIP contains successful PDFs and their available JSON check reports; duplicate output names are disambiguated.
 - The batch picker can traverse a folder when the browser exposes `showDirectoryPicker`. Multi-file selection remains available when it does not.
-- Recipe settings may be saved **only after opt-in** to `localStorage` under `forge.private-recipes.v1`. Saved settings and exported versioned JSON strip passwords. Files, filenames, output bytes, and passwords are not saved with the settings. JSON recipe **export** is implemented; importing a JSON recipe is not currently a UI feature.
+- Recipe settings may be saved **only after opt-in** to `localStorage` under `forge.private-recipes.v1`. Saved settings and exported versioned JSON strip passwords. Files, filenames, output bytes, and passwords are not saved with the settings. JSON recipes can be imported locally after schema and step validation. The app previews an import before it replaces the editor steps; it does not run or save the imported recipe automatically. A password-protection step needs a new password before running.
 - A recipe displays SHA-256 hashes before and after processing. Those hashes and filenames are local to the result view and may themselves be sensitive.
 
 ### Output check reports
@@ -207,5 +207,5 @@ Import this repository with its root as the project directory. [`next.config.ts`
 - The default picker limit is **100 MiB per file**. Page count, canvas size, ZIP assembly, and browser memory can impose additional practical limits. An 81-page picture-compression case is tested, but there is no universal unlimited-pages guarantee.
 - Target-size compression is best effort. Lossless mode never silently rasterizes; picture mode changes document fidelity. Review the actual byte count and downloaded pages before sharing.
 - OCR is English only in the current bundled configuration. A passed text-layer check cannot establish that all image text was detected or visually removed.
-- Recipes export versioned JSON but do not yet import it through the UI. Folder picking is conditional on browser capability.
+- Recipe import accepts the current `forge.private-recipe.v1` schema, with a 256 KiB file limit and at most 100 steps. Folder picking is conditional on browser capability.
 - [`docs/architecture.md`](docs/architecture.md) records the original Phase 0 proposal and contains historical assumptions. Use this README and the current source for implemented behavior; [`docs/acceptance.md`](docs/acceptance.md), [`docs/privacy-audit.md`](docs/privacy-audit.md), and [`docs/release.md`](docs/release.md) provide focused test and deployment context.
