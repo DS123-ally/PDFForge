@@ -7,6 +7,10 @@ import {
 } from "@/lib/pdf/privacy-audit";
 import type { PrivacySanitizeOptions } from "@/lib/pdf/privacy-sanitize";
 import {
+  checkRenderedOutput,
+  type OutputRenderCheck,
+} from "@/lib/pdf/output-render-check";
+import {
   verifyTokensRemovedFromTextLayer,
   type RedactionCheckResult,
 } from "@/lib/pdf/redaction-check";
@@ -34,6 +38,8 @@ type ReportOptions = {
   expectedPageCount: number;
   manualRegionCount?: number;
   ocrSuggestionCount?: number;
+  ocrTokens?: readonly string[];
+  onRenderPage?: (checked: number, total: number) => void;
   operations: readonly string[];
   passwordProtected?: boolean;
   sanitize?: Partial<PrivacySanitizeOptions>;
@@ -117,6 +123,9 @@ export async function createOutputCheckReport(
   });
 
   await addTextCheck(checks, bytes, options);
+  if (needsRenderedCheck(options.operations)) {
+    await addRenderedChecks(checks, bytes, options);
+  }
   addImageChecks(checks, options);
   addStructureChecks(checks, audit, options.sanitize);
   return report;
@@ -132,6 +141,85 @@ export function outputNeedsReview(report: OutputCheckReport) {
       check.status === "failed" ||
       (check.required && check.status === "not_checked"),
   );
+}
+
+function needsRenderedCheck(operations: readonly string[]) {
+  return (
+    operations.includes("redact-pdf") || operations.includes("scan-redact-pii")
+  );
+}
+
+async function addRenderedChecks(
+  checks: OutputCheck[],
+  bytes: ArrayBuffer,
+  options: ReportOptions,
+) {
+  const tokens = [...(options.textTokens ?? []), ...(options.ocrTokens ?? [])];
+  let result: OutputRenderCheck;
+  try {
+    result = await checkRenderedOutput(bytes, tokens, options.onRenderPage);
+  } catch {
+    addUnavailableRenderedChecks(checks, tokens.length > 0);
+    return;
+  }
+
+  const fullyRendered =
+    !result.renderError &&
+    result.pageCount === options.expectedPageCount &&
+    result.renderedPages === result.pageCount;
+  checks.push({
+    detail: fullyRendered
+      ? `All ${result.renderedPages} output pages rendered locally.`
+      : `${result.renderedPages} of ${result.pageCount} output pages rendered; review the downloaded PDF.`,
+    id: "page-render",
+    label: "Rendered output pages",
+    required: true,
+    status: fullyRendered ? "passed" : "failed",
+  });
+
+  if (tokens.length === 0) return;
+  const fullyOcrChecked =
+    fullyRendered &&
+    !result.ocrError &&
+    result.ocrCheckedPages === result.pageCount;
+  checks.push({
+    detail: !fullyOcrChecked
+      ? `Local English OCR checked ${result.ocrCheckedPages} of ${result.pageCount} rendered pages. Visual review is required.`
+      : result.remainingTokenCount > 0
+        ? `${result.remainingTokenCount} accepted value${result.remainingTokenCount === 1 ? " was" : "s were"} detected by OCR on the rendered output.`
+        : `Accepted values were not detected by local English OCR on ${result.ocrCheckedPages} rendered pages. OCR can miss image text.`,
+    id: "rendered-text-removal",
+    label: "Rendered-page OCR search",
+    required: true,
+    status: !fullyOcrChecked
+      ? "not_checked"
+      : result.remainingTokenCount > 0
+        ? "failed"
+        : "passed",
+  });
+}
+
+function addUnavailableRenderedChecks(
+  checks: OutputCheck[],
+  hasTokens: boolean,
+) {
+  checks.push({
+    detail: "The output pages could not be rendered for an independent check.",
+    id: "page-render",
+    label: "Rendered output pages",
+    required: true,
+    status: "not_checked",
+  });
+  if (hasTokens) {
+    checks.push({
+      detail:
+        "The rendered output could not be searched with local English OCR.",
+      id: "rendered-text-removal",
+      label: "Rendered-page OCR search",
+      required: true,
+      status: "not_checked",
+    });
+  }
 }
 
 async function addTextCheck(
@@ -310,6 +398,12 @@ function addUnavailableChecks(checks: OutputCheck[], options: ReportOptions) {
     status: "not_checked",
   });
   addImageChecks(checks, options);
+  if (needsRenderedCheck(options.operations)) {
+    addUnavailableRenderedChecks(
+      checks,
+      Boolean(options.textTokens?.length || options.ocrTokens?.length),
+    );
+  }
   checks.push({
     detail:
       "Metadata, attachments, scripts, and form values were not inspected on the final output.",

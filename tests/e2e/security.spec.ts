@@ -66,10 +66,12 @@ test("redacts selected content so it cannot be recovered from the text layer", a
   await page.getByRole("button", { name: "Add region" }).click();
   await page.getByRole("button", { exact: true, name: "Redact PDF" }).click();
   await expect(
-    page.getByRole("heading", { name: "Your PDF is ready" }),
+    page.getByRole("heading", { name: "Review the output PDF" }),
   ).toBeVisible({
     timeout: 30_000,
   });
+  await expect(page.getByText("Rendered output pages")).toBeVisible();
+  await expect(page.getByText("Manual redaction coverage")).toBeVisible();
 
   const download = await downloadBytes(page, "Download PDF");
   const output = await PDFDocument.load(download.bytes);

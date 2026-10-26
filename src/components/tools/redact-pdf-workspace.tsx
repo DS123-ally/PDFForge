@@ -17,9 +17,15 @@ import {
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { OutputCheckReportPanel } from "@/components/tools/output-check-report-panel";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { createDownload } from "@/lib/files/create-download";
+import {
+  createOutputCheckReport,
+  outputNeedsReview,
+  type OutputCheckReport,
+} from "@/lib/pdf/output-check-report";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import {
   percentRectToPdfRegion,
@@ -53,6 +59,7 @@ export function RedactPdfWorkspace() {
   const [output, setOutput] = useState<{
     bytes: ArrayBuffer;
     filename: string;
+    report: OutputCheckReport;
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
@@ -162,9 +169,18 @@ export function RedactPdfWorkspace() {
         regions: pdfRegions,
         sourceName: selectedFile.file.name,
       });
+      setMessage("Checking the redacted output locally");
+      const report = await createOutputCheckReport(result.outputBytes, {
+        expectedPageCount: result.totalPages,
+        manualRegionCount: regions.length,
+        onRenderPage: (checked, total) =>
+          setMessage(`Checking rendered output page ${checked} of ${total}`),
+        operations: ["redact-pdf"],
+      });
       setOutput({
         bytes: result.outputBytes,
         filename: result.filename,
+        report,
         totalPages: result.totalPages,
       });
       setStatus("success");
@@ -312,10 +328,17 @@ export function RedactPdfWorkspace() {
           <DownloadResultCard
             description={`${output.totalPages} pages processed locally. Redacted pages are image-based.`}
             downloadLabel="Download PDF"
+            needsReview={outputNeedsReview(output.report)}
             onDownload={downloadResult}
             onProcessAnother={processAnother}
-            title="Your PDF is ready"
-          />
+            title={
+              outputNeedsReview(output.report)
+                ? "Review the output PDF"
+                : "Your PDF is ready"
+            }
+          >
+            <OutputCheckReportPanel report={output.report} />
+          </DownloadResultCard>
         </div>
       ) : null}
 

@@ -92,6 +92,12 @@ test("finds a phrase and redacts it so it cannot be copied back out", async ({
   expect(report.checks).toContainEqual(
     expect.objectContaining({ id: "text-removal", status: "passed" }),
   );
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "page-render", status: "passed" }),
+  );
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "rendered-text-removal", status: "passed" }),
+  );
   expect(reportDownload.bytes.toString("utf8")).not.toContain(
     "CONFIDENTIAL-TOKEN",
   );

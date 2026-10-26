@@ -1,10 +1,49 @@
 import { expect, test, type Page } from "@playwright/test";
-import { PDFDocument, PDFName } from "pdf-lib";
+import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import JSZip from "jszip";
 
 import { createPdfBytes } from "../fixtures/pdf";
 
 test.describe.configure({ timeout: 60_000 });
+
+test("checks rendered pages after recipe redaction", async ({ page }) => {
+  const source = await PDFDocument.create();
+  const font = await source.embedFont(StandardFonts.Helvetica);
+  source.addPage([320, 420]).drawText("Contact jane.secret@example.com", {
+    font,
+    size: 16,
+    x: 24,
+    y: 360,
+  });
+
+  await page.goto("/workspace#private-recipes");
+  await page.getByRole("button", { name: "Use Redact a copy" }).click();
+  await page.locator("input[type='file'][accept*='.pdf']").setInputFiles({
+    buffer: Buffer.from(await source.save()),
+    mimeType: "application/pdf",
+    name: "client.pdf",
+  });
+  await expect(page.getByText("1 file ready")).toBeVisible();
+  await page.getByRole("button", { name: "Run recipe" }).click();
+  await expect(page.getByText("Rendered output pages")).toBeVisible({
+    timeout: 60_000,
+  });
+
+  const reportDownload = await downloadBytes(
+    page,
+    "Download check report JSON",
+  );
+  const report = JSON.parse(reportDownload.bytes.toString("utf8"));
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "page-render", status: "passed" }),
+  );
+  expect(report.checks).toContainEqual(
+    expect.objectContaining({ id: "rendered-text-removal", status: "passed" }),
+  );
+  expect(reportDownload.bytes.toString("utf8")).not.toContain(
+    "jane.secret@example.com",
+  );
+});
 
 test("previews and applies a local recipe import without automatic save or run", async ({
   page,

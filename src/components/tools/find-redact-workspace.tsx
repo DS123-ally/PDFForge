@@ -300,6 +300,11 @@ export function FindRedactWorkspace() {
           .length,
         ocrSuggestionCount: accepted.filter((match) => match.source === "ocr")
           .length,
+        ocrTokens: accepted
+          .filter((match) => match.source === "ocr")
+          .map((match) => match.text),
+        onRenderPage: (checked, total) =>
+          setMessage(`Checking rendered output page ${checked} of ${total}`),
         operations: ["redact-pdf"],
         textCheck: redactionCheck,
         textTokens,
