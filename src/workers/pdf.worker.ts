@@ -20,6 +20,7 @@ import type {
   PdfWorkerRequest,
   PdfWorkerResponse,
   PdfWorkerResult,
+  PdfWorkerCapabilities,
 } from "@/lib/workers/pdf-worker-types";
 
 const cancelledJobs = new Set<string>();
@@ -43,6 +44,21 @@ workerSelf.onmessage = (event: MessageEvent<PdfWorkerRequest>) => {
 
   void runJob(request);
 };
+
+let rasterization = false;
+try {
+  const canvas = new OffscreenCanvas(1, 1);
+  rasterization =
+    Boolean(canvas.getContext("2d")) &&
+    typeof canvas.convertToBlob === "function";
+  canvas.width = 0;
+} catch {
+  // Some supported browsers expose DOM canvases but no worker canvases.
+}
+workerSelf.postMessage({
+  type: "capabilities",
+  rasterization,
+} satisfies PdfWorkerCapabilities);
 
 async function runJob(request: Extract<PdfWorkerRequest, { type: "prepare" }>) {
   try {

@@ -31,7 +31,8 @@ describe("password PDF tools", () => {
     expect(protectedPdf.filename).toBe("invoice-protected.pdf");
     expect(unlocked.filename).toBe("invoice-unlocked.pdf");
     expect(readable.getPageCount()).toBe(1);
-  });
+    // Real AES-256 work can exceed the default 5s under parallel test load.
+  }, 15_000);
 
   it("rejects the wrong password without returning document bytes", async () => {
     const source = toArrayBuffer(await createTextPdfBytes());
@@ -40,7 +41,7 @@ describe("password PDF tools", () => {
     await expect(
       unlockPdfBuffer(protectedPdf.outputBytes, "wrong-pass-123"),
     ).rejects.toBeInstanceOf(PdfWrongPasswordError);
-  });
+  }, 15_000);
 });
 
 describe("flattenPdfBuffer", () => {

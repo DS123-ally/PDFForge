@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
 
 test("crop PDF shows both fidelity modes before a file is chosen", async ({
   page,

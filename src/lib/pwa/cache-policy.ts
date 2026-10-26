@@ -4,7 +4,17 @@ export type CacheDecisionInput = {
   destination?: string;
   method: string;
   url: string;
+  offlineOcr?: boolean;
 };
+
+const ocrPaths = new Set([
+  "/ocr/worker.min.js",
+  "/ocr/eng.traineddata.gz",
+  "/ocr/tesseract-core-lstm.wasm",
+  "/ocr/tesseract-core-lstm.wasm.js",
+  "/ocr/tesseract-core-simd-lstm.wasm",
+  "/ocr/tesseract-core-simd-lstm.wasm.js",
+]);
 
 const shellPaths = new Set([
   "/",
@@ -48,13 +58,20 @@ export function isSensitiveDocumentRequest({
 }
 
 export function shouldCacheResponse(input: CacheDecisionInput) {
-  if (isSensitiveDocumentRequest(input)) {
-    return false;
-  }
-
   const parsed = safeUrl(input.url);
-
-  if (!parsed) {
+  if (
+    !parsed ||
+    input.method !== "GET" ||
+    parsed.search ||
+    parsed.hash ||
+    /no-store|private/i.test(input.cacheControl ?? "")
+  )
+    return false;
+  // Only explicitly selected, build-verified OCR assets may be persisted.
+  if (input.offlineOcr && ocrPaths.has(parsed.pathname)) {
+    return !/application\/(pdf|zip)/i.test(input.contentType ?? "");
+  }
+  if (isSensitiveDocumentRequest(input)) {
     return false;
   }
 

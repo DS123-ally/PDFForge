@@ -3,6 +3,7 @@ node_modules
 coverage
 playwright-report
 test-results
+public/offline-assets.json
 public/vendor
 Dockerfile
 deploy/nginx/**/*.conf

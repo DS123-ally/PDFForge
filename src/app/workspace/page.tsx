@@ -4,6 +4,7 @@ import Script from "next/script";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { WorkspaceApp } from "@/components/tools/workspace-app";
+import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import { noIndex } from "@/config/site";
 import { workspaceHashCaptureScript } from "@/lib/privacy/tool-location";
 
@@ -34,6 +35,7 @@ export default async function WorkspacePage() {
           className="reframe-grid-bg pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_80%_60%_at_50%_10%,#000_60%,transparent_100%)] opacity-40"
         />
         <div className="mx-auto max-w-5xl">
+          <PrivacyDiagnosticsPanel />
           <WorkspaceApp />
         </div>
       </main>

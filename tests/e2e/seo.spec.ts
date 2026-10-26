@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
 
 test("publishes unique SEO for a completed tool page", async ({ page }) => {
   await page.goto("/tools/merge-pdf");

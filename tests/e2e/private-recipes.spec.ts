@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./local-test";
 import { PDFDocument, PDFName, StandardFonts } from "pdf-lib";
 import JSZip from "jszip";
 

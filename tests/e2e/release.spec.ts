@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
 
 test("describes supported browsers for release", async ({ page }) => {
   await page.goto("/about");

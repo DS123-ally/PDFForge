@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
 
 const pages = [
   ["/tools/word-to-pdf", "Page fidelity"],

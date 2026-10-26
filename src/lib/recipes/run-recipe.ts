@@ -99,11 +99,13 @@ export async function runRecipe(
   const outputCheckReport = await createOutputCheckReport(output.bytes, {
     expectedPageCount: output.pages,
     operations: steps.map((step) => step.type),
-    onRenderPage: (checked, total) =>
+    onRenderPage: (checked, total) => {
+      throwIfCancelled(options.isCancelled);
       options.onProgress?.(
         92 + Math.round((checked / total) * 7),
         `Checking rendered output page ${checked} of ${total}`,
-      ),
+      );
+    },
     passwordProtected,
     sanitize: requestedSanitization(steps),
     textCheck: redactionCheck,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { ContentPage } from "@/components/layout/content-page";
-import { StatusBadge } from "@/components/ui/status-badge";
+import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import { noIndex } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -15,20 +15,21 @@ export default function OfflinePage() {
   return (
     <ContentPage
       eyebrow="Offline"
-      intro="PDFForge can keep the app shell available without a network. Document bytes, generated files, extracted text, passwords, and metadata are never stored in the service-worker cache."
+      intro="Prepare the saved workspace while connected, then check its assets before going offline. Document bytes, generated files, extracted text, passwords, and metadata are excluded from the service-worker cache."
       title="You can keep using the PDFForge shell"
     >
       <section className="rounded-2xl border border-zinc-200 p-6">
-        <StatusBadge status="ready">App shell ready</StatusBadge>
-        <h2 className="mt-5 text-2xl font-bold text-zinc-950">
-          What works offline
-        </h2>
+        <h2 className="text-2xl font-bold text-zinc-950">What works offline</h2>
         <p className="mt-3">
-          After a first visit, Home, All Tools, Privacy, About, and previously
-          opened tool pages can load from the local app shell. Compatible tools
-          still process files in this browser tab.
+          Prepare offline saves the public shell, the full workspace and tool
+          assets, including fonts and processing workers. Select English OCR to
+          include its engine and language data. Open tools through the saved
+          workspace while offline; public tool and comparison routes are not
+          saved as separate pages. Browser support and memory limits still
+          apply.
         </p>
       </section>
+      <PrivacyDiagnosticsPanel />
       <section>
         <h2 className="text-2xl font-bold text-zinc-950">
           What is never cached

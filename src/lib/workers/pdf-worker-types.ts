@@ -133,3 +133,8 @@ export type PdfWorkerErrorCode =
   | "wrong_password"
   | "unsupported_encryption"
   | "cancelled";
+
+export type PdfWorkerCapabilities = {
+  type: "capabilities";
+  rasterization: boolean;
+};

@@ -30,7 +30,7 @@ npm run build
 npm start -- --hostname 0.0.0.0 --port 3000
 ```
 
-`npm start` runs `next start`. Playwright (`npm run test:e2e`) needs a current production build. It serves `npm start` on port 3100.
+`npm start` runs `next start`. Playwright (`npm run test:e2e`) needs a current production build. Its launcher copies public assets and static chunks into the standalone output and starts that server on port 3100. The build's `postbuild` step generates `public/offline-assets.json`; deploy this manifest with the matching static assets and OCR files. The file is generated and is not committed.
 
 ## VPS deploy (Docker + nginx)
 

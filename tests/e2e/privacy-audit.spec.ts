@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./local-test";
 
 import { createPdfBytes } from "../fixtures/pdf";
 

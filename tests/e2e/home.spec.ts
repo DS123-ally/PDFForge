@@ -1,4 +1,23 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
+
+test("hydrates the workspace and privacy controls after navigation and reload", async ({
+  page,
+}) => {
+  test.setTimeout(60_000);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Workspace", exact: true })
+    .click();
+  await page.getByRole("link", { name: /Launch.*Merge PDF/ }).click();
+  await expect(page.locator("input[type=file]")).toBeAttached();
+  await page.getByText("Privacy and offline checks", { exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Observed resource activity" }),
+  ).toBeVisible();
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("input[type=file]")).toBeAttached();
+});
 
 test("shows the responsive PDFForge homepage", async ({ page }) => {
   await page.goto("/");

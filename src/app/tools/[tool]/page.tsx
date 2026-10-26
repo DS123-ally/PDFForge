@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { PageShell } from "@/components/layout/page-shell";
 import { ToolSeoSections } from "@/components/tools/tool-seo-sections";
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
+import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import { absoluteUrl, noIndex } from "@/config/site";
 import { getTool, tools } from "@/config/tools";
 import { getToolSeo } from "@/config/tool-seo";
@@ -119,6 +120,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
           </div>
 
           <div className="border-border/90 mt-8 rounded-3xl border bg-white p-5 shadow-xs sm:p-8">
+            <PrivacyDiagnosticsPanel />
             <ToolWorkspace tool={tool} />
           </div>
 

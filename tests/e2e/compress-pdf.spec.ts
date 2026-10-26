@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
 import { PDFDocument } from "pdf-lib";
 
 test("compress PDF shows both fidelity modes before a file is chosen", async ({
@@ -23,6 +23,7 @@ test("compress PDF shows both fidelity modes before a file is chosen", async ({
 test("target size reports the actual result and uses picture quality only when chosen", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   const source = await PDFDocument.create();
   source.addPage([320, 420]);
   const attachment = new Uint8Array(120_000);

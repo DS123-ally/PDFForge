@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./local-test";
 
 const pages = ["/compare/ilovepdf", "/compare/smallpdf", "/compare/adobe"];
 

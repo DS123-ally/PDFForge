@@ -11,6 +11,36 @@ import {
 import { shouldReusePdfWorker } from "@/lib/workers/worker-lifecycle";
 
 describe("PWA cache policy", () => {
+  it("only opts into known OCR assets and rejects private or query-bearing cache entries", () => {
+    expect(
+      shouldCacheResponse({
+        method: "GET",
+        url: "/ocr/tesseract-core-lstm.wasm",
+        offlineOcr: true,
+        contentType: "application/octet-stream",
+      }),
+    ).toBe(true);
+    expect(
+      shouldCacheResponse({
+        method: "GET",
+        url: "/ocr/untrusted.gz",
+        offlineOcr: true,
+      }),
+    ).toBe(false);
+    expect(
+      shouldCacheResponse({
+        method: "GET",
+        url: "/_next/static/app.js?filename=secret",
+      }),
+    ).toBe(false);
+    expect(
+      shouldCacheResponse({
+        method: "GET",
+        url: "/_next/static/app.js",
+        cacheControl: "private, no-store",
+      }),
+    ).toBe(false);
+  });
   it("never caches document uploads, PDFs, or ZIP files", () => {
     expect(
       isSensitiveDocumentRequest({

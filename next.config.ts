@@ -56,6 +56,10 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      source: "/offline-assets.json",
+      headers: [{ key: "Cache-Control", value: "no-store" }],
+    },
+    {
       source: "/manifest.webmanifest",
       headers: [
         {

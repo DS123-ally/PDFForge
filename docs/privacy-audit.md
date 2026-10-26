@@ -1,7 +1,6 @@
 # PDFForge privacy and security audit
 
-Date: 14 September 2026  
-Phase: 12
+Updated: 26 October 2026
 
 This document records the privacy and security review against the Phase 0 threat model. Claims below match the current codebase.
 
@@ -9,7 +8,8 @@ This document records the privacy and security review against the Phase 0 threat
 
 - Tools read `File` / `ArrayBuffer` objects in the tab and transfer buffers into a same-origin module worker.
 - There is no upload API, authentication, database, or analytics SDK.
-- End-to-end tests fail if a `POST` request occurs or if request bodies contain `%PDF` during local tools.
+- Every browser test imports `tests/e2e/local-test.ts`. Its browser-context audit rejects non-GET/HEAD requests, request payloads, other origins, unlisted asset paths, unexpected query parameters and WebSockets. This covers ordinary tool, OCR, recipe, conversion and security tests rather than a single merge job.
+- `tests/e2e/offline-workflows.spec.ts` prepares only public assets through an isolated local proxy, seals that proxy against all subsequent forwarding, enables browser-context offline mode and then reloads the workspace before selecting fresh synthetic documents. It exercises inspection, sanitization, native/scanned PII review, OCR, redaction, output checks/reports, batch failure/retry, conversion and compression. The proxy closes existing sockets and rejects every new request, including service-worker fetches that browser offline emulation may miss; cached app assets remain available locally.
 
 Residual risk: a malicious browser extension, corporate TLS interceptor, or the user’s own download folder can still observe files the user opens or saves. That is outside the application trust boundary.
 
@@ -19,6 +19,7 @@ Allowed in production:
 
 - Same-origin navigations and static assets (`/_next/static`, icons, manifest, service worker).
 - No third-party scripts, fonts, or CDNs on the document-processing path.
+- The Privacy and offline checks panel categorizes page resource timing entries and sanitized service-worker observations in a bounded in-memory list. It never retains raw URLs, filenames, query strings, bodies or a claimed upload-byte total. The panel is diagnostic: timing coverage is incomplete and overlapping, and does not inspect WebSockets, extensions or all worker activity. The DevTools guide explains an independent offline check. Browser-context tests supply the external network boundary.
 
 Blocked by Content-Security-Policy `default-src 'self'` plus explicit `connect-src 'self'` (development also allows `ws:` / `wss:` for HMR).
 
@@ -61,7 +62,9 @@ No analytics, ads, auth, ORM, or error-monitoring packages are present. `npm aud
 
 - IndexedDB is not opened by application code. Scan Document OCR uses `cacheMethod: "none"` so Tesseract does not store traineddata in IndexedDB.
 - Object URLs are tracked and revoked on file removal, unmount, page hide (except back-forward cache), and before unload.
-- Service worker cache `pdfforge-shell-v4` stores the public shell and hashed static assets. PDF, ZIP, blob, POST, and password query requests are excluded.
+- Service worker cache `pdfforge-shell-v5` stores selected public shell pages and eligible static assets. Requests with query strings, non-GET methods, arbitrary paths, external origins, blob/data URLs and PDF/ZIP content are excluded. Automatic caching excludes OCR assets.
+- Explicit offline preparation uses a `forge.offline.v1` build manifest containing only app assets and six allowlisted English OCR files. Each saved asset is checked against its byte length and SHA-256. Prepared caches use `pdfforge-offline-v1-*`; their setup marker contains the manifest, preparation time and OCR selection, with no document data. The marker is published only after preparation succeeds. Prior completed packages survive failed preparation; obsolete packages are removed after a successful replacement.
+- Readiness checks inspect the actual saved entries, optionally rehash them, and check the current manifest version when connected. Missing/corrupt assets cannot produce a ready result. Users can repair or remove the prepared package. Browser storage eviction remains possible after any successful check. Offline HTML is restricted to public shell paths; all tools run through `/workspace#slug`.
 - `localStorage` is unused for documents. Private Recipes may store opt-in step settings in `forge.private-recipes.v1` with passwords and PDF bytes stripped.
 
 ## 7. Threat-model follow-up

@@ -58,8 +58,8 @@ export default function PrivacyPage() {
           sessionStorage are not used for documents. If you opt in on Private
           Recipes, this browser may store step settings only (never PDFs,
           filenames, or passwords) under a non-document localStorage key. The
-          service worker may cache the public app shell and hashed static assets
-          only.
+          service worker may cache the public app shell, build-verified app
+          assets and explicitly selected English OCR assets only.
         </p>
       </section>
       <section>
@@ -71,7 +71,10 @@ export default function PrivacyPage() {
           text, passwords, or PDF/ZIP responses. Navigations are fetched from
           the network when available. If the network is unavailable, the
           precached shell and <Link href="/offline">offline page</Link> can
-          still load.
+          still load. Use Prepare offline in Privacy and offline checks to save
+          the complete workspace assets and optional English OCR. Check saved
+          assets before disconnecting; browser storage can be cleared or
+          evicted.
         </p>
       </section>
       <section>

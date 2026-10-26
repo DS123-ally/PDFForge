@@ -21,11 +21,13 @@ export function PwaProvider() {
     async function register() {
       const registration = await navigator.serviceWorker.register("/sw.js", {
         scope: "/",
+        updateViaCache: "none",
       });
 
       if (cancelled) {
         return;
       }
+      if (registration.waiting) setUpdateWorker(registration.waiting);
 
       registration.addEventListener("updatefound", () => {
         const worker = registration.installing;
@@ -44,7 +46,8 @@ export function PwaProvider() {
       });
     }
 
-    void register();
+    // The readiness panel exposes unavailable/failed setup without logging URLs.
+    void register().catch(() => undefined);
 
     return () => {
       cancelled = true;
@@ -65,8 +68,12 @@ export function PwaProvider() {
       <Button
         className="mt-3 w-full"
         onClick={() => {
+          navigator.serviceWorker.addEventListener(
+            "controllerchange",
+            () => window.location.reload(),
+            { once: true },
+          );
           updateWorker.postMessage("SKIP_WAITING");
-          window.location.reload();
         }}
         type="button"
       >
