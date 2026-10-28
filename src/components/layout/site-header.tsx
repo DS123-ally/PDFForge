@@ -1,10 +1,11 @@
 "use client";
 
-import { ArrowRight, Layers, Menu, X } from "lucide-react";
+import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { CommandPalette } from "@/components/tools/command-palette";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -36,20 +37,33 @@ export function Brand() {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
 
+  function openHub(event: MouseEvent<HTMLAnchorElement>) {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    delete document.documentElement.dataset.workspaceTool;
+    if (window.location.pathname === "/workspace") {
+      event.preventDefault();
+      window.history.pushState(null, "", "/workspace");
+      window.dispatchEvent(new Event("hashchange"));
+    }
+  }
+
   return (
     <header className="sticky top-0 z-50 w-full px-4 py-3 sm:px-6">
       <div className="border-border/80 mx-auto flex max-w-6xl min-w-0 items-center justify-between gap-2 rounded-full border bg-white/85 px-4 py-2 shadow-xs backdrop-blur-md">
         <div className="flex items-center gap-3">
           <Brand />
-          <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800 xl:inline-flex">
-            <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
-            Local Sandbox
-          </span>
         </div>
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 lg:flex"
+          className="hidden items-center gap-1 xl:flex"
         >
           {navItems.map((item) => (
             <Link
@@ -69,32 +83,24 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            className={cn(
-              buttonStyles("secondary", "sm"),
-              "hidden text-xs sm:inline-flex",
-            )}
-            href="/tools"
-          >
-            <Layers className="size-3.5" />
-            <span>Tools</span>
-          </Link>
+          <CommandPalette />
           <Link
             className={cn(
               buttonStyles("primary", "sm"),
               "px-3.5 text-xs shadow-xs",
             )}
             href="/workspace"
+            onClick={openHub}
           >
             <span>Workspace</span>
-            <ArrowRight className="size-3" />
+            <ArrowRight className="hidden size-3 sm:block" />
           </Link>
 
           <button
             aria-controls="mobile-navigation"
             aria-expanded={open}
             aria-label={open ? "Close navigation" : "Open navigation"}
-            className="border-border focus-visible:outline-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-white text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 lg:hidden"
+            className="border-border focus-visible:outline-primary inline-flex size-9 shrink-0 items-center justify-center rounded-full border bg-white text-zinc-700 hover:bg-zinc-50 focus-visible:outline-2 xl:hidden"
             onClick={() => setOpen((prev) => !prev)}
             type="button"
           >
@@ -106,7 +112,7 @@ export function SiteHeader() {
       {open ? (
         <nav
           aria-label="Mobile navigation"
-          className="border-border/80 animate-in fade-in slide-in-from-top-2 mx-auto mt-2 max-w-6xl rounded-2xl border bg-white/95 p-4 shadow-lg backdrop-blur-md duration-150 lg:hidden"
+          className="border-border/80 animate-in fade-in slide-in-from-top-2 mx-auto mt-2 max-w-6xl rounded-2xl border bg-white/95 p-4 shadow-lg backdrop-blur-md duration-150 xl:hidden"
           id="mobile-navigation"
         >
           <div className="border-border flex items-center justify-between border-b pb-3 text-xs text-zinc-500">
@@ -137,7 +143,10 @@ export function SiteHeader() {
             <Link
               className="text-primary flex items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-red-50"
               href="/workspace"
-              onClick={() => setOpen(false)}
+              onClick={(event) => {
+                openHub(event);
+                setOpen(false);
+              }}
             >
               Open Workspace →
             </Link>

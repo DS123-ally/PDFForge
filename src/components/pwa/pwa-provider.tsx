@@ -4,11 +4,26 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Toast } from "@/components/ui/toast";
+import { clearDevelopmentAppCache } from "@/lib/pwa/development-cache";
 
 export function PwaProvider() {
   const [updateWorker, setUpdateWorker] = useState<ServiceWorker | null>(null);
 
   useEffect(() => {
+    if (process.env.NODE_ENV === "development") {
+      let cancelled = false;
+      void (async () => {
+        const reload = await clearDevelopmentAppCache({
+          serviceWorker: navigator.serviceWorker,
+          cacheStorage: window.caches,
+          origin: window.location.origin,
+        });
+        if (reload && !cancelled) window.location.reload();
+      })().catch(() => undefined);
+      return () => {
+        cancelled = true;
+      };
+    }
     if (
       process.env.NODE_ENV !== "production" ||
       !("serviceWorker" in navigator)

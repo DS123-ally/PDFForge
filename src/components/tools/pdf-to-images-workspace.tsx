@@ -10,6 +10,7 @@ import {
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
@@ -137,116 +138,125 @@ export function PdfToImagesWorkspace() {
       />
 
       {selectedFile ? (
-        <section
-          aria-labelledby="pdf-image-settings-title"
-          className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm"
-        >
-          <h2 className="text-lg font-black" id="pdf-image-settings-title">
-            Image export settings
-          </h2>
+        <WorkspaceOptions>
+          <section
+            aria-labelledby="pdf-image-settings-title"
+            className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm"
+          >
+            <h2 className="text-lg font-black" id="pdf-image-settings-title">
+              Image export settings
+            </h2>
 
-          <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
-            <legend className="sr-only">Choose pages to export</legend>
-            <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
-              <input
-                checked={selectionMode === "all"}
-                className="size-4 accent-red-600"
-                name="page-selection"
-                onChange={() => setSelectionMode("all")}
-                type="radio"
-              />
-              All pages
-            </label>
-            <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
-              <input
-                checked={selectionMode === "custom"}
-                className="size-4 accent-red-600"
-                name="page-selection"
-                onChange={() => setSelectionMode("custom")}
-                type="radio"
-              />
-              Custom pages
-            </label>
-          </fieldset>
+            <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
+              <legend className="sr-only">Choose pages to export</legend>
+              <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
+                <input
+                  checked={selectionMode === "all"}
+                  className="size-4 accent-red-600"
+                  name="page-selection"
+                  onChange={() => setSelectionMode("all")}
+                  type="radio"
+                />
+                All pages
+              </label>
+              <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
+                <input
+                  checked={selectionMode === "custom"}
+                  className="size-4 accent-red-600"
+                  name="page-selection"
+                  onChange={() => setSelectionMode("custom")}
+                  type="radio"
+                />
+                Custom pages
+              </label>
+            </fieldset>
 
-          {selectionMode === "custom" ? (
-            <label className="mt-5 block" htmlFor="image-page-ranges">
-              <span className="text-sm font-bold text-zinc-950">
-                Page ranges
-              </span>
-              <input
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                id="image-page-ranges"
-                onChange={(event) => setRanges(event.target.value)}
-                placeholder="Example: 1-3, 5"
-                type="text"
-                value={ranges}
-              />
-            </label>
-          ) : null}
+            {selectionMode === "custom" ? (
+              <label className="mt-5 block" htmlFor="image-page-ranges">
+                <span className="text-sm font-bold text-zinc-950">
+                  Page ranges
+                </span>
+                <input
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  id="image-page-ranges"
+                  onChange={(event) => setRanges(event.target.value)}
+                  placeholder="Example: 1-3, 5"
+                  type="text"
+                  value={ranges}
+                />
+              </label>
+            ) : null}
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-3">
-            <label className="block text-sm font-bold text-zinc-950">
-              Format
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) =>
-                  setFormat(event.target.value as PdfImageFormat)
-                }
-                value={format}
-              >
-                <option value="png">PNG</option>
-                <option value="jpg">JPG</option>
-              </select>
-            </label>
-            <label className="block text-sm font-bold text-zinc-950">
-              Resolution
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) => setScale(Number(event.target.value))}
-                value={scale}
-              >
-                <option value={1}>Standard</option>
-                <option value={2}>High</option>
-                <option value={3}>Very high</option>
-              </select>
-            </label>
-            <label className="block text-sm font-bold text-zinc-950">
-              JPG quality: {Math.round(quality * 100)}%
-              <input
-                className="mt-3 w-full accent-red-600"
-                disabled={format === "png"}
-                max={1}
-                min={0.5}
-                onChange={(event) => setQuality(Number(event.target.value))}
-                step={0.05}
-                type="range"
-                value={quality}
-              />
-            </label>
-          </div>
+            <div className="mt-5 grid gap-4 sm:grid-cols-3">
+              <label className="block text-sm font-bold text-zinc-950">
+                Format
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) =>
+                    setFormat(event.target.value as PdfImageFormat)
+                  }
+                  value={format}
+                >
+                  <option value="png">PNG</option>
+                  <option value="jpg">JPG</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                Resolution
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) => setScale(Number(event.target.value))}
+                  value={scale}
+                >
+                  <option value={1}>Standard</option>
+                  <option value={2}>High</option>
+                  <option value={3}>Very high</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                JPG quality: {Math.round(quality * 100)}%
+                <input
+                  className="mt-3 w-full accent-red-600"
+                  disabled={format === "png"}
+                  max={1}
+                  min={0.5}
+                  onChange={(event) => setQuality(Number(event.target.value))}
+                  step={0.05}
+                  type="range"
+                  value={quality}
+                />
+              </label>
+            </div>
 
-          <p className="mt-4 text-sm font-semibold text-zinc-700" role="status">
-            {selectedPages.length || 0}{" "}
-            {selectedPages.length === 1 ? "page" : "pages"} selected.
-          </p>
-
-          {showLargeExportWarning ? (
             <p
-              className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"
+              className="mt-4 text-sm font-semibold text-zinc-700"
               role="status"
             >
-              High-resolution export can use significant memory. Export fewer
-              pages or choose Standard resolution on mobile devices.
+              {selectedPages.length || 0}{" "}
+              {selectedPages.length === 1 ? "page" : "pages"} selected.
             </p>
-          ) : null}
 
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button disabled={!canExport} onClick={exportImages} type="button">
-              Export images
-            </Button>
-          </div>
-        </section>
+            {showLargeExportWarning ? (
+              <p
+                className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900"
+                role="status"
+              >
+                High-resolution export can use significant memory. Export fewer
+                pages or choose Standard resolution on mobile devices.
+              </p>
+            ) : null}
+
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button
+                disabled={!canExport}
+                onClick={exportImages}
+                type="button"
+              >
+                Export images
+              </Button>
+            </div>
+          </section>
+        </WorkspaceOptions>
       ) : null}
 
       {status === "processing" ? (

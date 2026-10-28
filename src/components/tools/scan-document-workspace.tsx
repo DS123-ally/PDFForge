@@ -1,4 +1,8 @@
 "use client";
+import {
+  WorkspaceOptions,
+  WorkspacePreview,
+} from "@/components/tools/workspace-panels";
 
 import { Camera, Images, Sparkles, X } from "lucide-react";
 import {
@@ -568,81 +572,85 @@ export function ScanDocumentWorkspace() {
       {pages.length > 0 ? (
         <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-black">Pages in this scan</h2>
-          <ul className="mt-4 grid gap-3 sm:grid-cols-3">
-            {pages.map((page, index) => (
-              <li
-                className="relative overflow-hidden rounded-xl border border-zinc-200"
-                key={page.id}
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  alt={`Scanned page ${index + 1}`}
-                  className="aspect-[3/4] w-full object-cover"
-                  src={page.previewUrl}
-                />
-                <button
-                  className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-white/90 text-zinc-800"
-                  onClick={() => removePage(page.id)}
-                  type="button"
+          <WorkspacePreview>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {pages.map((page, index) => (
+                <li
+                  className="relative overflow-hidden rounded-xl border border-zinc-200"
+                  key={page.id}
                 >
-                  <X aria-hidden="true" className="size-4" />
-                  <span className="sr-only">Remove page {index + 1}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-bold text-zinc-950">
-              Page size
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) =>
-                  setPageSize(event.target.value as ImagePageSize)
-                }
-                value={pageSize}
-              >
-                <option value="a4">A4</option>
-                <option value="letter">Letter</option>
-              </select>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    alt={`Scanned page ${index + 1}`}
+                    className="aspect-[3/4] w-full object-cover"
+                    src={page.previewUrl}
+                  />
+                  <button
+                    className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-white/90 text-zinc-800"
+                    onClick={() => removePage(page.id)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                    <span className="sr-only">Remove page {index + 1}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </WorkspacePreview>
+          <WorkspaceOptions>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-bold text-zinc-950">
+                Page size
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) =>
+                    setPageSize(event.target.value as ImagePageSize)
+                  }
+                  value={pageSize}
+                >
+                  <option value="a4">A4</option>
+                  <option value="letter">Letter</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                Orientation
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) =>
+                    setOrientation(event.target.value as ImageOrientation)
+                  }
+                  value={orientation}
+                >
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </label>
+            </div>
+            <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-zinc-700">
+              <input
+                checked={enableOcr}
+                className="mt-1"
+                onChange={(event) => setEnableOcr(event.target.checked)}
+                type="checkbox"
+              />
+              <span>
+                <strong className="font-semibold text-zinc-950">
+                  Make searchable with on-device OCR
+                </strong>
+                . English only. Accuracy varies. Models load from this site, not
+                a third-party OCR API.
+              </span>
             </label>
-            <label className="block text-sm font-bold text-zinc-950">
-              Orientation
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) =>
-                  setOrientation(event.target.value as ImageOrientation)
-                }
-                value={orientation}
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button
+                disabled={!canCreate}
+                onClick={() => void createPdf()}
+                type="button"
               >
-                <option value="portrait">Portrait</option>
-                <option value="landscape">Landscape</option>
-              </select>
-            </label>
-          </div>
-          <label className="mt-4 flex items-start gap-3 text-sm leading-6 text-zinc-700">
-            <input
-              checked={enableOcr}
-              className="mt-1"
-              onChange={(event) => setEnableOcr(event.target.checked)}
-              type="checkbox"
-            />
-            <span>
-              <strong className="font-semibold text-zinc-950">
-                Make searchable with on-device OCR
-              </strong>
-              . English only. Accuracy varies. Models load from this site, not a
-              third-party OCR API.
-            </span>
-          </label>
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button
-              disabled={!canCreate}
-              onClick={() => void createPdf()}
-              type="button"
-            >
-              Create scanned PDF
-            </Button>
-          </div>
+                Create scanned PDF
+              </Button>
+            </div>
+          </WorkspaceOptions>
         </section>
       ) : null}
 

@@ -1,4 +1,8 @@
 "use client";
+import {
+  WorkspaceOptions,
+  WorkspacePreview,
+} from "@/components/tools/workspace-panels";
 
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import {
@@ -167,47 +171,49 @@ export function CropPdfWorkspace() {
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
       />
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold tracking-wide text-amber-800 uppercase">
-          Fidelity
-        </legend>
-        <div className="mt-3 grid gap-3">
-          {modes.map((entry) => {
-            const fidelity = cropFidelity[entry];
-            const selected = mode === entry;
+      <WorkspaceOptions>
+        <fieldset className="mt-5">
+          <legend className="text-xs font-bold tracking-wide text-amber-800 uppercase">
+            Fidelity
+          </legend>
+          <div className="mt-3 grid gap-3">
+            {modes.map((entry) => {
+              const fidelity = cropFidelity[entry];
+              const selected = mode === entry;
 
-            return (
-              <label
-                className={
-                  selected
-                    ? "rounded-2xl border border-red-600 bg-amber-50 p-4"
-                    : "rounded-2xl border border-zinc-200 bg-white p-4"
-                }
-                key={entry}
-              >
-                <input
-                  checked={selected}
-                  className="sr-only"
-                  name="crop-mode"
-                  onChange={() => {
-                    setMode(entry);
-                    setOutput(null);
-                    setStatus("idle");
-                  }}
-                  type="radio"
-                  value={entry}
-                />
-                <h2 className="text-lg font-black text-zinc-950">
-                  {fidelity.label}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-zinc-700">
-                  {fidelity.detail}
-                </p>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+              return (
+                <label
+                  className={
+                    selected
+                      ? "rounded-2xl border border-red-600 bg-amber-50 p-4"
+                      : "rounded-2xl border border-zinc-200 bg-white p-4"
+                  }
+                  key={entry}
+                >
+                  <input
+                    checked={selected}
+                    className="sr-only"
+                    name="crop-mode"
+                    onChange={() => {
+                      setMode(entry);
+                      setOutput(null);
+                      setStatus("idle");
+                    }}
+                    type="radio"
+                    value={entry}
+                  />
+                  <h2 className="text-lg font-black text-zinc-950">
+                    {fidelity.label}
+                  </h2>
+                  <p className="mt-2 text-sm leading-6 text-zinc-700">
+                    {fidelity.detail}
+                  </p>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      </WorkspaceOptions>
       <div className="mt-5 hidden justify-end md:flex">
         <Button disabled={!canCrop} onClick={() => void crop()} type="button">
           Crop PDF
@@ -222,84 +228,92 @@ export function CropPdfWorkspace() {
             pages you choose.
           </p>
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-            <CropPagePreview
-              document={document}
-              onChange={setRect}
-              pageNumber={pageNumber}
-              rect={rect}
-            />
-            <div className="grid gap-3">
-              <label className="block text-sm font-bold">
-                Preview page
-                <select
-                  className={fieldClass}
-                  onChange={(event) =>
-                    setPageNumber(Number(event.target.value))
-                  }
-                  value={pageNumber}
-                >
-                  {Array.from({ length: document.numPages }, (_, index) => (
-                    <option key={index + 1} value={index + 1}>
-                      Page {index + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-sm font-bold">
-                Pages to crop
-                <select
-                  className={fieldClass}
-                  onChange={(event) =>
-                    setSelectionMode(event.target.value as "all" | "custom")
-                  }
-                  value={selectionMode}
-                >
-                  <option value="all">All pages</option>
-                  <option value="custom">Custom pages</option>
-                </select>
-              </label>
-              {selectionMode === "custom" ? (
+            <WorkspacePreview>
+              <CropPagePreview
+                document={document}
+                onChange={setRect}
+                pageNumber={pageNumber}
+                rect={rect}
+              />
+            </WorkspacePreview>
+            <WorkspaceOptions>
+              <div className="grid gap-3">
                 <label className="block text-sm font-bold">
-                  Page ranges
-                  <input
+                  Preview page
+                  <select
                     className={fieldClass}
-                    onChange={(event) => setRanges(event.target.value)}
-                    placeholder="1-3, 5"
-                    value={ranges}
-                  />
+                    onChange={(event) =>
+                      setPageNumber(Number(event.target.value))
+                    }
+                    value={pageNumber}
+                  >
+                    {Array.from({ length: document.numPages }, (_, index) => (
+                      <option key={index + 1} value={index + 1}>
+                        Page {index + 1}
+                      </option>
+                    ))}
+                  </select>
                 </label>
-              ) : null}
-              <NumberField
-                label="Left %"
-                onChange={(left) =>
-                  setRect((current) => normalizeCropRect({ ...current, left }))
-                }
-                value={rect.left}
-              />
-              <NumberField
-                label="Top %"
-                onChange={(top) =>
-                  setRect((current) => normalizeCropRect({ ...current, top }))
-                }
-                value={rect.top}
-              />
-              <NumberField
-                label="Width %"
-                onChange={(width) =>
-                  setRect((current) => normalizeCropRect({ ...current, width }))
-                }
-                value={rect.width}
-              />
-              <NumberField
-                label="Height %"
-                onChange={(height) =>
-                  setRect((current) =>
-                    normalizeCropRect({ ...current, height }),
-                  )
-                }
-                value={rect.height}
-              />
-            </div>
+                <label className="block text-sm font-bold">
+                  Pages to crop
+                  <select
+                    className={fieldClass}
+                    onChange={(event) =>
+                      setSelectionMode(event.target.value as "all" | "custom")
+                    }
+                    value={selectionMode}
+                  >
+                    <option value="all">All pages</option>
+                    <option value="custom">Custom pages</option>
+                  </select>
+                </label>
+                {selectionMode === "custom" ? (
+                  <label className="block text-sm font-bold">
+                    Page ranges
+                    <input
+                      className={fieldClass}
+                      onChange={(event) => setRanges(event.target.value)}
+                      placeholder="1-3, 5"
+                      value={ranges}
+                    />
+                  </label>
+                ) : null}
+                <NumberField
+                  label="Left %"
+                  onChange={(left) =>
+                    setRect((current) =>
+                      normalizeCropRect({ ...current, left }),
+                    )
+                  }
+                  value={rect.left}
+                />
+                <NumberField
+                  label="Top %"
+                  onChange={(top) =>
+                    setRect((current) => normalizeCropRect({ ...current, top }))
+                  }
+                  value={rect.top}
+                />
+                <NumberField
+                  label="Width %"
+                  onChange={(width) =>
+                    setRect((current) =>
+                      normalizeCropRect({ ...current, width }),
+                    )
+                  }
+                  value={rect.width}
+                />
+                <NumberField
+                  label="Height %"
+                  onChange={(height) =>
+                    setRect((current) =>
+                      normalizeCropRect({ ...current, height }),
+                    )
+                  }
+                  value={rect.height}
+                />
+              </div>
+            </WorkspaceOptions>
           </div>
         </section>
       ) : null}

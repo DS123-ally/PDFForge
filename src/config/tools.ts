@@ -25,6 +25,26 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "compare-pdf",
+    title: "Compare PDF",
+    shortDescription: "Review two PDFs side by side with a local text diff.",
+    description:
+      "Compare page renders with synchronized scrolling and review text additions and removals on this device. Image-only pages require visual review.",
+    category: "Edit",
+    acceptsMultiple: true,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
+    slug: "annotate-pdf",
+    title: "Annotate and Sign PDF",
+    shortDescription: "Add text, highlights, images, and visual signatures.",
+    description:
+      "Place annotations and drawn, typed, or uploaded signatures locally, then download a PDF. Visual signatures do not provide certificate-based digital signing.",
+    category: "Edit",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "merge-pdf",
     title: "Merge PDF",
     shortDescription: "Combine multiple PDF files into one.",

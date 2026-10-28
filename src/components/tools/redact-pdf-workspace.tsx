@@ -1,4 +1,8 @@
 "use client";
+import {
+  WorkspaceOptions,
+  WorkspacePreview,
+} from "@/components/tools/workspace-panels";
 
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import {
@@ -229,72 +233,80 @@ export function RedactPdfWorkspace() {
             left in the output text layer.
           </p>
           <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-            <RedactPagePreview
-              document={document}
-              onAddRegion={addDrawnRegion}
-              pageNumber={pageNumber}
-              regions={regions.filter(
-                (region) => region.pageNumber === pageNumber,
-              )}
-            />
-            <div className="grid gap-3">
-              <label className="block text-sm font-bold">
-                Page
-                <select
-                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
-                  onChange={(event) =>
-                    setPageNumber(Number(event.target.value))
-                  }
-                  value={pageNumber}
-                >
-                  {Array.from({ length: document.numPages }, (_, index) => (
-                    <option key={index + 1} value={index + 1}>
-                      Page {index + 1}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <NumberField label="Left %" onChange={setLeft} value={left} />
-              <NumberField label="Top %" onChange={setTop} value={top} />
-              <NumberField label="Width %" onChange={setWidth} value={width} />
-              <NumberField
-                label="Height %"
-                onChange={setHeight}
-                value={height}
+            <WorkspacePreview>
+              <RedactPagePreview
+                document={document}
+                onAddRegion={addDrawnRegion}
+                pageNumber={pageNumber}
+                regions={regions.filter(
+                  (region) => region.pageNumber === pageNumber,
+                )}
               />
-              <Button
-                onClick={addTypedRegion}
-                type="button"
-                variant="secondary"
-              >
-                Add region
-              </Button>
-              <ul className="space-y-2 text-sm">
-                {regions.map((region) => (
-                  <li
-                    className="flex items-center justify-between gap-3 rounded-lg bg-zinc-50 px-3 py-2"
-                    key={region.id}
+            </WorkspacePreview>
+            <WorkspaceOptions>
+              <div className="grid gap-3">
+                <label className="block text-sm font-bold">
+                  Page
+                  <select
+                    className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
+                    onChange={(event) =>
+                      setPageNumber(Number(event.target.value))
+                    }
+                    value={pageNumber}
                   >
-                    <span>
-                      Page {region.pageNumber}: {Math.round(region.width)}% ×{" "}
-                      {Math.round(region.height)}%
-                    </span>
-                    <Button
-                      className="min-h-11 px-3"
-                      onClick={() =>
-                        setRegions((current) =>
-                          current.filter((item) => item.id !== region.id),
-                        )
-                      }
-                      type="button"
-                      variant="ghost"
+                    {Array.from({ length: document.numPages }, (_, index) => (
+                      <option key={index + 1} value={index + 1}>
+                        Page {index + 1}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <NumberField label="Left %" onChange={setLeft} value={left} />
+                <NumberField label="Top %" onChange={setTop} value={top} />
+                <NumberField
+                  label="Width %"
+                  onChange={setWidth}
+                  value={width}
+                />
+                <NumberField
+                  label="Height %"
+                  onChange={setHeight}
+                  value={height}
+                />
+                <Button
+                  onClick={addTypedRegion}
+                  type="button"
+                  variant="secondary"
+                >
+                  Add region
+                </Button>
+                <ul className="space-y-2 text-sm">
+                  {regions.map((region) => (
+                    <li
+                      className="flex items-center justify-between gap-3 rounded-lg bg-zinc-50 px-3 py-2"
+                      key={region.id}
                     >
-                      Remove
-                    </Button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                      <span>
+                        Page {region.pageNumber}: {Math.round(region.width)}% ×{" "}
+                        {Math.round(region.height)}%
+                      </span>
+                      <Button
+                        className="min-h-11 px-3"
+                        onClick={() =>
+                          setRegions((current) =>
+                            current.filter((item) => item.id !== region.id),
+                          )
+                        }
+                        type="button"
+                        variant="ghost"
+                      >
+                        Remove
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </WorkspaceOptions>
           </div>
           <div className="mt-5 hidden justify-end md:flex">
             <Button

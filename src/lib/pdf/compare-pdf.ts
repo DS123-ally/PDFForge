@@ -1,0 +1,189 @@
+import type { PDFDocumentProxy } from "pdfjs-dist";
+
+export const comparisonLimits = {
+  maxPages: 200,
+  maxCharacters: 2_000_000,
+  maxTokensPerPage: 2_000,
+  maxDiffCells: 500_000,
+} as const;
+
+export type TextDiffPart = {
+  kind: "same" | "added" | "removed";
+  text: string;
+};
+
+export type ComparedPage = {
+  pageNumber: number;
+  status:
+    "text-unchanged" | "text-changed" | "added" | "removed" | "not-checked";
+  dimensionsChanged: boolean;
+  diff: TextDiffPart[];
+  limited: boolean;
+};
+
+export type PdfComparison = {
+  leftPageCount: number;
+  rightPageCount: number;
+  pages: ComparedPage[];
+};
+
+export class PdfComparisonError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "PdfComparisonError";
+  }
+}
+
+/** Text equality is deliberately scoped to extracted text, never visual identity. */
+export async function comparePdfDocuments(
+  left: PDFDocumentProxy,
+  right: PDFDocumentProxy,
+  options: {
+    signal?: AbortSignal;
+    onProgress?: (completed: number, total: number) => void;
+  } = {},
+): Promise<PdfComparison> {
+  const total = Math.max(left.numPages, right.numPages);
+  if (total > comparisonLimits.maxPages) {
+    throw new PdfComparisonError(
+      "Compare supports up to 200 pages per PDF. Split larger documents first.",
+    );
+  }
+  let characters = 0;
+  const pages: ComparedPage[] = [];
+  for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
+    checkCancelled(options.signal);
+    const a =
+      pageNumber <= left.numPages ? await readPage(left, pageNumber) : null;
+    checkCancelled(options.signal);
+    const b =
+      pageNumber <= right.numPages ? await readPage(right, pageNumber) : null;
+    checkCancelled(options.signal);
+    characters += (a?.text.length ?? 0) + (b?.text.length ?? 0);
+    if (characters > comparisonLimits.maxCharacters) {
+      throw new PdfComparisonError(
+        "These documents contain too much text for a local comparison. Split them into smaller PDFs.",
+      );
+    }
+    const status: ComparedPage["status"] = !a
+      ? "added"
+      : !b
+        ? "removed"
+        : !a.text || !b.text
+          ? "not-checked"
+          : a.text === b.text
+            ? "text-unchanged"
+            : "text-changed";
+    const { parts, limited } = diffPageText(a?.text ?? "", b?.text ?? "");
+    pages.push({
+      pageNumber,
+      status,
+      dimensionsChanged: Boolean(
+        a &&
+        b &&
+        (Math.abs(a.width - b.width) > 0.1 ||
+          Math.abs(a.height - b.height) > 0.1),
+      ),
+      diff: parts,
+      limited,
+    });
+    options.onProgress?.(pageNumber, total);
+    // Yield to paint and allow cancellation between pages.
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+  }
+  checkCancelled(options.signal);
+  return {
+    leftPageCount: left.numPages,
+    rightPageCount: right.numPages,
+    pages,
+  };
+}
+
+async function readPage(document: PDFDocumentProxy, pageNumber: number) {
+  const page = await document.getPage(pageNumber);
+  try {
+    const viewport = page.getViewport({ scale: 1 });
+    const content = await page.getTextContent();
+    const text = content.items
+      .map((item) =>
+        "str" in item ? `${item.str}${item.hasEOL ? "\n" : " "}` : "",
+      )
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim();
+    return { text, width: viewport.width, height: viewport.height };
+  } finally {
+    page.cleanup();
+  }
+}
+
+/** Bounded word LCS; unusually large pages use an explicit coarse diff. */
+export function diffPageText(
+  left: string,
+  right: string,
+): { parts: TextDiffPart[]; limited: boolean } {
+  if (left === right)
+    return {
+      parts: left ? [{ kind: "same", text: left }] : [],
+      limited: false,
+    };
+  const a = left.match(/\S+\s*/g) ?? [];
+  const b = right.match(/\S+\s*/g) ?? [];
+  if (
+    a.length > comparisonLimits.maxTokensPerPage ||
+    b.length > comparisonLimits.maxTokensPerPage ||
+    a.length * b.length > comparisonLimits.maxDiffCells
+  ) {
+    return {
+      parts: [
+        ...(left ? [{ kind: "removed" as const, text: left }] : []),
+        ...(right ? [{ kind: "added" as const, text: right }] : []),
+      ],
+      limited: true,
+    };
+  }
+  const columns = b.length + 1;
+  const matrix = new Uint16Array((a.length + 1) * columns);
+  for (let i = a.length - 1; i >= 0; i -= 1) {
+    for (let j = b.length - 1; j >= 0; j -= 1) {
+      matrix[i * columns + j] =
+        a[i].trim() === b[j].trim()
+          ? matrix[(i + 1) * columns + j + 1] + 1
+          : Math.max(
+              matrix[(i + 1) * columns + j],
+              matrix[i * columns + j + 1],
+            );
+    }
+  }
+  const parts: TextDiffPart[] = [];
+  function append(kind: TextDiffPart["kind"], text: string) {
+    const last = parts.at(-1);
+    if (last?.kind === kind) last.text += text;
+    else parts.push({ kind, text });
+  }
+  let i = 0;
+  let j = 0;
+  while (i < a.length || j < b.length) {
+    if (i < a.length && j < b.length && a[i].trim() === b[j].trim()) {
+      append("same", b[j]);
+      i += 1;
+      j += 1;
+    } else if (
+      i < a.length &&
+      (j === b.length ||
+        matrix[(i + 1) * columns + j] >= matrix[i * columns + j + 1])
+    ) {
+      append("removed", a[i]);
+      i += 1;
+    } else {
+      append("added", b[j]);
+      j += 1;
+    }
+  }
+  return { parts, limited: false };
+}
+
+function checkCancelled(signal?: AbortSignal) {
+  if (signal?.aborted)
+    throw new DOMException("Comparison cancelled.", "AbortError");
+}

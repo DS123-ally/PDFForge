@@ -15,6 +15,7 @@
     "test": "vitest",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
+    "test:dev": "playwright test --config=playwright.dev.config.ts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "icons:pwa": "node scripts/write-pwa-icons.mjs",

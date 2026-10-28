@@ -1,6 +1,9 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { ComparePdfWorkspace } from "@/components/tools/compare-pdf-workspace";
+import { AnnotatePdfWorkspace } from "@/components/tools/annotate-pdf-workspace";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import {
   FileUploader,
@@ -37,6 +40,8 @@ import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
+  if (tool.slug === "compare-pdf") return <ComparePdfWorkspace />;
+  if (tool.slug === "annotate-pdf") return <AnnotatePdfWorkspace />;
   if (tool.slug === "merge-pdf") {
     return <GenericToolWorkspace tool={tool} />;
   }
@@ -206,15 +211,21 @@ function GenericToolWorkspace({ tool }: { tool: ToolDefinition }) {
           Add at least one more PDF to merge documents.
         </p>
       ) : null}
-      <div className="mt-5 hidden justify-end md:flex">
-        <Button
-          disabled={!canPrepare}
-          onClick={startLocalPreparation}
-          type="button"
-        >
-          {actionLabel}
-        </Button>
-      </div>
+      <WorkspaceOptions>
+        <p className="mt-3 text-sm leading-6 text-zinc-600">
+          Arrange the files in the order shown, then combine them into a single
+          PDF.
+        </p>
+        <div className="mt-5 hidden justify-end md:flex">
+          <Button
+            disabled={!canPrepare}
+            onClick={startLocalPreparation}
+            type="button"
+          >
+            {actionLabel}
+          </Button>
+        </div>
+      </WorkspaceOptions>
       {processor.state.status !== "idle" &&
       processor.state.status !== "success" ? (
         <div className="mt-8">

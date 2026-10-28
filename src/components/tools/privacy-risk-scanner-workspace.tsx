@@ -17,6 +17,10 @@ import {
   type ReviewDecision,
 } from "@/components/tools/pii-review-queue";
 import { RedactionCheckNotice } from "@/components/tools/redaction-check-notice";
+import {
+  WorkspaceOptions,
+  WorkspacePreview,
+} from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { createDownload } from "@/lib/files/create-download";
@@ -428,160 +432,168 @@ export function PrivacyRiskScannerWorkspace() {
         onFilesChange={handleFilesChange}
       />
 
-      <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        {privacyRiskChips.map((chip) => {
-          const count = counts?.[chip.kind] ?? 0;
-          const active = count > 0;
+      <WorkspaceOptions>
+        <ul className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {privacyRiskChips.map((chip) => {
+            const count = counts?.[chip.kind] ?? 0;
+            const active = count > 0;
 
-          return (
-            <li
-              className={
-                active
-                  ? "rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-900"
-                  : "rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-700"
-              }
-              key={chip.kind}
-            >
-              <span className="text-zinc-500">• </span>
-              {chip.label}
-              {active ? (
-                <span className="ml-2 text-xs font-bold text-red-700">
-                  {count}
-                </span>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
+            return (
+              <li
+                className={
+                  active
+                    ? "rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-900"
+                    : "rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-700"
+                }
+                key={chip.kind}
+              >
+                <span className="text-zinc-500">• </span>
+                {chip.label}
+                {active ? (
+                  <span className="ml-2 text-xs font-bold text-red-700">
+                    {count}
+                  </span>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      </WorkspaceOptions>
 
       {selectedFile && document ? (
         <section className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-          <PiiMatchPreview
-            key={pageNumber}
-            activeId={activeMatchId}
-            document={document}
-            matches={matches.filter(
-              (match) => match.box.pageNumber === pageNumber,
-            )}
-            onAddManualBox={addManualBox}
-            pageNumber={pageNumber}
-          />
-          <div>
-            <label className="block text-sm font-bold">
-              Page
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
-                onChange={(event) => setPageNumber(Number(event.target.value))}
-                value={pageNumber}
-              >
-                {Array.from({ length: document.numPages }, (_, index) => (
-                  <option key={index + 1} value={index + 1}>
-                    Page {index + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="mt-4 hidden md:block">
-              <Button
-                disabled={!canExport}
-                onClick={() => void exportRedactedPdf()}
-                type="button"
-              >
-                {exportLabel}
-              </Button>
-            </div>
-            <PiiReviewQueue
+          <WorkspacePreview>
+            <PiiMatchPreview
+              key={pageNumber}
               activeId={activeMatchId}
-              matches={matches.map((match) => ({
-                category:
-                  match.kind === "manual"
-                    ? "Manual region"
-                    : privacyRiskLabels[match.kind],
-                decision: match.decision,
-                evidence:
-                  match.source === "manual"
-                    ? "Box drawn on the page; inspect its coverage before export."
-                    : match.source === "ocr"
-                      ? "Local English OCR suggestion; verify the image and box visually."
-                      : riskEvidence(match.kind as PrivacyRiskMatch["kind"]),
-                id: match.id,
-                pageNumber: match.box.pageNumber,
-                text: match.text,
-              }))}
-              onDecision={(id, decision) =>
-                setMatches((current) =>
-                  current.map((match) =>
-                    match.id === id ? { ...match, decision } : match,
-                  ),
-                )
-              }
-              onDecisionAll={(decision) =>
-                setMatches((current) =>
-                  current.map((match) =>
-                    match.decision === "pending"
-                      ? { ...match, decision }
-                      : match,
-                  ),
-                )
-              }
-              onView={(id, page) => {
-                setActiveMatchId(id);
-                setPageNumber(page);
-              }}
+              document={document}
+              matches={matches.filter(
+                (match) => match.box.pageNumber === pageNumber,
+              )}
+              onAddManualBox={addManualBox}
+              pageNumber={pageNumber}
             />
-            {report?.textlessPages.length ? (
-              <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
-                Manual review needed: no selectable text was found on page
-                {report.textlessPages.length === 1 ? " " : "s "}
-                {report.textlessPages.join(", ")}. These pages may be scans or
-                blank; text search could not inspect image text.
-                {ocrScannedPages.length > 0
-                  ? " Local English OCR was run on these pages; it can still miss text."
-                  : " Run local English OCR for suggestions, then check the pages visually."}
-              </p>
-            ) : null}
-            {report?.textlessPages.length ? (
-              <div className="mt-3">
-                <Button
-                  disabled={
-                    status === "ocr" ||
-                    status === "processing" ||
-                    status === "scanning"
+          </WorkspacePreview>
+          <WorkspaceOptions>
+            <div>
+              <label className="block text-sm font-bold">
+                Page
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
+                  onChange={(event) =>
+                    setPageNumber(Number(event.target.value))
                   }
-                  onClick={() => void scanTextlessPagesWithOcr()}
-                  type="button"
-                  variant="secondary"
+                  value={pageNumber}
                 >
-                  {ocrScannedPages.length > 0
-                    ? "Run OCR again"
-                    : "Scan textless pages with OCR"}
+                  {Array.from({ length: document.numPages }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>
+                      Page {index + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div className="mt-4 hidden md:block">
+                <Button
+                  disabled={!canExport}
+                  onClick={() => void exportRedactedPdf()}
+                  type="button"
+                >
+                  {exportLabel}
                 </Button>
               </div>
-            ) : null}
-            {pendingCount > 0 ? (
-              <p className="mt-3 text-sm font-semibold text-amber-900">
-                Review {pendingCount} pending suggestion
-                {pendingCount === 1 ? "" : "s"} before export.
-              </p>
-            ) : null}
-            {report?.notes.length ? (
-              <div className="mt-5 space-y-3">
-                {report.notes.map((note) => (
-                  <section
-                    className="rounded-lg border border-zinc-200 px-3 py-3"
-                    key={note.kind}
+              <PiiReviewQueue
+                activeId={activeMatchId}
+                matches={matches.map((match) => ({
+                  category:
+                    match.kind === "manual"
+                      ? "Manual region"
+                      : privacyRiskLabels[match.kind],
+                  decision: match.decision,
+                  evidence:
+                    match.source === "manual"
+                      ? "Box drawn on the page; inspect its coverage before export."
+                      : match.source === "ocr"
+                        ? "Local English OCR suggestion; verify the image and box visually."
+                        : riskEvidence(match.kind as PrivacyRiskMatch["kind"]),
+                  id: match.id,
+                  pageNumber: match.box.pageNumber,
+                  text: match.text,
+                }))}
+                onDecision={(id, decision) =>
+                  setMatches((current) =>
+                    current.map((match) =>
+                      match.id === id ? { ...match, decision } : match,
+                    ),
+                  )
+                }
+                onDecisionAll={(decision) =>
+                  setMatches((current) =>
+                    current.map((match) =>
+                      match.decision === "pending"
+                        ? { ...match, decision }
+                        : match,
+                    ),
+                  )
+                }
+                onView={(id, page) => {
+                  setActiveMatchId(id);
+                  setPageNumber(page);
+                }}
+              />
+              {report?.textlessPages.length ? (
+                <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                  Manual review needed: no selectable text was found on page
+                  {report.textlessPages.length === 1 ? " " : "s "}
+                  {report.textlessPages.join(", ")}. These pages may be scans or
+                  blank; text search could not inspect image text.
+                  {ocrScannedPages.length > 0
+                    ? " Local English OCR was run on these pages; it can still miss text."
+                    : " Run local English OCR for suggestions, then check the pages visually."}
+                </p>
+              ) : null}
+              {report?.textlessPages.length ? (
+                <div className="mt-3">
+                  <Button
+                    disabled={
+                      status === "ocr" ||
+                      status === "processing" ||
+                      status === "scanning"
+                    }
+                    onClick={() => void scanTextlessPagesWithOcr()}
+                    type="button"
+                    variant="secondary"
                   >
-                    <h3 className="text-sm font-black">{note.title}</h3>
-                    <ul className="mt-2 space-y-1 text-xs leading-5 text-zinc-600">
-                      {note.samples.slice(0, 6).map((sample) => (
-                        <li key={sample}>{sample}</li>
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-              </div>
-            ) : null}
-          </div>
+                    {ocrScannedPages.length > 0
+                      ? "Run OCR again"
+                      : "Scan textless pages with OCR"}
+                  </Button>
+                </div>
+              ) : null}
+              {pendingCount > 0 ? (
+                <p className="mt-3 text-sm font-semibold text-amber-900">
+                  Review {pendingCount} pending suggestion
+                  {pendingCount === 1 ? "" : "s"} before export.
+                </p>
+              ) : null}
+              {report?.notes.length ? (
+                <div className="mt-5 space-y-3">
+                  {report.notes.map((note) => (
+                    <section
+                      className="rounded-lg border border-zinc-200 px-3 py-3"
+                      key={note.kind}
+                    >
+                      <h3 className="text-sm font-black">{note.title}</h3>
+                      <ul className="mt-2 space-y-1 text-xs leading-5 text-zinc-600">
+                        {note.samples.slice(0, 6).map((sample) => (
+                          <li key={sample}>{sample}</li>
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </WorkspaceOptions>
         </section>
       ) : null}
 

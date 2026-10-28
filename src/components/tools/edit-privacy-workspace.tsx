@@ -12,6 +12,7 @@ import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
 import { ProcessingCard } from "@/components/tools/processing-card";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import type { ToolDefinition } from "@/config/tools";
@@ -203,41 +204,43 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       />
 
       {selectedFile ? (
-        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Tool settings</h2>
-          <PhaseNineSettings
-            footerText={footerText}
-            headerText={headerText}
-            numberFormat={numberFormat}
-            ocrEmptyPages={ocrEmptyPages}
-            opacity={opacity}
-            position={position}
-            ranges={ranges}
-            rotation={rotation}
-            selectionMode={selectionMode}
-            setFooterText={setFooterText}
-            setHeaderText={setHeaderText}
-            setNumberFormat={setNumberFormat}
-            setOcrEmptyPages={setOcrEmptyPages}
-            setOpacity={setOpacity}
-            setPosition={setPosition}
-            setRanges={setRanges}
-            setRotation={setRotation}
-            setSelectionMode={setSelectionMode}
-            setStartNumber={setStartNumber}
-            setWatermarkRotation={setWatermarkRotation}
-            setWatermarkText={setWatermarkText}
-            startNumber={startNumber}
-            toolSlug={tool.slug}
-            watermarkRotation={watermarkRotation}
-            watermarkText={watermarkText}
-          />
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button disabled={!canRun} onClick={runTool} type="button">
-              {getActionLabel(tool.slug)}
-            </Button>
-          </div>
-        </section>
+        <WorkspaceOptions>
+          <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-black">Tool settings</h2>
+            <PhaseNineSettings
+              footerText={footerText}
+              headerText={headerText}
+              numberFormat={numberFormat}
+              ocrEmptyPages={ocrEmptyPages}
+              opacity={opacity}
+              position={position}
+              ranges={ranges}
+              rotation={rotation}
+              selectionMode={selectionMode}
+              setFooterText={setFooterText}
+              setHeaderText={setHeaderText}
+              setNumberFormat={setNumberFormat}
+              setOcrEmptyPages={setOcrEmptyPages}
+              setOpacity={setOpacity}
+              setPosition={setPosition}
+              setRanges={setRanges}
+              setRotation={setRotation}
+              setSelectionMode={setSelectionMode}
+              setStartNumber={setStartNumber}
+              setWatermarkRotation={setWatermarkRotation}
+              setWatermarkText={setWatermarkText}
+              startNumber={startNumber}
+              toolSlug={tool.slug}
+              watermarkRotation={watermarkRotation}
+              watermarkText={watermarkText}
+            />
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button disabled={!canRun} onClick={runTool} type="button">
+                {getActionLabel(tool.slug)}
+              </Button>
+            </div>
+          </section>
+        </WorkspaceOptions>
       ) : null}
 
       {state.status !== "idle" && state.status !== "success" ? (

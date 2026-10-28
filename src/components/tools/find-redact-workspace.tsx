@@ -17,6 +17,10 @@ import {
   type ReviewDecision,
 } from "@/components/tools/pii-review-queue";
 import { RedactionCheckNotice } from "@/components/tools/redaction-check-notice";
+import {
+  WorkspaceOptions,
+  WorkspacePreview,
+} from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { createDownload } from "@/lib/files/create-download";
@@ -386,168 +390,176 @@ export function FindRedactWorkspace() {
       />
 
       {selectedFile && document ? (
-        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Find PII for review</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
-            Pick patterns or type a phrase. Matches are highlighted for review.
-            Only accepted hits are rasterized with the same redaction path as
-            Redact PDF. After text search, you can run local English OCR on
-            pages without selectable text.
-          </p>
-          <fieldset className="mt-4">
-            <legend className="text-sm font-bold">Patterns</legend>
-            <ul className="mt-2 space-y-2">
-              {allPresets.map((preset) => (
-                <li key={preset}>
-                  <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
-                    <input
-                      checked={presets.includes(preset)}
-                      className="size-4 accent-red-600"
-                      onChange={() => togglePreset(preset)}
-                      type="checkbox"
-                    />
-                    {piiPresetLabels[preset]}
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </fieldset>
-          <label className="mt-4 block text-sm font-bold">
-            Custom phrase
-            <input
-              className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm font-normal"
-              onChange={(event) => setCustomPhrase(event.target.value)}
-              placeholder="Exact words to find"
-              value={customPhrase}
-            />
-          </label>
-          <div className="mt-4">
-            <Button
-              disabled={!canSearch}
-              onClick={() => void searchMatches()}
-              type="button"
-            >
-              Find matches
-            </Button>
-          </div>
-        </section>
+        <WorkspaceOptions>
+          <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-black">Find PII for review</h2>
+            <p className="mt-2 text-sm leading-6 text-zinc-600">
+              Pick patterns or type a phrase. Matches are highlighted for
+              review. Only accepted hits are rasterized with the same redaction
+              path as Redact PDF. After text search, you can run local English
+              OCR on pages without selectable text.
+            </p>
+            <fieldset className="mt-4">
+              <legend className="text-sm font-bold">Patterns</legend>
+              <ul className="mt-2 space-y-2">
+                {allPresets.map((preset) => (
+                  <li key={preset}>
+                    <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+                      <input
+                        checked={presets.includes(preset)}
+                        className="size-4 accent-red-600"
+                        onChange={() => togglePreset(preset)}
+                        type="checkbox"
+                      />
+                      {piiPresetLabels[preset]}
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </fieldset>
+            <label className="mt-4 block text-sm font-bold">
+              Custom phrase
+              <input
+                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm font-normal"
+                onChange={(event) => setCustomPhrase(event.target.value)}
+                placeholder="Exact words to find"
+                value={customPhrase}
+              />
+            </label>
+            <div className="mt-4">
+              <Button
+                disabled={!canSearch}
+                onClick={() => void searchMatches()}
+                type="button"
+              >
+                Find matches
+              </Button>
+            </div>
+          </section>
+        </WorkspaceOptions>
       ) : null}
 
       {selectedFile && document ? (
         <section className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
-          <PiiMatchPreview
-            key={pageNumber}
-            activeId={activeMatchId}
-            document={document}
-            matches={matches.filter(
-              (match) => match.box.pageNumber === pageNumber,
-            )}
-            onAddManualBox={addManualBox}
-            pageNumber={pageNumber}
-          />
-          <div>
-            <label className="block text-sm font-bold">
-              Page
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
-                onChange={(event) => setPageNumber(Number(event.target.value))}
-                value={pageNumber}
-              >
-                {Array.from({ length: document.numPages }, (_, index) => (
-                  <option key={index + 1} value={index + 1}>
-                    Page {index + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <PiiReviewQueue
+          <WorkspacePreview>
+            <PiiMatchPreview
+              key={pageNumber}
               activeId={activeMatchId}
-              matches={matches.map((match) => ({
-                category:
-                  match.kind === "manual"
-                    ? "Manual region"
-                    : match.kind === "custom"
-                      ? "Custom phrase"
-                      : piiPresetLabels[match.kind],
-                decision: match.decision,
-                evidence:
-                  match.source === "manual"
-                    ? "Box drawn on the page; inspect its coverage before export."
-                    : match.source === "ocr"
-                      ? "Local English OCR suggestion; verify the image and box visually."
-                      : match.kind === "custom"
-                        ? "Exact phrase found in selectable text."
-                        : "Pattern found in selectable text; review the surrounding page.",
-                id: match.id,
-                pageNumber: match.box.pageNumber,
-                text: match.text,
-              }))}
-              onDecision={(id, decision) =>
-                setMatches((current) =>
-                  current.map((match) =>
-                    match.id === id ? { ...match, decision } : match,
-                  ),
-                )
-              }
-              onDecisionAll={(decision) =>
-                setMatches((current) =>
-                  current.map((match) =>
-                    match.decision === "pending"
-                      ? { ...match, decision }
-                      : match,
-                  ),
-                )
-              }
-              onView={(id, page) => {
-                setActiveMatchId(id);
-                setPageNumber(page);
-              }}
+              document={document}
+              matches={matches.filter(
+                (match) => match.box.pageNumber === pageNumber,
+              )}
+              onAddManualBox={addManualBox}
+              pageNumber={pageNumber}
             />
-            {textlessPages.length > 0 ? (
-              <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
-                Manual review needed: no selectable text was found on page
-                {textlessPages.length === 1 ? " " : "s "}
-                {textlessPages.join(", ")}. These pages may be scans or blank;
-                text search could not inspect image text.
-                {ocrScannedPages.length > 0
-                  ? " Local English OCR was run on these pages; it can still miss text."
-                  : " Run local English OCR for suggestions, then check the pages visually."}
-              </p>
-            ) : null}
-            {textlessPages.length > 0 ? (
-              <div className="mt-3">
-                <Button
-                  disabled={
-                    status === "ocr" ||
-                    status === "processing" ||
-                    status === "searching"
+          </WorkspacePreview>
+          <WorkspaceOptions>
+            <div>
+              <label className="block text-sm font-bold">
+                Page
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
+                  onChange={(event) =>
+                    setPageNumber(Number(event.target.value))
                   }
-                  onClick={() => void scanTextlessPagesWithOcr()}
-                  type="button"
-                  variant="secondary"
+                  value={pageNumber}
                 >
+                  {Array.from({ length: document.numPages }, (_, index) => (
+                    <option key={index + 1} value={index + 1}>
+                      Page {index + 1}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <PiiReviewQueue
+                activeId={activeMatchId}
+                matches={matches.map((match) => ({
+                  category:
+                    match.kind === "manual"
+                      ? "Manual region"
+                      : match.kind === "custom"
+                        ? "Custom phrase"
+                        : piiPresetLabels[match.kind],
+                  decision: match.decision,
+                  evidence:
+                    match.source === "manual"
+                      ? "Box drawn on the page; inspect its coverage before export."
+                      : match.source === "ocr"
+                        ? "Local English OCR suggestion; verify the image and box visually."
+                        : match.kind === "custom"
+                          ? "Exact phrase found in selectable text."
+                          : "Pattern found in selectable text; review the surrounding page.",
+                  id: match.id,
+                  pageNumber: match.box.pageNumber,
+                  text: match.text,
+                }))}
+                onDecision={(id, decision) =>
+                  setMatches((current) =>
+                    current.map((match) =>
+                      match.id === id ? { ...match, decision } : match,
+                    ),
+                  )
+                }
+                onDecisionAll={(decision) =>
+                  setMatches((current) =>
+                    current.map((match) =>
+                      match.decision === "pending"
+                        ? { ...match, decision }
+                        : match,
+                    ),
+                  )
+                }
+                onView={(id, page) => {
+                  setActiveMatchId(id);
+                  setPageNumber(page);
+                }}
+              />
+              {textlessPages.length > 0 ? (
+                <p className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm leading-6 text-amber-950">
+                  Manual review needed: no selectable text was found on page
+                  {textlessPages.length === 1 ? " " : "s "}
+                  {textlessPages.join(", ")}. These pages may be scans or blank;
+                  text search could not inspect image text.
                   {ocrScannedPages.length > 0
-                    ? "Run OCR again"
-                    : "Scan textless pages with OCR"}
+                    ? " Local English OCR was run on these pages; it can still miss text."
+                    : " Run local English OCR for suggestions, then check the pages visually."}
+                </p>
+              ) : null}
+              {textlessPages.length > 0 ? (
+                <div className="mt-3">
+                  <Button
+                    disabled={
+                      status === "ocr" ||
+                      status === "processing" ||
+                      status === "searching"
+                    }
+                    onClick={() => void scanTextlessPagesWithOcr()}
+                    type="button"
+                    variant="secondary"
+                  >
+                    {ocrScannedPages.length > 0
+                      ? "Run OCR again"
+                      : "Scan textless pages with OCR"}
+                  </Button>
+                </div>
+              ) : null}
+              {pendingCount > 0 ? (
+                <p className="mt-3 text-sm font-semibold text-amber-900">
+                  Review {pendingCount} pending suggestion
+                  {pendingCount === 1 ? "" : "s"} before redacting.
+                </p>
+              ) : null}
+              <div className="mt-5 hidden md:block">
+                <Button
+                  disabled={!canRedact}
+                  onClick={() => void runRedaction()}
+                  type="button"
+                >
+                  Redact accepted matches
                 </Button>
               </div>
-            ) : null}
-            {pendingCount > 0 ? (
-              <p className="mt-3 text-sm font-semibold text-amber-900">
-                Review {pendingCount} pending suggestion
-                {pendingCount === 1 ? "" : "s"} before redacting.
-              </p>
-            ) : null}
-            <div className="mt-5 hidden md:block">
-              <Button
-                disabled={!canRedact}
-                onClick={() => void runRedaction()}
-                type="button"
-              >
-                Redact accepted matches
-              </Button>
             </div>
-          </div>
+          </WorkspaceOptions>
         </section>
       ) : null}
 

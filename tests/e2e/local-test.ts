@@ -25,6 +25,16 @@ export const test = base.extend<{ localNetworkAudit: void }>({
       const runtimeErrors: string[] = [];
       context.on("page", (page) => {
         page.on("pageerror", (error) => runtimeErrors.push(error.message));
+        page.on("console", (message) => {
+          if (
+            message.type() === "error" &&
+            /hydration|hydrated.*(?:match|mismatch)|server rendered html|server-rendered html|Minified React error #(418|423|425)/i.test(
+              message.text(),
+            )
+          ) {
+            runtimeErrors.push("React reported a hydration mismatch");
+          }
+        });
       });
       context.on("request", (request) => {
         const url = new URL(request.url());

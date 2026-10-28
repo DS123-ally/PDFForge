@@ -1,29 +1,29 @@
 "use client";
 
-import { ArrowLeft, ChevronDown, Layers, Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
+import { WorkspaceStudio } from "@/components/tools/workspace-studio";
+import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import { directoryGroups, getTool, tools } from "@/config/tools";
 import { captureWorkspaceToolSlug } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
 function subscribeWorkspaceHash(onStoreChange: () => void) {
   const notify = () => {
+    if (!window.location.hash)
+      delete document.documentElement.dataset.workspaceTool;
     captureWorkspaceToolSlug();
     onStoreChange();
   };
 
   window.addEventListener("hashchange", notify);
   window.addEventListener("popstate", notify);
-  const interval = window.setInterval(() => {
-    notify();
-
-    if (document.documentElement.dataset.workspaceTool) {
-      window.clearInterval(interval);
-    }
-  }, 100);
+  // Next's same-page links may use pushState without a native hashchange.
+  // Keep a local URL fallback for links elsewhere in the site.
+  const interval = window.setInterval(notify, 500);
 
   return () => {
     window.removeEventListener("hashchange", notify);
@@ -49,7 +49,6 @@ export function WorkspaceApp() {
   const tool = slug ? getTool(slug) : undefined;
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [showToolSelector, setShowToolSelector] = useState(false);
 
   useEffect(() => {
     captureWorkspaceToolSlug();
@@ -72,13 +71,16 @@ export function WorkspaceApp() {
   // If no tool is selected, render the Workspace Launcher Hub
   if (!tool) {
     return (
-      <div className="animate-in fade-in space-y-8 duration-200">
+      <div className="animate-in fade-in mx-auto max-w-6xl space-y-8 duration-200">
+        <PrivacyDiagnosticsPanel />
         <div className="flex flex-col gap-2">
-          <div className="border-border inline-flex w-fit items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-medium text-zinc-800 shadow-2xs">
+          <div className="border-border inline-flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border bg-white px-3 py-1 text-xs font-medium text-zinc-800 shadow-2xs">
             <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
             <span>Private Hash Mode Active</span>
             <span className="text-zinc-300">•</span>
-            <span className="text-zinc-500">Host only sees /workspace</span>
+            <span className="text-zinc-500">
+              Tool choice stays in the URL fragment
+            </span>
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
@@ -126,7 +128,7 @@ export function WorkspaceApp() {
         {/* Tool Grid */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filteredTools.map((t) => (
-            <Link
+            <a
               className="group border-border focus-visible:outline-primary flex flex-col rounded-2xl border bg-white p-5 text-left shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs focus-visible:outline-2"
               href={`/workspace#${t.slug}`}
               key={t.slug}
@@ -145,23 +147,38 @@ export function WorkspaceApp() {
               <p className="mt-1 text-xs leading-5 text-zinc-500">
                 {t.shortDescription}
               </p>
-            </Link>
+            </a>
           ))}
+          {filteredTools.length === 0 ? (
+            <p className="text-sm text-zinc-600">No tools match your search.</p>
+          ) : null}
         </div>
       </div>
     );
   }
 
-  // When a tool IS selected, render the Active Tool Studio
   return (
-    <div className="animate-in fade-in space-y-6 duration-200">
-      {/* Studio Header Bar */}
-      <div className="border-border/80 flex flex-wrap items-center justify-between gap-4 border-b pb-5">
+    <div className="animate-in fade-in space-y-4 duration-200">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-xs text-zinc-500">
             <Link
               className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-950"
               href="/workspace"
+              onClick={(event) => {
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                event.preventDefault();
+                delete document.documentElement.dataset.workspaceTool;
+                window.history.pushState(null, "", "/workspace");
+                window.dispatchEvent(new Event("hashchange"));
+              }}
             >
               <ArrowLeft className="size-3" />
               <span>Workspace Hub</span>
@@ -179,67 +196,70 @@ export function WorkspaceApp() {
             {tool.description}
           </p>
         </div>
-
-        <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 sm:inline-flex">
-            <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
-            <span>Local RAM Sandbox</span>
-          </div>
-
-          <button
-            className="border-border inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border bg-white px-3.5 text-xs font-semibold text-zinc-800 shadow-2xs hover:bg-zinc-50"
-            onClick={() => setShowToolSelector(!showToolSelector)}
-            type="button"
-          >
-            <Layers className="size-3.5 text-zinc-500" />
-            <span>Switch Tool</span>
-            <ChevronDown className="size-3 text-zinc-400" />
-          </button>
-        </div>
       </div>
-
-      {/* Dropdown tool switcher modal / bar */}
-      {showToolSelector ? (
-        <div className="border-border animate-in fade-in rounded-2xl border bg-white p-4 shadow-lg duration-150">
-          <div className="border-border flex items-center justify-between border-b pb-3 text-xs text-zinc-500">
-            <span className="font-semibold text-zinc-900">
-              Switch active workspace tool
-            </span>
-            <button
-              className="cursor-pointer text-xs text-zinc-400 hover:text-zinc-600"
-              onClick={() => setShowToolSelector(false)}
-              type="button"
-            >
-              Close
-            </button>
-          </div>
-          <div className="mt-3 grid max-h-60 gap-1.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-            {tools.map((t) => (
-              <Link
-                className={cn(
-                  "flex items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-colors",
-                  t.slug === tool.slug
-                    ? "bg-zinc-900 font-medium text-white"
-                    : "text-zinc-700 hover:bg-zinc-100",
-                )}
-                href={`/workspace#${t.slug}`}
-                key={t.slug}
-                onClick={() => setShowToolSelector(false)}
-              >
-                <span className="truncate">{t.title}</span>
-                <span className="ml-2 text-[10px] opacity-70">
-                  {t.category}
-                </span>
-              </Link>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      {/* Main Tool Execution Canvas */}
-      <div className="border-border/90 rounded-3xl border bg-white p-5 shadow-xs sm:p-8">
+      <WorkspaceStudio
+        key={tool.slug}
+        tool={tool}
+        rail={<ToolRail currentSlug={tool.slug} />}
+      >
         <ToolWorkspace tool={tool} />
-      </div>
+      </WorkspaceStudio>
+      <PrivacyDiagnosticsPanel />
     </div>
+  );
+}
+
+function ToolRail({ currentSlug }: { currentSlug: string }) {
+  const [query, setQuery] = useState("");
+  const visible = tools.filter((tool) =>
+    `${tool.title} ${tool.category}`
+      .toLowerCase()
+      .includes(query.toLowerCase().trim()),
+  );
+  return (
+    <nav aria-label="Choose a workspace tool">
+      <label className="block text-xs font-bold text-zinc-700">
+        Filter tools
+        <input
+          className="mt-2 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs"
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Find a tool…"
+          type="search"
+          value={query}
+        />
+      </label>
+      <div className="mt-3 max-h-44 space-y-3 overflow-y-auto xl:max-h-[70vh]">
+        {directoryGroups.map((category) => {
+          const entries = visible.filter(
+            (entry) => entry.category === category,
+          );
+          return entries.length ? (
+            <div key={category}>
+              <h2 className="px-2 text-[11px] font-bold tracking-wide text-zinc-500 uppercase">
+                {category}
+              </h2>
+              {entries.map((entry) => (
+                <a
+                  aria-current={entry.slug === currentSlug ? "page" : undefined}
+                  className={cn(
+                    "mt-1 block rounded-lg px-2 py-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-red-600",
+                    entry.slug === currentSlug
+                      ? "bg-zinc-900 text-white"
+                      : "text-zinc-700 hover:bg-zinc-200",
+                  )}
+                  href={`/workspace#${entry.slug}`}
+                  key={entry.slug}
+                >
+                  {entry.title}
+                </a>
+              ))}
+            </div>
+          ) : null;
+        })}
+        {visible.length === 0 ? (
+          <p className="text-xs text-zinc-600">No matching tools.</p>
+        ) : null}
+      </div>
+    </nav>
   );
 }

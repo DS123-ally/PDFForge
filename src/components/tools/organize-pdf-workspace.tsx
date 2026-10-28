@@ -1,4 +1,8 @@
 "use client";
+import {
+  WorkspaceOptions,
+  WorkspacePreview,
+} from "@/components/tools/workspace-panels";
 
 import { ArrowDown, ArrowUp, RotateCw, Trash2, Undo2 } from "lucide-react";
 import type {
@@ -237,51 +241,55 @@ export function OrganizePdfWorkspace() {
                 Reorder, rotate, select, or delete pages before saving.
               </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button
-                disabled={pages.length === 0}
-                onClick={() => setSelection(true)}
-                type="button"
-                variant="secondary"
-              >
-                Select all
-              </Button>
-              <Button
-                disabled={selectedCount === 0}
-                onClick={() => setSelection(false)}
-                type="button"
-                variant="secondary"
-              >
-                Clear selection
-              </Button>
-              <Button
-                disabled={selectedCount === 0}
-                onClick={rotateSelected}
-                type="button"
-                variant="secondary"
-              >
-                <RotateCw aria-hidden="true" className="size-4" />
-                Rotate selected
-              </Button>
-              <Button
-                disabled={selectedCount === 0 || selectedCount === pages.length}
-                onClick={deleteSelected}
-                type="button"
-                variant="secondary"
-              >
-                <Trash2 aria-hidden="true" className="size-4" />
-                Delete selected
-              </Button>
-              <Button
-                disabled={undoStack.length === 0}
-                onClick={undo}
-                type="button"
-                variant="ghost"
-              >
-                <Undo2 aria-hidden="true" className="size-4" />
-                Undo
-              </Button>
-            </div>
+            <WorkspaceOptions>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={pages.length === 0}
+                  onClick={() => setSelection(true)}
+                  type="button"
+                  variant="secondary"
+                >
+                  Select all
+                </Button>
+                <Button
+                  disabled={selectedCount === 0}
+                  onClick={() => setSelection(false)}
+                  type="button"
+                  variant="secondary"
+                >
+                  Clear selection
+                </Button>
+                <Button
+                  disabled={selectedCount === 0}
+                  onClick={rotateSelected}
+                  type="button"
+                  variant="secondary"
+                >
+                  <RotateCw aria-hidden="true" className="size-4" />
+                  Rotate selected
+                </Button>
+                <Button
+                  disabled={
+                    selectedCount === 0 || selectedCount === pages.length
+                  }
+                  onClick={deleteSelected}
+                  type="button"
+                  variant="secondary"
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                  Delete selected
+                </Button>
+                <Button
+                  disabled={undoStack.length === 0}
+                  onClick={undo}
+                  type="button"
+                  variant="ghost"
+                >
+                  <Undo2 aria-hidden="true" className="size-4" />
+                  Undo
+                </Button>
+              </div>
+            </WorkspaceOptions>
           </div>
 
           <p className="mt-4 text-sm font-semibold text-zinc-700" role="status">
@@ -289,19 +297,21 @@ export function OrganizePdfWorkspace() {
             saved. {selectedCount} selected.
           </p>
 
-          <OrganizeThumbnailGrid
-            draggedPageId={draggedPageId}
-            file={selectedFile.file}
-            onDelete={deletePage}
-            onDragEnd={() => setDraggedPageId(null)}
-            onDragStart={setDraggedPageId}
-            onDrop={dropPage}
-            onMoveDown={(pageId) => movePage(pageId, "down")}
-            onMoveUp={(pageId) => movePage(pageId, "up")}
-            onRotate={rotatePage}
-            onToggle={togglePage}
-            pages={pages}
-          />
+          <WorkspacePreview>
+            <OrganizeThumbnailGrid
+              draggedPageId={draggedPageId}
+              file={selectedFile.file}
+              onDelete={deletePage}
+              onDragEnd={() => setDraggedPageId(null)}
+              onDragStart={setDraggedPageId}
+              onDrop={dropPage}
+              onMoveDown={(pageId) => movePage(pageId, "down")}
+              onMoveUp={(pageId) => movePage(pageId, "up")}
+              onRotate={rotatePage}
+              onToggle={togglePage}
+              pages={pages}
+            />
+          </WorkspacePreview>
 
           <div className="mt-5 hidden justify-end md:flex">
             <Button

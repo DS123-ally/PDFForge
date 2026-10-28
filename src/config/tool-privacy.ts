@@ -6,6 +6,20 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "compare-pdf",
+    reads:
+      "Two PDFs, their rendered pages, and selectable text. Comparison results stay in this tab.",
+    writes:
+      "An on-screen comparison with page and text changes. It does not modify the source PDFs or automatically compare scanned text, images, or hidden objects.",
+  },
+  {
+    slug: "annotate-pdf",
+    reads:
+      "One PDF, text and placement settings you enter, and optional PNG/JPEG images or drawn, typed, or uploaded signatures.",
+    writes:
+      "A PDF with visible overlays added to page content. Existing content remains underneath. Overlays do not redact information or create certificate-based digital signatures. Existing digital signatures may be invalidated.",
+  },
+  {
     slug: "merge-pdf",
     reads: "The PDF files you drop, in the order shown.",
     writes: "One combined PDF.",

@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import { useCallback, useMemo, useState } from "react";
 
@@ -114,17 +115,19 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
       />
-      <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-        <p className="text-xs font-bold tracking-wide text-amber-800 uppercase">
-          Fidelity
-        </p>
-        <h2 className="mt-1 text-lg font-black text-zinc-950">
-          {fidelity.label}
-        </h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-700">
-          {fidelity.detail}
-        </p>
-      </section>
+      <WorkspaceOptions>
+        <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          <p className="text-xs font-bold tracking-wide text-amber-800 uppercase">
+            Fidelity
+          </p>
+          <h2 className="mt-1 text-lg font-black text-zinc-950">
+            {fidelity.label}
+          </h2>
+          <p className="mt-2 text-sm leading-6 text-zinc-700">
+            {fidelity.detail}
+          </p>
+        </section>
+      </WorkspaceOptions>
       {status === "processing" ? (
         <ProgressIndicator className="mt-5" label={message} />
       ) : null}

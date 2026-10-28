@@ -10,6 +10,7 @@ import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
@@ -152,92 +153,99 @@ export function ConvertDocumentWorkspace({ slug }: { slug: string }) {
       />
 
       {selectedFile ? (
-        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Conversion settings</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
-            Conversion stays in this tab. Selectable text is used first. Pages
-            with no text layer run on-device English OCR unless you turn it off.
-            Optional page pictures keep a visual copy of each page.
-          </p>
+        <WorkspaceOptions>
+          <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-black">Conversion settings</h2>
+            <p className="mt-2 text-sm leading-6 text-zinc-600">
+              Conversion stays in this tab. Selectable text is used first. Pages
+              with no text layer run on-device English OCR unless you turn it
+              off. Optional page pictures keep a visual copy of each page.
+            </p>
 
-          <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
-            <legend className="sr-only">Choose pages to convert</legend>
-            <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
-              <input
-                checked={selectionMode === "all"}
-                className="size-4 accent-red-600"
-                name={`${slug}-page-selection`}
-                onChange={() => setSelectionMode("all")}
-                type="radio"
-              />
-              All pages
-            </label>
-            <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
-              <input
-                checked={selectionMode === "custom"}
-                className="size-4 accent-red-600"
-                name={`${slug}-page-selection`}
-                onChange={() => setSelectionMode("custom")}
-                type="radio"
-              />
-              Custom pages
-            </label>
-          </fieldset>
+            <fieldset className="mt-4 grid gap-3 sm:grid-cols-2">
+              <legend className="sr-only">Choose pages to convert</legend>
+              <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
+                <input
+                  checked={selectionMode === "all"}
+                  className="size-4 accent-red-600"
+                  name={`${slug}-page-selection`}
+                  onChange={() => setSelectionMode("all")}
+                  type="radio"
+                />
+                All pages
+              </label>
+              <label className="flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
+                <input
+                  checked={selectionMode === "custom"}
+                  className="size-4 accent-red-600"
+                  name={`${slug}-page-selection`}
+                  onChange={() => setSelectionMode("custom")}
+                  type="radio"
+                />
+                Custom pages
+              </label>
+            </fieldset>
 
-          {selectionMode === "custom" ? (
-            <label className="mt-5 block" htmlFor={`${slug}-page-ranges`}>
-              <span className="text-sm font-bold text-zinc-950">
-                Page ranges
-              </span>
-              <input
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                id={`${slug}-page-ranges`}
-                onChange={(event) => setRanges(event.target.value)}
-                placeholder="Example: 1-3, 5"
-                type="text"
-                value={ranges}
-              />
-            </label>
-          ) : null}
+            {selectionMode === "custom" ? (
+              <label className="mt-5 block" htmlFor={`${slug}-page-ranges`}>
+                <span className="text-sm font-bold text-zinc-950">
+                  Page ranges
+                </span>
+                <input
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  id={`${slug}-page-ranges`}
+                  onChange={(event) => setRanges(event.target.value)}
+                  placeholder="Example: 1-3, 5"
+                  type="text"
+                  value={ranges}
+                />
+              </label>
+            ) : null}
 
-          {showImageOption ? (
-            <label className="mt-5 flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
+            {showImageOption ? (
+              <label className="mt-5 flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
+                <input
+                  checked={includePageImages}
+                  className="size-4 accent-red-600"
+                  onChange={(event) =>
+                    setIncludePageImages(event.target.checked)
+                  }
+                  type="checkbox"
+                />
+                Include page pictures
+              </label>
+            ) : null}
+
+            <label className="mt-3 flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
               <input
-                checked={includePageImages}
+                checked={ocrEmptyPages}
                 className="size-4 accent-red-600"
-                onChange={(event) => setIncludePageImages(event.target.checked)}
+                onChange={(event) => setOcrEmptyPages(event.target.checked)}
                 type="checkbox"
               />
-              Include page pictures
+              OCR pages with no selectable text
             </label>
-          ) : null}
 
-          <label className="mt-3 flex min-h-14 items-center gap-3 rounded-xl border border-zinc-200 p-4 text-sm font-bold">
-            <input
-              checked={ocrEmptyPages}
-              className="size-4 accent-red-600"
-              onChange={(event) => setOcrEmptyPages(event.target.checked)}
-              type="checkbox"
-            />
-            OCR pages with no selectable text
-          </label>
-
-          <p className="mt-4 text-sm font-semibold text-zinc-700" role="status">
-            {selectedPages.length || 0}{" "}
-            {selectedPages.length === 1 ? "page" : "pages"} selected ·{" "}
-            {convertTargetMeta[target].extension.slice(1).toUpperCase()}
-          </p>
-
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button
-              disabled={!canConvert}
-              onClick={() => void convertDocument()}
-              type="button"
+            <p
+              className="mt-4 text-sm font-semibold text-zinc-700"
+              role="status"
             >
-              Convert locally
-            </Button>
-          </div>
-        </section>
+              {selectedPages.length || 0}{" "}
+              {selectedPages.length === 1 ? "page" : "pages"} selected ·{" "}
+              {convertTargetMeta[target].extension.slice(1).toUpperCase()}
+            </p>
+
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button
+                disabled={!canConvert}
+                onClick={() => void convertDocument()}
+                type="button"
+              >
+                Convert locally
+              </Button>
+            </div>
+          </section>
+        </WorkspaceOptions>
       ) : null}
 
       {status === "processing" ? (

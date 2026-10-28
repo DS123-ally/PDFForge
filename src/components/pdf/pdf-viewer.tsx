@@ -11,6 +11,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useMemo, useState } from "react";
 
 import { PdfPageCanvas } from "@/components/pdf/pdf-page-canvas";
+import { WorkspacePreview } from "@/components/tools/workspace-panels";
 import { PdfPageThumbnail } from "@/components/pdf/pdf-page-thumbnail";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
@@ -29,6 +30,14 @@ type PdfViewerProps = {
 };
 
 export function PdfViewer({ file }: PdfViewerProps) {
+  return (
+    <WorkspacePreview>
+      <InlinePdfViewer file={file} />
+    </WorkspacePreview>
+  );
+}
+
+function InlinePdfViewer({ file }: PdfViewerProps) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);

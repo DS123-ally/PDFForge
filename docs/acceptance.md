@@ -14,6 +14,9 @@ Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`. Web
 
 - Home loads, no horizontal overflow at 375px, mobile menu opens from the keyboard
 - All tools directory search and category hash filters
+- Global Find a tool opens with Ctrl+K / ⌘K; search names/categories/descriptions, select with arrow keys and Enter, close with Escape, retain focus inside the dialog and restore it on close
+- Workspace shows the tool rail, preview/results, options and bottom status; wide-screen separators resize by dragging or Left/Right arrows and Home/End, and panels stack without horizontal overflow at 375px
+- Switching tools and returning to the workspace hub update the selected tool and reset its document; browser Back/Forward remains usable
 - Merge PDF: add two files, merge, download, no document POST
 - Private Recipes: drop two PDFs, merge then page numbers, optional opt-in settings save (no PDF or password in localStorage)
 - Split PDF range ZIP and Organize PDF save
@@ -22,13 +25,21 @@ Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`. Web
 - Rotate PDF, Remove Metadata, View Metadata, Extract Text (OCR empty pages)
 - Password Protect / Unlock, Find and Redact PII, Redact, Flatten
 - Privacy Inspector, Privacy Risk Scanner, Document Integrity, Private Recipes
-- Password Protect / Unlock, Find and Redact PII, Redact, Flatten
 - `/privacy` and `/about` match actual local processing
 - `/tools/merge-pdf` shows the working tool above FAQs; title is unique
 - `/workspace#merge-pdf` is `noindex`
 - `/sitemap.xml` lists completed tools only
 - `/robots.txt` disallows `/workspace` and `/offline`
 - Production service worker registers and does not cache `application/pdf`
+
+## Comparison and visual overlays
+
+- Compare PDF: choose original/revised PDFs, inspect synchronized previews and shared page/zoom controls, run a text comparison, and review added/removed words, page-count differences and changed page dimensions
+- Confirm comparison pairs matching page numbers without aligning insertions/reordering; textless/scanned pages show Text not checked, no OCR runs, and equal text is never reported as proof of visual equality
+- Exercise comparison cancellation and file replacement without stale results or an uncaught browser error; oversized inputs show the declared 200-page / 50 MB limit
+- Annotate and Sign PDF: add/edit/remove text, highlights and image overlays on multiple pages, undo changes, place drawn/typed/uploaded visual signatures, then review the exported preview and download
+- Check overlay placement on rotated/cropped pages, numeric placement without a pointer, mobile drawing, and invalid/oversized images; Latin text exports and unsupported text scripts produce a clear message or can be supplied as an image
+- Reopen annotation output and confirm original text remains selectable/extractable; overlays are labelled as additions rather than redaction, visual signatures are distinguished from certificate signing, and existing-signature invalidation is disclosed
 
 ## Privacy and headers
 

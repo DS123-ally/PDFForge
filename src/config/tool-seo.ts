@@ -17,6 +17,70 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "compare-pdf",
+    pageTitle: "Compare two PDFs locally with side-by-side previews",
+    metaDescription:
+      "Review two PDFs on this device with synchronized page previews and a selectable-text diff. No document uploads or accounts required.",
+    intro:
+      "Compare PDF pairs pages by page number and shows additions and removals in selectable text. Synchronized scrolling helps you inspect the rendered pages alongside those changes.",
+    steps: [
+      "Select the original and revised PDF.",
+      "Compare the documents locally.",
+      "Use shared page navigation and synchronized scrolling to inspect each pair.",
+      "Review text changes and visually check scanned pages, images, and layout.",
+    ],
+    faqs: [
+      {
+        question: "Are either of my PDFs uploaded?",
+        answer:
+          "No. Rendering and text comparison run locally in this tab, using self-hosted assets.",
+      },
+      {
+        question: "Does this compare scanned text or every visual difference?",
+        answer:
+          "The automatic diff compares selectable text. Image-only pages need visual review. It does not automatically detect changes to pictures, signatures, hidden objects, or formatting.",
+      },
+      {
+        question: "How are inserted pages handled?",
+        answer:
+          "Pages are paired by number. Extra pages at the end are marked added or removed. Inserting a page in the middle can shift later comparisons; review neighboring page pairs.",
+      },
+    ],
+    relatedSlugs: ["document-integrity", "annotate-pdf", "privacy-inspector"],
+  },
+  {
+    slug: "annotate-pdf",
+    pageTitle: "Annotate and visually sign a PDF in your browser",
+    metaDescription:
+      "Add text, highlights, images, and drawn, typed, or uploaded visual signatures to a PDF locally. Download your annotated copy without uploading it.",
+    intro:
+      "Add visible content to PDF pages while keeping the original page content. Place overlays in the preview, adjust their position, and download the annotated copy.",
+    steps: [
+      "Choose a PDF from your device.",
+      "Select a page and an annotation or visual signature type.",
+      "Place the overlay in the preview and adjust its size or position.",
+      "Review your additions and export the annotated PDF.",
+    ],
+    faqs: [
+      {
+        question: "Is a drawn signature a digital certificate signature?",
+        answer:
+          "No. Drawn, typed, and uploaded signatures add a visible mark. They do not verify identity or provide certificate-based digital signing.",
+      },
+      {
+        question: "Can a highlight or text box hide sensitive information?",
+        answer:
+          "No. The original content stays underneath. Use PDFForge’s redaction tool when information must be removed.",
+      },
+      {
+        question: "Can I edit existing text or preserve a digital signature?",
+        answer:
+          "This tool adds overlays; it does not replace existing PDF text. Saving an edited PDF can invalidate existing digital signatures.",
+      },
+    ],
+    relatedSlugs: ["compare-pdf", "redact-pdf", "add-watermark"],
+  },
+  {
     slug: "merge-pdf",
     pageTitle: "Merge PDF files locally in your browser",
     metaDescription:

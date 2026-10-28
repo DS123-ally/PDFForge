@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 import { getSecurityHeaders } from "./src/config/security-headers";
 
 const nextConfig: NextConfig = {
+  // Migrate browsers that cached the former immutable, unversioned dev chunks.
+  // A new URL is needed: changing response headers cannot expire a fresh cache entry.
+  ...(process.env.NODE_ENV === "development"
+    ? { deploymentId: "pdfforge-dev-cache-v2" }
+    : {}),
   allowedDevOrigins: ["192.168.0.100"],
   ...(process.env.VERCEL ? {} : { output: "standalone" }),
   poweredByHeader: false,
@@ -10,15 +15,6 @@ const nextConfig: NextConfig = {
     {
       source: "/:path*",
       headers: getSecurityHeaders(),
-    },
-    {
-      source: "/_next/static/:path*",
-      headers: [
-        {
-          key: "Cache-Control",
-          value: "public, max-age=31536000, immutable",
-        },
-      ],
     },
     {
       source: "/ocr/:path*",

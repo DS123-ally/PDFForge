@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { PdfViewer } from "@/components/pdf/pdf-viewer";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import {
   FileUploader,
@@ -54,6 +56,15 @@ export function CompressPdfWorkspace() {
     warnings: string[];
   } | null>(null);
   const selectedFile = files[0];
+  const previewFile = useMemo(
+    () =>
+      output
+        ? new File([new Uint8Array(output.bytes).buffer], output.filename, {
+            type: "application/pdf",
+          })
+        : selectedFile?.file,
+    [output, selectedFile],
+  );
   let targetError: string | null = null;
   try {
     parseTargetMegabytes(targetInput);
@@ -178,111 +189,114 @@ export function CompressPdfWorkspace() {
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
       />
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold tracking-wide text-amber-800 uppercase">
-          Fidelity
-        </legend>
-        <div className="mt-3 grid gap-3">
-          {modes.map((entry) => {
-            const fidelity = compressFidelity[entry];
-            const selected = mode === entry;
-
-            return (
-              <label
-                className={
-                  selected
-                    ? "rounded-2xl border border-red-600 bg-amber-50 p-4"
-                    : "rounded-2xl border border-zinc-200 bg-white p-4"
-                }
-                key={entry}
-              >
-                <input
-                  checked={selected}
-                  className="sr-only"
-                  disabled={status === "processing"}
-                  name="compress-mode"
-                  onChange={() => {
-                    setMode(entry);
-                    setOutput(null);
-                    setStatus("idle");
-                  }}
-                  type="radio"
-                  value={entry}
-                />
-                <h2 className="text-lg font-black text-zinc-950">
-                  {fidelity.label}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-zinc-700">
-                  {fidelity.detail}
-                </p>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
-      <label className="mt-5 block text-sm font-bold text-zinc-950">
-        Target size (MB, optional)
-        <input
-          className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-          disabled={status === "processing"}
-          inputMode="decimal"
-          max={2048}
-          min={0.01}
-          onChange={(event) => {
-            setTargetInput(event.target.value);
-            setOutput(null);
-            setStatus("idle");
-          }}
-          placeholder="For example, 2"
-          step={0.01}
-          type="number"
-          value={targetInput}
-        />
-      </label>
-      <p className="mt-2 text-xs leading-5 text-zinc-600">
-        Set a maximum output size. Lossless rewrite keeps text selectable; Page
-        pictures can reduce image quality to try to reach the target. The result
-        may remain above the target when further reduction would be too severe.
-      </p>
-      {targetError ? (
-        <p className="mt-2 text-xs text-red-700" role="alert">
-          {targetError}
-        </p>
-      ) : null}
-      {mode === "pictures" ? (
-        <fieldset className="mt-4">
-          <legend className="text-sm font-bold text-zinc-950">
-            Picture size
+      <WorkspaceOptions>
+        <fieldset className="mt-5">
+          <legend className="text-xs font-bold tracking-wide text-amber-800 uppercase">
+            Fidelity
           </legend>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {presets.map((entry) => (
-              <label
-                className={
-                  preset === entry
-                    ? "min-h-11 cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white"
-                    : "min-h-11 cursor-pointer rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-bold"
-                }
-                key={entry}
-              >
-                <input
-                  checked={preset === entry}
-                  className="sr-only"
-                  disabled={status === "processing"}
-                  name="picture-size"
-                  onChange={() => {
-                    setPreset(entry);
-                    setOutput(null);
-                    setStatus("idle");
-                  }}
-                  type="radio"
-                  value={entry}
-                />
-                {picturePresets[entry].label}
-              </label>
-            ))}
+          <div className="mt-3 grid gap-3">
+            {modes.map((entry) => {
+              const fidelity = compressFidelity[entry];
+              const selected = mode === entry;
+
+              return (
+                <label
+                  className={
+                    selected
+                      ? "rounded-2xl border border-red-600 bg-amber-50 p-4"
+                      : "rounded-2xl border border-zinc-200 bg-white p-4"
+                  }
+                  key={entry}
+                >
+                  <input
+                    checked={selected}
+                    className="sr-only"
+                    disabled={status === "processing"}
+                    name="compress-mode"
+                    onChange={() => {
+                      setMode(entry);
+                      setOutput(null);
+                      setStatus("idle");
+                    }}
+                    type="radio"
+                    value={entry}
+                  />
+                  <h2 className="text-lg font-black text-zinc-950">
+                    {fidelity.label}
+                  </h2>
+                  <p className="mt-2 text-sm leading-6 text-zinc-700">
+                    {fidelity.detail}
+                  </p>
+                </label>
+              );
+            })}
           </div>
         </fieldset>
-      ) : null}
+        <label className="mt-5 block text-sm font-bold text-zinc-950">
+          Target size (MB, optional)
+          <input
+            className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+            disabled={status === "processing"}
+            inputMode="decimal"
+            max={2048}
+            min={0.01}
+            onChange={(event) => {
+              setTargetInput(event.target.value);
+              setOutput(null);
+              setStatus("idle");
+            }}
+            placeholder="For example, 2"
+            step={0.01}
+            type="number"
+            value={targetInput}
+          />
+        </label>
+        <p className="mt-2 text-xs leading-5 text-zinc-600">
+          Set a maximum output size. Lossless rewrite keeps text selectable;
+          Page pictures can reduce image quality to try to reach the target. The
+          result may remain above the target when further reduction would be too
+          severe.
+        </p>
+        {targetError ? (
+          <p className="mt-2 text-xs text-red-700" role="alert">
+            {targetError}
+          </p>
+        ) : null}
+        {mode === "pictures" ? (
+          <fieldset className="mt-4">
+            <legend className="text-sm font-bold text-zinc-950">
+              Picture size
+            </legend>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {presets.map((entry) => (
+                <label
+                  className={
+                    preset === entry
+                      ? "min-h-11 cursor-pointer rounded-lg bg-red-600 px-4 py-2 text-sm font-bold text-white"
+                      : "min-h-11 cursor-pointer rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-bold"
+                  }
+                  key={entry}
+                >
+                  <input
+                    checked={preset === entry}
+                    className="sr-only"
+                    disabled={status === "processing"}
+                    name="picture-size"
+                    onChange={() => {
+                      setPreset(entry);
+                      setOutput(null);
+                      setStatus("idle");
+                    }}
+                    type="radio"
+                    value={entry}
+                  />
+                  {picturePresets[entry].label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        ) : null}
+      </WorkspaceOptions>
       {status === "processing" ? (
         <div className="mt-5">
           <ProgressIndicator label={message} value={progress} />
@@ -332,6 +346,7 @@ export function CompressPdfWorkspace() {
           Compress PDF
         </Button>
       </div>
+      {previewFile ? <PdfViewer file={previewFile} /> : null}
       <div className="mt-4">
         <PrivacyNotice />
       </div>

@@ -11,6 +11,7 @@ import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
 import { ProcessingCard } from "@/components/tools/processing-card";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import type { ToolDefinition } from "@/config/tools";
@@ -141,41 +142,43 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
       />
 
       {selectedFile ? (
-        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Security settings</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
-            {getHelpText(tool.slug)}
-          </p>
-          {isProtect || isUnlock ? (
-            <div className="mt-4 grid gap-4">
-              <PasswordField
-                autoComplete={isProtect ? "new-password" : "current-password"}
-                id="security-password"
-                label={isProtect ? "Open password" : "PDF password"}
-                onChange={setPassword}
-                value={password}
-              />
-              {isProtect ? (
+        <WorkspaceOptions>
+          <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+            <h2 className="text-lg font-black">Security settings</h2>
+            <p className="mt-2 text-sm leading-6 text-zinc-600">
+              {getHelpText(tool.slug)}
+            </p>
+            {isProtect || isUnlock ? (
+              <div className="mt-4 grid gap-4">
                 <PasswordField
-                  autoComplete="new-password"
-                  id="security-password-confirm"
-                  label="Confirm password"
-                  onChange={setConfirmPassword}
-                  value={confirmPassword}
+                  autoComplete={isProtect ? "new-password" : "current-password"}
+                  id="security-password"
+                  label={isProtect ? "Open password" : "PDF password"}
+                  onChange={setPassword}
+                  value={password}
                 />
-              ) : null}
+                {isProtect ? (
+                  <PasswordField
+                    autoComplete="new-password"
+                    id="security-password-confirm"
+                    label="Confirm password"
+                    onChange={setConfirmPassword}
+                    value={confirmPassword}
+                  />
+                ) : null}
+              </div>
+            ) : null}
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button
+                disabled={!canRun}
+                onClick={() => void runTool()}
+                type="button"
+              >
+                {getActionLabel(tool.slug)}
+              </Button>
             </div>
-          ) : null}
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button
-              disabled={!canRun}
-              onClick={() => void runTool()}
-              type="button"
-            >
-              {getActionLabel(tool.slug)}
-            </Button>
-          </div>
-        </section>
+          </section>
+        </WorkspaceOptions>
       ) : null}
 
       {state.status !== "idle" && state.status !== "success" ? (

@@ -1,4 +1,5 @@
 "use client";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import { useCallback, useMemo, useState } from "react";
 
@@ -118,76 +119,80 @@ export function ImagesToPdfWorkspace() {
       ) : null}
 
       {files.length > 0 ? (
-        <section
-          aria-labelledby="images-settings-title"
-          className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm"
-        >
-          <h2 className="text-lg font-black" id="images-settings-title">
-            PDF layout
-          </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-bold text-zinc-950">
-              Page size
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) =>
-                  setPageSize(event.target.value as ImagePageSize)
-                }
-                value={pageSize}
+        <WorkspaceOptions>
+          <section
+            aria-labelledby="images-settings-title"
+            className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm"
+          >
+            <h2 className="text-lg font-black" id="images-settings-title">
+              PDF layout
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-bold text-zinc-950">
+                Page size
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) =>
+                    setPageSize(event.target.value as ImagePageSize)
+                  }
+                  value={pageSize}
+                >
+                  <option value="a4">A4</option>
+                  <option value="letter">Letter</option>
+                  <option value="original">Original image size</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                Orientation
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) =>
+                    setOrientation(event.target.value as ImageOrientation)
+                  }
+                  value={orientation}
+                >
+                  <option value="portrait">Portrait</option>
+                  <option value="landscape">Landscape</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                Image fit
+                <select
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
+                  onChange={(event) =>
+                    setFit(event.target.value as ImageFitMode)
+                  }
+                  value={fit}
+                >
+                  <option value="fit">Fit inside page</option>
+                  <option value="fill">Fill page</option>
+                  <option value="original">Original size</option>
+                </select>
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                Margin: {margin} pt
+                <input
+                  className="mt-3 w-full accent-red-600"
+                  max={72}
+                  min={0}
+                  onChange={(event) => setMargin(Number(event.target.value))}
+                  step={6}
+                  type="range"
+                  value={margin}
+                />
+              </label>
+            </div>
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button
+                disabled={!canConvert}
+                onClick={convertImages}
+                type="button"
               >
-                <option value="a4">A4</option>
-                <option value="letter">Letter</option>
-                <option value="original">Original image size</option>
-              </select>
-            </label>
-            <label className="block text-sm font-bold text-zinc-950">
-              Orientation
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) =>
-                  setOrientation(event.target.value as ImageOrientation)
-                }
-                value={orientation}
-              >
-                <option value="portrait">Portrait</option>
-                <option value="landscape">Landscape</option>
-              </select>
-            </label>
-            <label className="block text-sm font-bold text-zinc-950">
-              Image fit
-              <select
-                className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
-                onChange={(event) => setFit(event.target.value as ImageFitMode)}
-                value={fit}
-              >
-                <option value="fit">Fit inside page</option>
-                <option value="fill">Fill page</option>
-                <option value="original">Original size</option>
-              </select>
-            </label>
-            <label className="block text-sm font-bold text-zinc-950">
-              Margin: {margin} pt
-              <input
-                className="mt-3 w-full accent-red-600"
-                max={72}
-                min={0}
-                onChange={(event) => setMargin(Number(event.target.value))}
-                step={6}
-                type="range"
-                value={margin}
-              />
-            </label>
-          </div>
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button
-              disabled={!canConvert}
-              onClick={convertImages}
-              type="button"
-            >
-              Create PDF
-            </Button>
-          </div>
-        </section>
+                Create PDF
+              </Button>
+            </div>
+          </section>
+        </WorkspaceOptions>
       ) : null}
 
       {state.status !== "idle" && state.status !== "success" ? (

@@ -24,6 +24,7 @@ import { ProcessingCard } from "@/components/tools/processing-card";
 import { RedactionCheckNotice } from "@/components/tools/redaction-check-notice";
 import { RecipeIntegrityTrailNotice } from "@/components/tools/recipe-integrity-trail";
 import { RecipeStepFields } from "@/components/tools/recipe-step-fields";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
@@ -317,281 +318,283 @@ export function RecipeWorkspace() {
         onFilesChange={handleFilesChange}
       />
 
-      <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-black">Recipe steps</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-600">
-          {mode === "batch"
-            ? "Choose one recipe to apply to every PDF separately. Merge PDFs cannot be used in a batch."
-            : "Drop files once, then chain tools that output a PDF. Split, images, extract, and redact stay as separate workspaces."}
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {recipePresets.map((preset) => (
-            <div
-              className="rounded-xl border border-red-100 bg-red-50 p-4"
-              key={preset.id}
-            >
-              <h3 className="font-bold text-red-950">{preset.name}</h3>
-              <p className="mt-2 text-sm leading-6 text-red-900">
-                {preset.summary}
-              </p>
-              <Button
-                className="mt-3"
-                onClick={() => applyPreset(preset)}
-                type="button"
-                variant="secondary"
+      <WorkspaceOptions>
+        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-black">Recipe steps</h2>
+          <p className="mt-2 text-sm leading-6 text-zinc-600">
+            {mode === "batch"
+              ? "Choose one recipe to apply to every PDF separately. Merge PDFs cannot be used in a batch."
+              : "Drop files once, then chain tools that output a PDF. Split, images, extract, and redact stay as separate workspaces."}
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {recipePresets.map((preset) => (
+              <div
+                className="rounded-xl border border-red-100 bg-red-50 p-4"
+                key={preset.id}
               >
-                Use {preset.name}
+                <h3 className="font-bold text-red-950">{preset.name}</h3>
+                <p className="mt-2 text-sm leading-6 text-red-900">
+                  {preset.summary}
+                </p>
+                <Button
+                  className="mt-3"
+                  onClick={() => applyPreset(preset)}
+                  type="button"
+                  variant="secondary"
+                >
+                  Use {preset.name}
+                </Button>
+              </div>
+            ))}
+          </div>
+          {mode === "single" && files.length > 1 ? (
+            <p className="mt-3 text-sm leading-6 text-zinc-700">
+              Start with Merge PDFs when more than one file is selected.
+            </p>
+          ) : null}
+
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+            <label className="block min-w-0 flex-1 text-sm font-bold">
+              Step to add
+              <select
+                className={fieldClass}
+                onChange={(event) =>
+                  setAddType(event.target.value as PipelineStepType)
+                }
+                value={addType}
+              >
+                {pipelineStepTypes.map((type) => (
+                  <option key={type} value={type}>
+                    {pipelineStepLabels[type]}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex items-end">
+              <Button onClick={addStep} type="button" variant="secondary">
+                Add step
               </Button>
             </div>
-          ))}
-        </div>
-        {mode === "single" && files.length > 1 ? (
-          <p className="mt-3 text-sm leading-6 text-zinc-700">
-            Start with Merge PDFs when more than one file is selected.
-          </p>
-        ) : null}
-
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-          <label className="block min-w-0 flex-1 text-sm font-bold">
-            Step to add
-            <select
-              className={fieldClass}
-              onChange={(event) =>
-                setAddType(event.target.value as PipelineStepType)
-              }
-              value={addType}
-            >
-              {pipelineStepTypes.map((type) => (
-                <option key={type} value={type}>
-                  {pipelineStepLabels[type]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="flex items-end">
-            <Button onClick={addStep} type="button" variant="secondary">
-              Add step
-            </Button>
           </div>
-        </div>
 
-        {steps.length === 0 ? (
-          <p className="mt-4 text-sm text-zinc-600">No steps yet.</p>
-        ) : (
-          <ol className="mt-5 space-y-4">
-            {steps.map((step, index) => (
-              <li
-                className="rounded-xl border border-zinc-200 p-4"
-                key={step.id}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="font-bold">
-                    {index + 1}. {pipelineStepLabels[step.type]}
-                  </h3>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      disabled={index === 0}
-                      onClick={() => moveStep(index, -1)}
-                      type="button"
-                      variant="ghost"
-                    >
-                      Move up
-                    </Button>
-                    <Button
-                      disabled={index === steps.length - 1}
-                      onClick={() => moveStep(index, 1)}
-                      type="button"
-                      variant="ghost"
-                    >
-                      Move down
-                    </Button>
-                    <Button
-                      onClick={() =>
-                        setSteps((current) =>
-                          current.filter((entry) => entry.id !== step.id),
-                        )
-                      }
-                      type="button"
-                      variant="ghost"
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                </div>
-                <RecipeStepFields
-                  onChange={(next) =>
-                    setSteps((current) =>
-                      current.map((entry) =>
-                        entry.id === step.id ? next : entry,
-                      ),
-                    )
-                  }
-                  step={step}
-                />
-              </li>
-            ))}
-          </ol>
-        )}
-
-        {mode === "single" ? (
-          <div className="mt-5 hidden justify-end md:flex">
-            <Button disabled={!canRun} onClick={runPipeline} type="button">
-              Run recipe
-            </Button>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-black">Save settings on this device</h2>
-        <p className="mt-2 text-sm leading-6 text-zinc-600">
-          Optional. Only step types and non-secret options are stored. PDFs,
-          filenames, and passwords are never written to localStorage.
-          Downloading JSON exports the same recipe settings to a local file.
-          Importing a JSON file only reads it in this tab; it does not save or
-          run the recipe.
-        </p>
-        <label className="mt-4 flex min-h-11 items-center gap-3 text-sm font-bold">
-          <input
-            checked={optedIn}
-            className="size-4 accent-red-600"
-            onChange={(event) => {
-              setRecipeStorageOptIn(event.target.checked);
-            }}
-            type="checkbox"
-          />
-          Save recipe settings on this device
-        </label>
-        <label className="mt-4 block text-sm font-bold">
-          Recipe name
-          <input
-            className={fieldClass}
-            onChange={(event) => setRecipeName(event.target.value)}
-            type="text"
-            value={recipeName}
-          />
-        </label>
-        <div className="mt-4 flex flex-wrap gap-3">
-          <Button
-            disabled={!optedIn || steps.length === 0}
-            onClick={persistRecipe}
-            type="button"
-            variant="secondary"
-          >
-            Save recipe
-          </Button>
-          <Button
-            disabled={steps.length === 0}
-            onClick={exportRecipeJson}
-            type="button"
-            variant="secondary"
-          >
-            Download recipe JSON
-          </Button>
-        </div>
-        <label className="mt-5 block text-sm font-bold">
-          Import recipe JSON
-          <input
-            accept=".json,application/json"
-            className={fieldClass}
-            disabled={isReadingImport || isBusy}
-            onChange={(event) => void selectRecipeJson(event)}
-            type="file"
-          />
-        </label>
-        {isReadingImport ? (
-          <p className="mt-2 text-sm text-zinc-600">Reading recipe JSON…</p>
-        ) : null}
-        {pendingImport ? (
-          <div className="mt-5 rounded-xl border border-zinc-300 bg-zinc-50 p-4">
-            <h3 className="font-bold">Review imported recipe</h3>
-            <p className="mt-2 text-sm leading-6 text-zinc-700">
-              {pendingImport.recipe.name} from {pendingImport.filename}.
-              Applying this replaces the steps in the editor. It will not run or
-              save automatically.
-            </p>
-            <ol className="mt-3 space-y-3">
-              {pendingImport.recipe.steps.map((step, index) => (
+          {steps.length === 0 ? (
+            <p className="mt-4 text-sm text-zinc-600">No steps yet.</p>
+          ) : (
+            <ol className="mt-5 space-y-4">
+              {steps.map((step, index) => (
                 <li
-                  className="rounded-lg border border-zinc-200 bg-white p-3"
+                  className="rounded-xl border border-zinc-200 p-4"
                   key={step.id}
                 >
-                  <span className="text-sm font-bold">
-                    {index + 1}. {pipelineStepLabels[step.type]}
-                  </span>
-                  {recipeStepOptions(step).length > 0 ? (
-                    <dl className="mt-2 space-y-1 text-sm text-zinc-700">
-                      {recipeStepOptions(step).map(([key, value]) => (
-                        <div className="flex flex-wrap gap-x-2" key={key}>
-                          <dt className="font-semibold">{key}:</dt>
-                          <dd className="break-all">{value}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  ) : null}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-bold">
+                      {index + 1}. {pipelineStepLabels[step.type]}
+                    </h3>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        disabled={index === 0}
+                        onClick={() => moveStep(index, -1)}
+                        type="button"
+                        variant="ghost"
+                      >
+                        Move up
+                      </Button>
+                      <Button
+                        disabled={index === steps.length - 1}
+                        onClick={() => moveStep(index, 1)}
+                        type="button"
+                        variant="ghost"
+                      >
+                        Move down
+                      </Button>
+                      <Button
+                        onClick={() =>
+                          setSteps((current) =>
+                            current.filter((entry) => entry.id !== step.id),
+                          )
+                        }
+                        type="button"
+                        variant="ghost"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  </div>
+                  <RecipeStepFields
+                    onChange={(next) =>
+                      setSteps((current) =>
+                        current.map((entry) =>
+                          entry.id === step.id ? next : entry,
+                        ),
+                      )
+                    }
+                    step={step}
+                  />
                 </li>
               ))}
             </ol>
-            {pendingImport.recipe.steps.some(
-              (step) => step.type === "password-protect-pdf",
-            ) ? (
-              <p className="mt-3 text-sm leading-6 text-zinc-700">
-                Enter a new password in the editor before running this recipe.
-              </p>
-            ) : null}
-            {mode === "batch" &&
-            pendingImport.recipe.steps.some(
-              (step) => step.type === "merge-pdf",
-            ) ? (
-              <p className="mt-3 text-sm leading-6 text-zinc-700">
-                Merge PDFs requires One output / merge mode.
-              </p>
-            ) : null}
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Button onClick={applyImportedRecipe} type="button">
-                Apply imported recipe
-              </Button>
-              <Button
-                onClick={() => setPendingImport(null)}
-                type="button"
-                variant="secondary"
-              >
-                Cancel import
+          )}
+
+          {mode === "single" ? (
+            <div className="mt-5 hidden justify-end md:flex">
+              <Button disabled={!canRun} onClick={runPipeline} type="button">
+                Run recipe
               </Button>
             </div>
+          ) : null}
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-black">Save settings on this device</h2>
+          <p className="mt-2 text-sm leading-6 text-zinc-600">
+            Optional. Only step types and non-secret options are stored. PDFs,
+            filenames, and passwords are never written to localStorage.
+            Downloading JSON exports the same recipe settings to a local file.
+            Importing a JSON file only reads it in this tab; it does not save or
+            run the recipe.
+          </p>
+          <label className="mt-4 flex min-h-11 items-center gap-3 text-sm font-bold">
+            <input
+              checked={optedIn}
+              className="size-4 accent-red-600"
+              onChange={(event) => {
+                setRecipeStorageOptIn(event.target.checked);
+              }}
+              type="checkbox"
+            />
+            Save recipe settings on this device
+          </label>
+          <label className="mt-4 block text-sm font-bold">
+            Recipe name
+            <input
+              className={fieldClass}
+              onChange={(event) => setRecipeName(event.target.value)}
+              type="text"
+              value={recipeName}
+            />
+          </label>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button
+              disabled={!optedIn || steps.length === 0}
+              onClick={persistRecipe}
+              type="button"
+              variant="secondary"
+            >
+              Save recipe
+            </Button>
+            <Button
+              disabled={steps.length === 0}
+              onClick={exportRecipeJson}
+              type="button"
+              variant="secondary"
+            >
+              Download recipe JSON
+            </Button>
           </div>
-        ) : null}
-        {savedRecipes.length > 0 ? (
-          <ul className="mt-4 space-y-2">
-            {savedRecipes.map((recipe) => (
-              <li
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2"
-                key={recipe.id}
-              >
-                <span className="text-sm font-semibold">{recipe.name}</span>
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => loadRecipe(recipe)}
-                    type="button"
-                    variant="ghost"
+          <label className="mt-5 block text-sm font-bold">
+            Import recipe JSON
+            <input
+              accept=".json,application/json"
+              className={fieldClass}
+              disabled={isReadingImport || isBusy}
+              onChange={(event) => void selectRecipeJson(event)}
+              type="file"
+            />
+          </label>
+          {isReadingImport ? (
+            <p className="mt-2 text-sm text-zinc-600">Reading recipe JSON…</p>
+          ) : null}
+          {pendingImport ? (
+            <div className="mt-5 rounded-xl border border-zinc-300 bg-zinc-50 p-4">
+              <h3 className="font-bold">Review imported recipe</h3>
+              <p className="mt-2 text-sm leading-6 text-zinc-700">
+                {pendingImport.recipe.name} from {pendingImport.filename}.
+                Applying this replaces the steps in the editor. It will not run
+                or save automatically.
+              </p>
+              <ol className="mt-3 space-y-3">
+                {pendingImport.recipe.steps.map((step, index) => (
+                  <li
+                    className="rounded-lg border border-zinc-200 bg-white p-3"
+                    key={step.id}
                   >
-                    Load
-                  </Button>
-                  <Button
-                    onClick={() => {
-                      deleteRecipe(recipe.id);
-                    }}
-                    type="button"
-                    variant="ghost"
-                  >
-                    Delete
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-      </section>
+                    <span className="text-sm font-bold">
+                      {index + 1}. {pipelineStepLabels[step.type]}
+                    </span>
+                    {recipeStepOptions(step).length > 0 ? (
+                      <dl className="mt-2 space-y-1 text-sm text-zinc-700">
+                        {recipeStepOptions(step).map(([key, value]) => (
+                          <div className="flex flex-wrap gap-x-2" key={key}>
+                            <dt className="font-semibold">{key}:</dt>
+                            <dd className="break-all">{value}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+              {pendingImport.recipe.steps.some(
+                (step) => step.type === "password-protect-pdf",
+              ) ? (
+                <p className="mt-3 text-sm leading-6 text-zinc-700">
+                  Enter a new password in the editor before running this recipe.
+                </p>
+              ) : null}
+              {mode === "batch" &&
+              pendingImport.recipe.steps.some(
+                (step) => step.type === "merge-pdf",
+              ) ? (
+                <p className="mt-3 text-sm leading-6 text-zinc-700">
+                  Merge PDFs requires One output / merge mode.
+                </p>
+              ) : null}
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Button onClick={applyImportedRecipe} type="button">
+                  Apply imported recipe
+                </Button>
+                <Button
+                  onClick={() => setPendingImport(null)}
+                  type="button"
+                  variant="secondary"
+                >
+                  Cancel import
+                </Button>
+              </div>
+            </div>
+          ) : null}
+          {savedRecipes.length > 0 ? (
+            <ul className="mt-4 space-y-2">
+              {savedRecipes.map((recipe) => (
+                <li
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 px-3 py-2"
+                  key={recipe.id}
+                >
+                  <span className="text-sm font-semibold">{recipe.name}</span>
+                  <div className="flex gap-2">
+                    <Button
+                      onClick={() => loadRecipe(recipe)}
+                      type="button"
+                      variant="ghost"
+                    >
+                      Load
+                    </Button>
+                    <Button
+                      onClick={() => {
+                        deleteRecipe(recipe.id);
+                      }}
+                      type="button"
+                      variant="ghost"
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      </WorkspaceOptions>
 
       {localError ? (
         <div className="mt-8">

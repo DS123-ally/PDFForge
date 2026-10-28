@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import nextConfig from "../../next.config";
 
 describe("production cache headers", () => {
-  it("keeps hashed static and OCR immutable and the service worker uncached", async () => {
+  it("lets Next manage its chunks and keeps OCR and service-worker cache rules", async () => {
     const headers = (await nextConfig.headers?.()) ?? [];
     const bySource = Object.fromEntries(
       headers.map((entry) => [entry.source, entry.headers]),
@@ -12,14 +12,9 @@ describe("production cache headers", () => {
     expect(nextConfig.output).toBe("standalone");
     expect(nextConfig.poweredByHeader).toBe(false);
 
-    expect(bySource["/_next/static/:path*"]).toEqual(
-      expect.arrayContaining([
-        {
-          key: "Cache-Control",
-          value: "public, max-age=31536000, immutable",
-        },
-      ]),
-    );
+    // Development chunk filenames are stable: making them immutable serves
+    // older client components alongside freshly rendered server HTML.
+    expect(bySource).not.toHaveProperty("/_next/static/:path*");
     expect(bySource["/ocr/:path*"]).toEqual(
       expect.arrayContaining([
         {

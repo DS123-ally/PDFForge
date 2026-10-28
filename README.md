@@ -2,7 +2,7 @@
 
 PDFForge is a browser-based PDF and document workspace for preparing files to share. Its server serves the website, static assets, and a health endpoint. Document reading, conversion, editing, OCR, checks, and download creation run in the visitor's browser. The app has no document-upload or conversion API, account service, or application database.
 
-The current catalog contains **35 tools** across Organize, Edit, Convert, Privacy, Security, and Business. Tools are available as individual pages and through a noindex workspace. This README describes the implemented application; [docs/architecture.md](docs/architecture.md) is an earlier planning record.
+The current catalog contains **37 tools** across Organize, Edit, Convert, Privacy, Security, and Business. Tools are available as individual pages and through a noindex workspace. This README describes the implemented application; [docs/architecture.md](docs/architecture.md) is an earlier planning record.
 
 ## Quick start
 
@@ -84,12 +84,20 @@ The PDF worker handles merge, split, organize, images-to-PDF, common edits, pass
 
 The tool list and categories come from [`src/config/tools.ts`](src/config/tools.ts); [`ToolWorkspace`](src/components/tools/tool-workspace.tsx) selects the corresponding UI. The registry is a directory and routing definition, while worker operations are separately defined in `pdf-worker-types.ts`.
 
+### Workspace navigation
+
+The workspace places a searchable tool rail on the left, document previews and results in the centre, tool options on the right, and local-processing/browser-connection status below. On wide screens, drag the separators to resize the panels, or focus a separator and use **Left/Right arrows** and **Home/End**. Panels stack on smaller screens. Switching tools resets the current tool; download results before switching.
+
+The header's **Find a tool** button opens a registry-backed command palette on every page using the site header. **Ctrl+K** or **⌘K** opens it, arrow keys select a match, **Enter** opens the tool in `/workspace#slug`, and **Escape** closes it and restores focus. Search accepts tool names, categories and descriptions.
+
 ## Implemented workflows
 
 ### Organize and edit
 
 - **Merge, split, organize, rotate, crop:** combine files, export selected pages or ZIPs, reorder/remove/rotate pages, or crop by page boxes or page pictures. A page-box crop can leave content outside the visible box in the PDF; page-picture crop reconstructs the selected area.
 - **Watermark, page numbers, headers and footers:** add text to a new PDF using the options in each workspace.
+- **Compare PDF:** review two rendered pages side by side with optional synchronized scrolling, zoom and shared page navigation, then compare whitespace-normalized selectable text. Pages are paired by page number; inserted or reordered pages are not automatically aligned. The results identify text changes and added/removed pages, with a coarse before/after text view for large changes. Textless pages are marked **Text not checked**. No OCR runs, and equal text does not establish equal images, annotations, forms, hidden content or visual appearance. Limits are 200 pages and 50 MB per PDF.
+- **Annotate and Sign PDF:** place text, highlights, PNG/JPEG images, and drawn, typed or uploaded visual signatures, edit or remove individual overlays, undo changes, then preview and download the exported PDF. Text overlays use Helvetica with Latin-character support; upload an image for other scripts. Existing document text and content remain: overlays are **not redaction**. Visual signatures do not use certificates or establish identity, and editing may invalidate an existing digital signature. The tool supports up to 300 pages and 200 overlays.
 - **Repair:** rebuild pages that the parser can read or recover renderable pages as pictures. Repair cannot recover every damaged PDF.
 - **Compress:** a lossless rewrite retains selectable text when possible; picture mode renders each page into a JPEG-backed PDF and loses selectable text, links, forms, attachments, and signatures. An optional **target size in MB** (0.01–2048) checks the actual output against the requested maximum. Picture mode tries progressively lower JPEG quality and resolution down to a defined floor. It may report **Target not reached** and still offer the smallest acceptable result. If a rewrite or picture conversion would be larger, the original is kept. Picture pages are added to the output one at a time; there is no fixed 80-page cap, although browser memory still limits large jobs.
 
@@ -182,11 +190,14 @@ npm run test:unit       # Vitest
 npm run build           # Optimized production build
 npx playwright install chromium firefox webkit
 npm run test:e2e        # Playwright against the built app
+npm run test:dev        # Development hydration, chunk caching, and PWA-to-dev recovery
 npm run audit           # Production dependency audit, high severity+
 npm run release:check   # Release and deployment checks
 ```
 
 Build before running E2E when `.next` may be stale. [`playwright.config.ts`](playwright.config.ts) starts the production server at `127.0.0.1:3100` and runs Chromium, Firefox, and WebKit projects. [GitHub Actions](.github/workflows/ci.yml) runs quality and browser jobs on pushes to `main` and pull requests, using Node.js 24. The quality job checks audit, release rules, formatting, lint, types, unit tests, and build; the browser job builds and runs Playwright.
+
+Next.js manages its own chunk cache headers: development scripts must revalidate instead of being immutable, while hashed production chunks can be immutable. A development-only deployment ID gives scripts fresh URLs so browsers bypass previously cached unversioned bundles. Development unregisters PDFForge's service worker and removes only its public app caches on that origin. `test:dev` checks versioned scripts, real reloads with browser caching enabled, and recovery when a production PWA origin is reused for development.
 
 ## Deployment
 

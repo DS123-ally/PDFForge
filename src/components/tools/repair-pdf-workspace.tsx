@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { PdfViewer } from "@/components/pdf/pdf-viewer";
+import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import {
   FileUploader,
@@ -37,6 +39,15 @@ export function RepairPdfWorkspace() {
     (RepairResult & { filename: string }) | null
   >(null);
   const selectedFile = files[0];
+  const previewFile = useMemo(
+    () =>
+      output
+        ? new File([new Uint8Array(output.bytes).buffer], output.filename, {
+            type: "application/pdf",
+          })
+        : null,
+    [output],
+  );
   const canRepair = Boolean(selectedFile) && status !== "processing";
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
@@ -98,47 +109,49 @@ export function RepairPdfWorkspace() {
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
       />
-      <fieldset className="mt-5">
-        <legend className="text-xs font-bold tracking-wide text-amber-800 uppercase">
-          Fidelity
-        </legend>
-        <div className="mt-3 grid gap-3">
-          {modes.map((entry) => {
-            const fidelity = repairFidelity[entry];
-            const selected = mode === entry;
+      <WorkspaceOptions>
+        <fieldset className="mt-5">
+          <legend className="text-xs font-bold tracking-wide text-amber-800 uppercase">
+            Fidelity
+          </legend>
+          <div className="mt-3 grid gap-3">
+            {modes.map((entry) => {
+              const fidelity = repairFidelity[entry];
+              const selected = mode === entry;
 
-            return (
-              <label
-                className={
-                  selected
-                    ? "rounded-2xl border border-red-600 bg-amber-50 p-4"
-                    : "rounded-2xl border border-zinc-200 bg-white p-4"
-                }
-                key={entry}
-              >
-                <input
-                  checked={selected}
-                  className="sr-only"
-                  name="repair-mode"
-                  onChange={() => {
-                    setMode(entry);
-                    setOutput(null);
-                    setStatus("idle");
-                  }}
-                  type="radio"
-                  value={entry}
-                />
-                <h2 className="text-lg font-black text-zinc-950">
-                  {fidelity.label}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-zinc-700">
-                  {fidelity.detail}
-                </p>
-              </label>
-            );
-          })}
-        </div>
-      </fieldset>
+              return (
+                <label
+                  className={
+                    selected
+                      ? "rounded-2xl border border-red-600 bg-amber-50 p-4"
+                      : "rounded-2xl border border-zinc-200 bg-white p-4"
+                  }
+                  key={entry}
+                >
+                  <input
+                    checked={selected}
+                    className="sr-only"
+                    name="repair-mode"
+                    onChange={() => {
+                      setMode(entry);
+                      setOutput(null);
+                      setStatus("idle");
+                    }}
+                    type="radio"
+                    value={entry}
+                  />
+                  <h2 className="text-lg font-black text-zinc-950">
+                    {fidelity.label}
+                  </h2>
+                  <p className="mt-2 text-sm leading-6 text-zinc-700">
+                    {fidelity.detail}
+                  </p>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+      </WorkspaceOptions>
       {status === "processing" ? (
         <ProgressIndicator className="mt-5" label={message} />
       ) : null}
@@ -178,6 +191,7 @@ export function RepairPdfWorkspace() {
           Repair PDF
         </Button>
       </div>
+      {previewFile ? <PdfViewer file={previewFile} /> : null}
       <div className="mt-4">
         <PrivacyNotice />
       </div>

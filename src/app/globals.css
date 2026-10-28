@@ -191,3 +191,27 @@ textarea {
   --sidebar-border: #27272a;
   --sidebar-ring: #ef2f2f;
 }
+/* Keep document controls usable at narrow widths; separators resize desktop panels. */
+.workspace-studio {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace-studio [data-workspace-options] .grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+.workspace-studio [data-workspace-options] .sm\:flex-row {
+  flex-direction: column;
+}
+.workspace-studio [data-workspace-options] > section {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+}
+@media (min-width: 1280px) {
+  .workspace-studio {
+    grid-template-columns: var(--rail-width) 8px minmax(0, 1fr) 8px var(
+        --options-width
+      );
+  }
+}
