@@ -1,6 +1,7 @@
 {
   "name": "PDFForge",
   "short_name": "PDFForge",
+  "id": "/",
   "description": "Private PDF tools that process files locally in your browser.",
   "start_url": "/",
   "scope": "/",

@@ -12,7 +12,12 @@ export function MobileActionBar({
   onClick,
 }: MobileActionBarProps) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 p-3 backdrop-blur md:hidden">
+    <div
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 p-3 backdrop-blur md:hidden"
+      style={{
+        paddingBottom: "max(0.75rem, env(safe-area-inset-bottom, 0px))",
+      }}
+    >
       <Button
         className="w-full"
         disabled={disabled}

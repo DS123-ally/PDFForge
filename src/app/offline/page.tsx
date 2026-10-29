@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { ContentPage } from "@/components/layout/content-page";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
+import { InstallApp } from "@/components/pwa/install-app";
 import { noIndex } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -18,6 +19,7 @@ export default function OfflinePage() {
       intro="Prepare the saved workspace while connected, then check its assets before going offline. Document bytes, generated files, extracted text, passwords, and metadata are excluded from the service-worker cache."
       title="You can keep using the PDFForge shell"
     >
+      <InstallApp />
       <section className="rounded-2xl border border-zinc-200 p-6">
         <h2 className="text-2xl font-bold text-zinc-950">What works offline</h2>
         <p className="mt-3">

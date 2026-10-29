@@ -53,10 +53,13 @@ export default function AboutPage() {
       <section>
         <h2 className="text-2xl font-bold text-zinc-950">Supported browsers</h2>
         <p className="mt-4">
-          PDFForge is tested in current Chromium, Firefox, and WebKit engines on
-          desktop, with a phone-width layout check. Use a current Chrome, Edge,
-          Firefox, or Safari release. Processing still depends on the memory and
-          PDF support of the device in use.
+          Automated tests target Chromium, Firefox, and WebKit engines on
+          desktop, plus Android Chrome and iPhone Safari emulation for the main
+          mobile workflows. On desktop, use a current Chrome, Edge, or Firefox
+          release; Safari is also available on Mac. On phones, use Android
+          Chrome or iPhone Safari. Processing limits depend on the device’s
+          available memory and browser. Check installation and file downloads on
+          a real phone before relying on it for large PDFs.
         </p>
       </section>
     </ContentPage>

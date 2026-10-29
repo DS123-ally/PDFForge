@@ -141,6 +141,13 @@ export function SiteHeader() {
               All tools (25+)
             </Link>
             <Link
+              className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
+              href="/offline"
+              onClick={() => setOpen(false)}
+            >
+              Install & offline
+            </Link>
+            <Link
               className="text-primary flex items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-red-50"
               href="/workspace"
               onClick={(event) => {

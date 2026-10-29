@@ -216,6 +216,14 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The [production overlay](do
 
 Import this repository with its root as the project directory. [`next.config.ts`](next.config.ts) enables standalone output outside Vercel and omits it on Vercel. Set `NEXT_PUBLIC_SITE_URL` to the public origin for canonical URLs; Vercel URL variables are a fallback.
 
+### Browser and installable app access
+
+Serve the site over HTTPS so people can open it on iPhone, Android, Mac, Linux, and Windows. The [offline page](src/app/offline/page.tsx) explains how to add PDFForge to an iPhone or Android home screen, install it from Chrome or Edge on desktop, or use Safari's Add to Dock on Mac. Installation is optional; the same tools work in a supported browser. Firefox desktop users can use the browser site.
+
+The manifest, icons, service worker, and local processing remain on the same origin. The installed app does not sync selected files with another browser or device. Folder selection appears only when the browser supports it; selecting multiple files is the fallback. Large PDFs and OCR can reach mobile memory limits earlier than on desktop.
+
+Desktop Chromium, Firefox, and WebKit run in the main browser suite. Run `npm run test:mobile` for Android Chrome and iPhone Safari emulation. Before public release, complete the real-device checks in [staging acceptance](docs/acceptance.md).
+
 ## Limits and maintenance notes
 
 File preflight, per-tab processing concurrency, cancellation, memory/canvas budgets and repeatable browser measurements are documented in [processing performance](docs/processing-performance.md).

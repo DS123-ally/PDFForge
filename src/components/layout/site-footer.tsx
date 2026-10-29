@@ -30,6 +30,7 @@ export function SiteFooter() {
                 <Link
                   className="hover:text-primary transition-colors"
                   href="/workspace"
+                  prefetch={false}
                 >
                   Workspace
                 </Link>
@@ -38,6 +39,7 @@ export function SiteFooter() {
                 <Link
                   className="hover:text-primary transition-colors"
                   href="/tools"
+                  prefetch={false}
                 >
                   All Tools (25+)
                 </Link>
@@ -46,6 +48,7 @@ export function SiteFooter() {
                 <Link
                   className="hover:text-primary transition-colors"
                   href="/privacy"
+                  prefetch={false}
                 >
                   Privacy Architecture
                 </Link>
@@ -54,6 +57,7 @@ export function SiteFooter() {
                 <Link
                   className="hover:text-primary transition-colors"
                   href="/about"
+                  prefetch={false}
                 >
                   How It Works
                 </Link>
@@ -62,6 +66,7 @@ export function SiteFooter() {
                 <Link
                   className="hover:text-primary transition-colors"
                   href="/offline"
+                  prefetch={false}
                 >
                   Offline Use & PWA
                 </Link>
@@ -79,6 +84,7 @@ export function SiteFooter() {
                   <Link
                     className="hover:text-primary transition-colors"
                     href={`/compare/${page.slug}`}
+                    prefetch={false}
                   >
                     PDFForge vs {page.product}
                   </Link>
@@ -97,6 +103,7 @@ export function SiteFooter() {
                   <Link
                     className="hover:text-primary transition-colors"
                     href={`/for/${page.slug}`}
+                    prefetch={false}
                   >
                     {page.navLabel}
                   </Link>
@@ -115,6 +122,7 @@ export function SiteFooter() {
             <Link
               className="transition-colors hover:text-zinc-600"
               href="/privacy"
+              prefetch={false}
             >
               Privacy Notice
             </Link>
@@ -122,6 +130,7 @@ export function SiteFooter() {
             <Link
               className="transition-colors hover:text-zinc-600"
               href="/about"
+              prefetch={false}
             >
               Architecture
             </Link>

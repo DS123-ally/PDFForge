@@ -7,8 +7,18 @@ Run this on a staging origin that uses HTTPS and a production `next start` (or e
 - Chromium (current Chrome or Edge), desktop and a ~375px phone width
 - Firefox, desktop
 - WebKit / Safari, desktop (iOS Safari if a device is available)
+- Android Chrome and iPhone Safari, real devices for release sign-off
 
-Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`. WebKit offline service-worker reload is skipped on Windows; Chromium and Firefox cover that path.
+Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`, plus `android-chrome` (Pixel 7) and `ios-safari` (iPhone 13) emulation in `npm run test:mobile`. Emulation checks layout, installation information, local merge/download, and photo-to-PDF. It does not establish real-device memory, camera, or OS download behavior. WebKit offline service-worker reload is skipped on Windows; Chromium and Firefox cover that path.
+
+## Real-device and platform checks
+
+- Open the HTTPS staging URL in iPhone Safari and Android Chrome, then add PDFForge to the home screen using the browser menu. Confirm the icon, standalone launch, and in-app navigation.
+- Open the same URL in current Chrome/Edge/Firefox on Windows, Safari/Chrome/Firefox on macOS, and Chrome/Firefox on Linux. Confirm home, tools, workspace, file picker, and download.
+- On each phone, import a PDF from Files or the device picker, run a small merge and a scan from a camera or gallery photo, and open the downloaded PDF in the OS file viewer.
+- Prepare offline assets while online; reopen the installed app offline, select a fresh file, run a small supported tool, and confirm that documents are absent from Cache Storage.
+- Test a large file on each target phone to establish a realistic device limit. Confirm that cancel and memory warnings remain usable.
+- Update the installed app and confirm the reload prompt, saved asset check, and fresh download. Repeat in portrait and landscape without horizontal overflow or controls hidden by the home indicator.
 
 ## Smoke
 

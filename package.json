@@ -15,6 +15,7 @@
     "test": "vitest",
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
+    "test:mobile": "playwright test --config=playwright.mobile.config.ts",
     "test:dev": "playwright test --config=playwright.dev.config.ts",
     "benchmark": "playwright test --config=playwright.benchmark.config.ts && node scripts/summarize-benchmarks.mjs",
     "format": "prettier --write .",
