@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { FormatLogo, formatLogos } from "@/components/home/format-logos";
 import { FileUploader } from "@/components/pdf/file-uploader";
+import { InstallPwaButton } from "@/components/pwa/install-pwa-button";
 import { buttonStyles } from "@/components/ui/button";
 import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
@@ -118,6 +119,7 @@ export function HomeHero() {
               <span>Open Workspace</span>
               <ArrowRight className="size-4" />
             </Link>
+            <InstallPwaButton />
             <Link className={buttonStyles("secondary", "lg")} href="/tools">
               <span>Explore 25+ Tools</span>
             </Link>

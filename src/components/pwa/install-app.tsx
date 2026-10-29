@@ -58,6 +58,7 @@ export function InstallApp() {
     <section
       aria-labelledby="install-app-title"
       className="rounded-2xl border border-zinc-200 bg-white p-6"
+      id="install"
     >
       <h2 className="text-2xl font-bold text-zinc-950" id="install-app-title">
         Install PDFForge on your device
