@@ -5,6 +5,20 @@ import { expect, test } from "./local-test";
 
 test.describe.configure({ timeout: 60_000 });
 
+test("install action explains mobile browser installation without a prompt", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Install PDFForge" }).click();
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(
+    page.getByText("Add PDFForge to your home screen"),
+  ).toBeVisible();
+  await expect(page.getByText(/Open this site in Safari/)).toBeVisible();
+  await expect(page.getByText(/Open this site in Chrome/)).toBeVisible();
+});
+
 test("phone layouts stay within the viewport and expose installation steps", async ({
   page,
 }) => {
@@ -25,7 +39,7 @@ test("phone layouts stay within the viewport and expose installation steps", asy
     page.getByRole("heading", { name: "Install PDFForge on your device" }),
   ).toBeVisible();
   await expect(
-    page.getByText("Open the browser Share menu", { exact: false }),
+    page.getByText("Open this site in Safari, tap Share", { exact: false }),
   ).toBeVisible();
   const manifest = await page.evaluate(async () =>
     (await fetch("/manifest.webmanifest")).json(),

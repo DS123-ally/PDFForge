@@ -66,8 +66,8 @@ export function InstallApp() {
       <p className="mt-3 text-sm leading-6">
         Open PDFForge over HTTPS in your browser. You can use every supported
         tool without installing it; installation adds an app icon for quick
-        access. Files stay in the browser or installed app where you selected
-        them.
+        access. There is no app file to download. Files stay in the browser or
+        installed app where you selected them.
       </p>
       {installed ? (
         <p
@@ -90,15 +90,17 @@ export function InstallApp() {
         <div className="rounded-xl bg-zinc-50 p-4">
           <h3 className="font-bold text-zinc-950">iPhone and iPad</h3>
           <p className="mt-1">
-            Open the browser Share menu, choose Add to Home Screen, then tap
-            Add.
+            Open this site in Safari, tap Share, choose Add to Home Screen, then
+            tap Add. If this link opened inside another app, first open it in
+            Safari.
           </p>
         </div>
         <div className="rounded-xl bg-zinc-50 p-4">
           <h3 className="font-bold text-zinc-950">Android</h3>
           <p className="mt-1">
-            In Chrome or your browser menu, choose Install app or Add to Home
-            screen.
+            Open this site in Chrome, tap the three-dot menu, then choose
+            Install app or Add to Home screen. If this link opened inside
+            another app, first open it in Chrome.
           </p>
         </div>
         <div className="rounded-xl bg-zinc-50 p-4 sm:col-span-2">

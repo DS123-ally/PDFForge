@@ -82,13 +82,14 @@ test.describe("network-blocked processing", () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    const workerUrls = new Set<string>();
+    const scriptUrls = new Set<string>();
     page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
       if (
-        request.url().includes("pdf.worker.min.") &&
-        request.url().endsWith(".mjs")
+        /^\/_next\/static\/chunks\/.*\.js$/.test(path) ||
+        /^\/_next\/static\/media\/pdf\.worker\.min\.[^/]+\.mjs$/.test(path)
       ) {
-        workerUrls.add(request.url());
+        scriptUrls.add(request.url());
       }
     });
     await page.goto("/workspace#merge-pdf", { waitUntil: "domcontentloaded" });
@@ -117,20 +118,26 @@ test.describe("network-blocked processing", () => {
     await page.getByRole("button", { name: "Clear all" }).click();
     await expect(page.getByText("2 files ready")).toHaveCount(0);
 
-    const cachedWorkerScripts = new Map<string, Buffer>();
-    for (const url of workerUrls) {
+    const cachedScripts = new Map<string, Buffer>();
+    for (const url of scriptUrls) {
       const response = await page.request.get(url);
       expect(response.ok()).toBe(true);
-      cachedWorkerScripts.set(url, await response.body());
+      cachedScripts.set(url, await response.body());
     }
-    expect(cachedWorkerScripts.size).toBeGreaterThan(0);
+    expect(cachedScripts.size).toBeGreaterThan(0);
 
     const attemptedRequests: string[] = [];
-    let servedWorkerScripts = 0;
+    let servedCachedScripts = 0;
     await page.context().route("**/*", async (route) => {
-      const cachedScript = cachedWorkerScripts.get(route.request().url());
+      if (
+        ["blob:", "data:"].includes(new URL(route.request().url()).protocol)
+      ) {
+        await route.continue();
+        return;
+      }
+      const cachedScript = cachedScripts.get(route.request().url());
       if (route.request().method() === "GET" && cachedScript) {
-        servedWorkerScripts += 1;
+        servedCachedScripts += 1;
         await route.fulfill({
           body: cachedScript,
           contentType: "text/javascript",
@@ -169,7 +176,7 @@ test.describe("network-blocked processing", () => {
     await page.getByRole("button", { name: "Download merged PDF" }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toBe("offline-a-merged.pdf");
-    expect(servedWorkerScripts).toBeGreaterThan(0);
+    expect(servedCachedScripts).toBeGreaterThan(0);
     expect(attemptedRequests).toEqual([]);
   });
 });

@@ -7,6 +7,8 @@ test("describes supported browsers for release", async ({ page }) => {
     page.getByRole("heading", { name: "Supported browsers" }),
   ).toBeVisible();
   await expect(
-    page.getByText(/current Chromium, Firefox, and WebKit/i),
+    page.getByText(
+      /Automated tests target Chromium, Firefox, and WebKit engines/i,
+    ),
   ).toBeVisible();
 });

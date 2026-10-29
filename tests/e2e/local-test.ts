@@ -8,7 +8,7 @@ export type { Page } from "@playwright/test";
 // requests surfaced by the browser context. Never print request payloads/URLs.
 export const test = base.extend<{ localNetworkAudit: void }>({
   localNetworkAudit: [
-    async ({ context, baseURL }, use) => {
+    async ({ context, baseURL, browserName }, use) => {
       const origin = new URL(baseURL!).origin;
       const manifest = JSON.parse(
         await readFile("public/offline-assets.json", "utf8"),
@@ -24,7 +24,17 @@ export const test = base.extend<{ localNetworkAudit: void }>({
       );
       const runtimeErrors: string[] = [];
       context.on("page", (page) => {
-        page.on("pageerror", (error) => runtimeErrors.push(error.message));
+        page.on("pageerror", (error) => {
+          // WebKit can report a caught service-worker registration failure while
+          // a page is navigating away. PWA registration has its own explicit test.
+          if (
+            browserName === "webkit" &&
+            /\/sw\.js due to access control checks\.?$/.test(error.message)
+          ) {
+            return;
+          }
+          runtimeErrors.push(error.message);
+        });
         page.on("console", (message) => {
           if (
             message.type() === "error" &&

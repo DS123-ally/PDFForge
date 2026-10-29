@@ -38,6 +38,7 @@ test("draws a Word page, including its picture, into a local PDF", async ({
 
   page.on("request", (request) => {
     const url = new URL(request.url());
+    if (["blob:", "data:"].includes(url.protocol)) return;
     const local = url.hostname === "127.0.0.1" || url.hostname === "localhost";
 
     if (!local || request.method() === "POST") {
