@@ -1,3 +1,5 @@
+import { boundedRenderScale } from "@/lib/performance/resource-limits";
+import { renderPdfPage } from "@/lib/performance/page-work";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import type { TextRun } from "@/lib/pdf/find-pii";
@@ -7,12 +9,16 @@ import type { OcrWord } from "@/lib/scan/searchable-pdf";
 export async function ocrPdfPage(
   document: PDFDocumentProxy,
   pageNumber: number,
+  signal?: AbortSignal,
 ) {
   const page = await document.getPage(pageNumber);
 
+  const canvas = window.document.createElement("canvas");
   try {
-    const viewport = page.getViewport({ scale: 2 });
-    const canvas = window.document.createElement("canvas");
+    const base = page.getViewport({ scale: 1 });
+    const viewport = page.getViewport({
+      scale: boundedRenderScale(base.width, base.height, 2),
+    });
     canvas.width = Math.ceil(viewport.width);
     canvas.height = Math.ceil(viewport.height);
     const context = canvas.getContext("2d", { alpha: false });
@@ -21,7 +27,11 @@ export async function ocrPdfPage(
 
     context.fillStyle = "white";
     context.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvas, canvasContext: context, viewport }).promise;
+    await renderPdfPage(
+      page,
+      { canvas, canvasContext: context, viewport },
+      signal,
+    );
     const image = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((blob) =>
         blob
@@ -29,12 +39,14 @@ export async function ocrPdfPage(
           : reject(new Error("Could not prepare the page for OCR.")),
       );
     });
-    const words = await recognizeImage(image);
+    const words = await recognizeImage(image, signal);
     return {
       pageSize: { height: canvas.height, width: canvas.width },
       runs: ocrWordsToTextRuns(words, pageNumber, canvas.height),
     };
   } finally {
+    canvas.width = 0;
+    canvas.height = 0;
     page.cleanup();
   }
 }

@@ -37,7 +37,7 @@ export function ImagesToPdfWorkspace() {
   const [orientation, setOrientation] = useState<ImageOrientation>("portrait");
   const [margin, setMargin] = useState(24);
   const [fit, setFit] = useState<ImageFitMode>("fit");
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const totalSelectedBytes = useMemo(
     () => files.reduce((total, file) => total + file.file.size, 0),
     [files],
@@ -197,7 +197,12 @@ export function ImagesToPdfWorkspace() {
 
       {state.status !== "idle" && state.status !== "success" ? (
         <div className="mt-8">
-          <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
         </div>
       ) : null}
 

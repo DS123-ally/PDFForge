@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useEffect, useState } from "react";
 
@@ -20,6 +22,7 @@ export function BatchRecipeWorkspace({
   steps: readonly RecipeStep[];
 }) {
   const { cancel, isRunning, items, reset, start } = useBatchRecipeProcessor();
+  const job = useLocalOperation(files, steps);
   const [error, setError] = useState<string | null>(null);
   const [isZipping, setIsZipping] = useState(false);
 
@@ -57,7 +60,10 @@ export function BatchRecipeWorkspace({
     setError(null);
     setIsZipping(true);
     try {
-      const bytes = await createBatchRecipeArchive(items);
+      const bytes = await job.run([], "pdf", ({ signal, report }) =>
+        createBatchRecipeArchive(items, { signal, onProgress: report }),
+      );
+      if (!bytes) return;
       createDownload(new Blob([bytes], { type: "application/zip" }), {
         filename: "pdfforge-batch-recipes.zip",
       });
@@ -72,6 +78,7 @@ export function BatchRecipeWorkspace({
 
   return (
     <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+      <LocalJobControls job={job} onRetry={() => void downloadZip()} />
       <h2 className="text-lg font-black">Batch results</h2>
       <p className="mt-2 text-sm leading-6 text-zinc-600">
         Each PDF runs through the selected steps separately. Files and results

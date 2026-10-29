@@ -35,6 +35,7 @@ export type OutputCheckReport = {
 };
 
 type ReportOptions = {
+  signal?: AbortSignal;
   expectedPageCount: number;
   manualRegionCount?: number;
   ocrSuggestionCount?: number;
@@ -157,7 +158,12 @@ async function addRenderedChecks(
   const tokens = [...(options.textTokens ?? []), ...(options.ocrTokens ?? [])];
   let result: OutputRenderCheck;
   try {
-    result = await checkRenderedOutput(bytes, tokens, options.onRenderPage);
+    result = await checkRenderedOutput(
+      bytes,
+      tokens,
+      options.onRenderPage,
+      options.signal,
+    );
   } catch {
     addUnavailableRenderedChecks(checks, tokens.length > 0);
     return;

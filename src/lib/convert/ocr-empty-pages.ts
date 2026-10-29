@@ -1,3 +1,7 @@
+import {
+  pageCheckpoint,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import { ocrWordsToLines, type ConvertPage } from "@/lib/convert/layout";
 import { recognizeImage, terminateOcrWorker } from "@/lib/scan/ocr";
 import { toArrayBuffer } from "@/lib/pdf/password-pdf";
@@ -6,7 +10,7 @@ import { pdfToImages } from "@/lib/pdf/pdf-to-images";
 export async function fillEmptyPagesWithOcr(
   file: File,
   pages: ConvertPage[],
-  options: { keepImages: boolean; scale: number },
+  options: PageWorkOptions & { keepImages: boolean; scale: number },
 ) {
   const emptyPages = pages.filter((page) => page.lines.length === 0);
 
@@ -15,6 +19,7 @@ export async function fillEmptyPagesWithOcr(
   }
 
   const images = await pdfToImages(file, {
+    ...options,
     format: "png",
     pages: emptyPages.map((page) => page.pageNumber),
     quality: 0.92,
@@ -23,7 +28,14 @@ export async function fillEmptyPagesWithOcr(
   });
 
   try {
+    let completed = 0;
     for (const page of emptyPages) {
+      await pageCheckpoint(
+        options,
+        completed++,
+        emptyPages.length,
+        "Reading scanned text locally",
+      );
       const image = images.find((item) => item.pageNumber === page.pageNumber);
 
       if (!image) {
@@ -34,6 +46,7 @@ export async function fillEmptyPagesWithOcr(
       const size = pngSize(png);
       const words = await recognizeImage(
         new Blob([toArrayBuffer(png)], { type: "image/png" }),
+        options.signal,
       );
       page.lines = ocrWordsToLines(words, page, size);
 

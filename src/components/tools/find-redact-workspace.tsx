@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -56,6 +58,7 @@ const allPresets: PiiPreset[] = ["email", "phone", "id"];
 
 export function FindRedactWorkspace() {
   const ocrRunRef = useRef(0);
+  const retryAction = useRef<(() => Promise<void>) | null>(null);
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
@@ -78,6 +81,11 @@ export function FindRedactWorkspace() {
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
+  const runLocal = job.run;
+  useEffect(() => {
+    retryAction.current = null;
+  }, [selectedFile]);
   const accepted = matches.filter((match) => match.decision === "accepted");
   const pendingCount = matches.filter(
     (match) => match.decision === "pending",
@@ -85,12 +93,14 @@ export function FindRedactWorkspace() {
   const canSearch =
     Boolean(selectedFile && document) &&
     status !== "processing" &&
+    !job.busy &&
     status !== "ocr" &&
     status !== "searching";
   const canRedact =
     Boolean(selectedFile && document && accepted.length > 0) &&
     pendingCount === 0 &&
     status !== "processing" &&
+    !job.busy &&
     status !== "searching" &&
     status !== "ocr";
 
@@ -147,6 +157,7 @@ export function FindRedactWorkspace() {
   }, [selectedFile]);
 
   async function searchMatches() {
+    retryAction.current = searchMatches;
     if (!document) {
       return;
     }
@@ -157,13 +168,23 @@ export function FindRedactWorkspace() {
 
     try {
       const pagesWithoutText: number[] = [];
-      const found = await findPiiInDocument(
-        document,
-        { customPhrase, presets },
-        (page, hasSelectableText) => {
-          if (!hasSelectableText) pagesWithoutText.push(page);
-        },
+      const found = await runLocal(
+        selectedFile ? [selectedFile.file] : [],
+        "pdf",
+        ({ signal, report }) =>
+          findPiiInDocument(
+            document,
+            { customPhrase, presets },
+            (page, hasSelectableText) => {
+              if (!hasSelectableText) pagesWithoutText.push(page);
+            },
+            { signal, onProgress: report },
+          ),
       );
+      if (!found) {
+        setStatus("idle");
+        return;
+      }
       setTextlessPages(pagesWithoutText);
       setOcrScannedPages([]);
       setActiveMatchId(null);
@@ -189,6 +210,7 @@ export function FindRedactWorkspace() {
   }
 
   async function scanTextlessPagesWithOcr() {
+    retryAction.current = scanTextlessPagesWithOcr;
     if (!document || textlessPages.length === 0) return;
 
     const run = ++ocrRunRef.current;
@@ -198,23 +220,39 @@ export function FindRedactWorkspace() {
     const completed: number[] = [];
 
     try {
-      for (const pageNumber of textlessPages) {
-        setMessage(
-          `Running local English OCR on page ${pageNumber} of ${document.numPages}`,
-        );
-        const { pageSize, runs } = await ocrPdfPage(document, pageNumber);
-        if (run !== ocrRunRef.current) return;
-        found.push(
-          ...findPiiMatches(runs, { customPhrase, presets }, pageSize).map(
-            (match) => ({
-              ...match,
-              decision: "pending" as const,
-              id: `ocr-${pageNumber}-${crypto.randomUUID()}`,
-              source: "ocr" as const,
-            }),
-          ),
-        );
-        completed.push(pageNumber);
+      const done = await runLocal(
+        selectedFile ? [selectedFile.file] : [],
+        "ocr",
+        async ({ signal, checkpoint }) => {
+          for (const pageNumber of textlessPages) {
+            await checkpoint();
+            setMessage(
+              `Running local English OCR on page ${pageNumber} of ${document!.numPages}`,
+            );
+            const { pageSize, runs } = await ocrPdfPage(
+              document!,
+              pageNumber,
+              signal,
+            );
+            if (run !== ocrRunRef.current) return;
+            found.push(
+              ...findPiiMatches(runs, { customPhrase, presets }, pageSize).map(
+                (match) => ({
+                  ...match,
+                  decision: "pending" as const,
+                  id: `ocr-${pageNumber}-${crypto.randomUUID()}`,
+                  source: "ocr" as const,
+                }),
+              ),
+            );
+            completed.push(pageNumber);
+          }
+          return true;
+        },
+      );
+      if (!done) {
+        setStatus("idle");
+        return;
       }
       setMatches((current) => [
         ...current.filter((match) => match.source !== "ocr"),
@@ -254,6 +292,7 @@ export function FindRedactWorkspace() {
   }
 
   async function runRedaction() {
+    retryAction.current = runRedaction;
     if (
       !selectedFile ||
       !document ||
@@ -268,59 +307,79 @@ export function FindRedactWorkspace() {
     setOutput(null);
 
     try {
-      const regions = [];
+      const next = await runLocal(
+        [selectedFile.file],
+        "ocr",
+        async ({ signal, report: reportProgress, checkpoint }) => {
+          const regions = [];
 
-      for (const match of accepted) {
-        const page = await document.getPage(match.box.pageNumber);
-        const viewport = page.getViewport({ scale: 1 });
-        regions.push(
-          percentRectToPdfRegion(
-            { height: viewport.height, width: viewport.width },
-            match.box.pageNumber,
-            match.box,
-          ),
-        );
-        page.cleanup();
+          for (const match of accepted) {
+            await checkpoint();
+            const page = await document!.getPage(match.box.pageNumber);
+            const viewport = page.getViewport({ scale: 1 });
+            regions.push(
+              percentRectToPdfRegion(
+                { height: viewport.height, width: viewport.width },
+                match.box.pageNumber,
+                match.box,
+              ),
+            );
+            page.cleanup();
+          }
+
+          const result = await redactPdf(selectedFile.file, {
+            regions,
+            signal,
+            onProgress: reportProgress,
+            sourceName: selectedFile.file.name,
+          });
+          const textTokens = accepted
+            .filter((match) => match.source === "text")
+            .map((match) => match.text);
+          const redactionCheck =
+            textTokens.length > 0
+              ? await verifyTokensRemovedFromTextLayer(
+                  result.outputBytes,
+                  textTokens,
+                ).catch(() => null)
+              : null;
+          setMessage("Checking the redacted output locally");
+          const report = await createOutputCheckReport(result.outputBytes, {
+            signal,
+            expectedPageCount: result.totalPages,
+            manualRegionCount: accepted.filter(
+              (match) => match.source === "manual",
+            ).length,
+            ocrSuggestionCount: accepted.filter(
+              (match) => match.source === "ocr",
+            ).length,
+            ocrTokens: accepted
+              .filter((match) => match.source === "ocr")
+              .map((match) => match.text),
+            onRenderPage: (checked, total) =>
+              setMessage(
+                `Checking rendered output page ${checked} of ${total}`,
+              ),
+            operations: ["redact-pdf"],
+            textCheck: redactionCheck,
+            textTokens,
+            uninspectedImagePages: textlessPages.length,
+          });
+
+          return {
+            bytes: result.outputBytes,
+            filename: result.filename,
+            redactionCheck,
+            report,
+            totalPages: result.totalPages,
+          };
+        },
+      );
+      if (!next) {
+        setStatus("idle");
+        return;
       }
-
-      const result = await redactPdf(selectedFile.file, {
-        regions,
-        sourceName: selectedFile.file.name,
-      });
-      const textTokens = accepted
-        .filter((match) => match.source === "text")
-        .map((match) => match.text);
-      const redactionCheck =
-        textTokens.length > 0
-          ? await verifyTokensRemovedFromTextLayer(
-              result.outputBytes,
-              textTokens,
-            ).catch(() => null)
-          : null;
-      setMessage("Checking the redacted output locally");
-      const report = await createOutputCheckReport(result.outputBytes, {
-        expectedPageCount: result.totalPages,
-        manualRegionCount: accepted.filter((match) => match.source === "manual")
-          .length,
-        ocrSuggestionCount: accepted.filter((match) => match.source === "ocr")
-          .length,
-        ocrTokens: accepted
-          .filter((match) => match.source === "ocr")
-          .map((match) => match.text),
-        onRenderPage: (checked, total) =>
-          setMessage(`Checking rendered output page ${checked} of ${total}`),
-        operations: ["redact-pdf"],
-        textCheck: redactionCheck,
-        textTokens,
-        uninspectedImagePages: textlessPages.length,
-      });
-      setOutput({
-        bytes: result.outputBytes,
-        filename: result.filename,
-        redactionCheck,
-        report,
-        totalPages: result.totalPages,
-      });
+      setOutput(next);
       setStatus("success");
       setMessage("Redacted PDF is ready");
     } catch (error) {
@@ -382,6 +441,10 @@ export function FindRedactWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls
+        job={job}
+        onRetry={() => void retryAction.current?.()}
+      />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}

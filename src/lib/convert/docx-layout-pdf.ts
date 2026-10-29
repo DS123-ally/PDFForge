@@ -1,3 +1,5 @@
+import { boundedRenderScale } from "@/lib/performance/resource-limits";
+import { pageCheckpoint } from "@/lib/performance/page-work";
 import {
   PDFDocument,
   StandardFonts,
@@ -51,6 +53,7 @@ const layoutStyle = `
 export async function renderDocxLayoutToPdf(
   bytes: Uint8Array,
   onProgress?: (message: string) => void,
+  signal?: AbortSignal,
 ) {
   if (typeof document === "undefined") {
     throw new SourceDocumentError(
@@ -122,6 +125,7 @@ export async function renderDocxLayoutToPdf(
     const textFont = await pdf.embedFont(StandardFonts.Helvetica);
 
     for (const [index, page] of pages.entries()) {
+      await pageCheckpoint({ signal }, index, pages.length);
       const width = cssPoints(page.style.width, page.offsetWidth);
       const height = cssPoints(
         page.style.minHeight || page.style.height,
@@ -156,6 +160,7 @@ export async function renderDocxLayoutToPdf(
       }
 
       for (let slice = 0; slice < slices; slice += 1) {
+        await pageCheckpoint({ signal }, slice, slices);
         onProgress?.(
           slices === 1
             ? `Drawing page ${index + 1} of ${pages.length}`
@@ -513,12 +518,23 @@ async function capturePage(
   const options = {
     backgroundColor: "#ffffff",
     cacheBust: false,
-    pixelRatio,
+    pixelRatio: boundedRenderScale(
+      Math.max(1, node.offsetWidth),
+      Math.max(1, node.offsetHeight),
+      pixelRatio,
+    ),
     style: {
       boxShadow: "none",
       margin: "0px",
     },
   };
+  if (
+    options.pixelRatio < pixelRatio &&
+    !warnings.some((warning) => warning.includes("canvas budget"))
+  )
+    warnings.push(
+      "Some Word pages were drawn at a lower resolution to fit the local canvas budget.",
+    );
 
   try {
     return await toCanvas(node, {

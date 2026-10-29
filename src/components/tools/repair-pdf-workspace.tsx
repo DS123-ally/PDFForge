@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useCallback, useMemo, useState } from "react";
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
@@ -39,6 +41,7 @@ export function RepairPdfWorkspace() {
     (RepairResult & { filename: string }) | null
   >(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const previewFile = useMemo(
     () =>
       output
@@ -48,7 +51,8 @@ export function RepairPdfWorkspace() {
         : null,
     [output],
   );
-  const canRepair = Boolean(selectedFile) && status !== "processing";
+  const canRepair =
+    Boolean(selectedFile) && status !== "processing" && !job.busy;
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
     setOutput(null);
@@ -70,11 +74,21 @@ export function RepairPdfWorkspace() {
     setOutput(null);
 
     try {
-      const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
-      const result =
-        mode === "rebuild"
-          ? await rebuildPdf(bytes)
-          : await recoverPicturePdf(bytes);
+      const result = await job.run(
+        [selectedFile.file],
+        mode === "pictures" ? "render" : "pdf",
+        async ({ signal, report, checkpoint }) => {
+          const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
+          await checkpoint();
+          return mode === "rebuild"
+            ? await rebuildPdf(bytes, { signal, onProgress: report })
+            : await recoverPicturePdf(bytes, { signal, onProgress: report });
+        },
+      );
+      if (!result) {
+        setStatus("idle");
+        return;
+      }
       setOutput({
         ...result,
         filename: createOutputName(selectedFile.file.name, {
@@ -104,6 +118,7 @@ export function RepairPdfWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void repair()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}

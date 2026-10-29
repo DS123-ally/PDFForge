@@ -1,3 +1,8 @@
+import {
+  boundedRenderScale,
+  assertOutputBudget,
+} from "@/lib/performance/resource-limits";
+import { pageCheckpoint, renderPdfPage } from "@/lib/performance/page-work";
 import { PDFDocument } from "pdf-lib";
 
 import { getPdfJs } from "@/lib/pdf/pdfjs";
@@ -37,7 +42,6 @@ export const picturePresets: Record<
   smaller: { label: "Smaller", quality: 0.55, scale: 1 },
 };
 
-const maxEdge = 4096;
 const minimumPictureQuality = 0.38;
 const minimumPictureScale = 0.75;
 const mebibyte = 1024 * 1024;
@@ -284,18 +288,20 @@ async function renderPicturePdf(
 
     const output = await PDFDocument.create();
     let clamped = false;
+    let encodedBytes = 0;
 
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
       if (options.signal?.aborted)
         throw new CompressPdfError("Compression cancelled.");
+      await pageCheckpoint(
+        { signal: options.signal },
+        pageNumber - 1,
+        document.numPages,
+      );
       const page = await document.getPage(pageNumber);
       const base = page.getViewport({ scale: 1 });
-      let scale = settings.scale;
-
-      if (base.width * scale > maxEdge || base.height * scale > maxEdge) {
-        scale = Math.min(maxEdge / base.width, maxEdge / base.height);
-        clamped = true;
-      }
+      const scale = boundedRenderScale(base.width, base.height, settings.scale);
+      clamped ||= scale < settings.scale;
 
       const viewport = page.getViewport({ scale });
       const canvas = globalThis.document.createElement("canvas");
@@ -305,23 +311,35 @@ async function renderPicturePdf(
         throw new CompressPdfError("This browser cannot redraw PDF pages.");
       }
 
-      canvas.width = Math.max(1, Math.floor(viewport.width));
-      canvas.height = Math.max(1, Math.floor(viewport.height));
-      context.fillStyle = "#ffffff";
-      context.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
-      page.cleanup();
-      const jpeg = await canvasToJpeg(canvas, settings.quality);
-      const image = await output.embedJpg(jpeg);
-      output.addPage([base.width, base.height]).drawImage(image, {
-        height: base.height,
-        width: base.width,
-        x: 0,
-        y: 0,
-      });
-      canvas.width = 0;
-      canvas.height = 0;
-      options.onProgress?.(1, 1, pageNumber, document.numPages);
+      try {
+        canvas.width = Math.max(1, Math.floor(viewport.width));
+        canvas.height = Math.max(1, Math.floor(viewport.height));
+        context.fillStyle = "#ffffff";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        await renderPdfPage(
+          page,
+          { canvas, canvasContext: context, viewport },
+          options.signal,
+        );
+        page.cleanup();
+        const jpeg = await canvasToJpeg(canvas, settings.quality);
+        encodedBytes += jpeg.byteLength;
+        assertOutputBudget(encodedBytes);
+        const image = await output.embedJpg(jpeg);
+        output.addPage([base.width, base.height]).drawImage(image, {
+          height: base.height,
+          width: base.width,
+          x: 0,
+          y: 0,
+        });
+        canvas.width = 0;
+        canvas.height = 0;
+        options.onProgress?.(1, 1, pageNumber, document.numPages);
+      } finally {
+        canvas.width = 0;
+        canvas.height = 0;
+        page.cleanup();
+      }
     }
 
     await document.cleanup();

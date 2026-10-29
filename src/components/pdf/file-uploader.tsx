@@ -25,6 +25,8 @@ import {
 } from "@/lib/files/validate-file";
 import { getMemoryWarningMessage } from "@/lib/performance/memory";
 import { cn } from "@/lib/utils";
+import { assessWorkload } from "@/lib/performance/preflight";
+import { isJobCancelled } from "@/lib/performance/job-queue";
 
 type FileUploaderProps = {
   acceptedTypes?: readonly AcceptedFileType[];
@@ -79,6 +81,9 @@ export function FileUploader({
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [rejectedFiles, setRejectedFiles] = useState<RejectedFile[]>([]);
   const [isChecking, setIsChecking] = useState(false);
+  const [checkMessage, setCheckMessage] = useState("");
+  const validationRef = useRef<AbortController | null>(null);
+  const validationId = useRef(0);
   const supportsDirectoryPicker = useSyncExternalStore(
     subscribeToDirectoryPickerAvailability,
     () => "showDirectoryPicker" in window,
@@ -94,6 +99,10 @@ export function FileUploader({
     [files],
   );
   const selectedCount = files.length;
+  const preflight = useMemo(
+    () => assessWorkload(files.map((entry) => entry.file)),
+    [files],
+  );
   const memoryWarning = useMemo(
     () =>
       getMemoryWarningMessage(
@@ -105,11 +114,13 @@ export function FileUploader({
   useEffect(() => {
     objectUrls.current = new ObjectUrlManager();
     const unregister = registerTemporaryCleanup(() => {
+      validationRef.current?.abort();
       objectUrls.current?.revokeAll();
     });
 
     return () => {
       unregister();
+      validationRef.current?.abort();
       objectUrls.current?.revokeAll();
     };
   }, []);
@@ -135,61 +146,99 @@ export function FileUploader({
     }
 
     setIsChecking(true);
-    const validation = await validateFiles(
-      multiple ? incomingFiles : incomingFiles.slice(0, 1),
-      {
-        acceptedTypes,
-        allowPasswordProtected,
-        existingFingerprints: selectedFingerprints,
-        fingerprintForFile: (file) => {
-          const relativePath = relativePaths.get(file);
-          return relativePath
-            ? `${relativePath.toLowerCase()}::${file.size}::${file.lastModified}`
-            : createFileFingerprint(file);
+    validationRef.current?.abort();
+    const controller = new AbortController();
+    validationRef.current = controller;
+    const checkId = ++validationId.current;
+    setCheckMessage("Checking files locally");
+    try {
+      if (incomingFiles.length + (multiple ? files.length : 0) > 200)
+        throw new Error("Select at most 200 files per batch.");
+      const validation = await validateFiles(
+        multiple ? incomingFiles : incomingFiles.slice(0, 1),
+        {
+          acceptedTypes,
+          allowPasswordProtected,
+          existingFingerprints: selectedFingerprints,
+          fingerprintForFile: (file) => {
+            const relativePath = relativePaths.get(file);
+            return relativePath
+              ? `${relativePath.toLowerCase()}::${file.size}::${file.lastModified}`
+              : createFileFingerprint(file);
+          },
+          maxFileSizeBytes,
+          signal: controller.signal,
+          onWaiting: () => {
+            if (checkId === validationId.current)
+              setCheckMessage(
+                "Waiting for another local job before checking files",
+              );
+          },
+          onProgress: (completed, total, message) => {
+            if (checkId === validationId.current)
+              setCheckMessage(`${message}: ${completed + 1} of ${total}`);
+          },
         },
-        maxFileSizeBytes,
-      },
-    );
+      );
+      if (controller.signal.aborted || checkId !== validationId.current) return;
 
-    const manager = objectUrls.current;
-    const acceptedFiles = validation.valid.map(
-      ({ file, fingerprint, isPasswordProtected, pageCount }) => ({
-        file,
-        fingerprint,
-        id: createLocalFileId(file),
-        isPasswordProtected,
-        pageCount,
-        previewUrl: manager?.create(file) ?? "",
-        relativePath: relativePaths.get(file),
-      }),
-    );
+      const manager = objectUrls.current;
+      const acceptedFiles = validation.valid.map(
+        ({ file, fingerprint, isPasswordProtected, pageCount }) => ({
+          file,
+          fingerprint,
+          id: createLocalFileId(file),
+          isPasswordProtected,
+          pageCount,
+          previewUrl: manager?.create(file) ?? "",
+          relativePath: relativePaths.get(file),
+        }),
+      );
 
-    setFiles((currentFiles) => {
-      if (multiple) {
-        return [...currentFiles, ...acceptedFiles];
+      setFiles((currentFiles) => {
+        if (multiple) {
+          return [...currentFiles, ...acceptedFiles];
+        }
+
+        if (acceptedFiles.length === 0) {
+          return currentFiles;
+        }
+
+        for (const file of currentFiles) {
+          objectUrls.current?.revoke(file.previewUrl);
+        }
+
+        return acceptedFiles;
+      });
+      setRejectedFiles(
+        validation.errors.map(({ file, error }, index) => ({
+          id: `${createFileFingerprint(file)}::${error.code}::${index}`,
+          name: file.name || "Unnamed file",
+          message: error.userMessage,
+        })),
+      );
+      setCheckMessage("");
+    } catch (error) {
+      if (checkId !== validationId.current) return;
+      if (isJobCancelled(error))
+        setCheckMessage("File checks cancelled. Select files to try again.");
+      else
+        setRejectedFiles([
+          {
+            id: "selection-error",
+            name: "Selection",
+            message:
+              error instanceof Error
+                ? error.message
+                : "These files could not be checked.",
+          },
+        ]);
+    } finally {
+      if (checkId === validationId.current) {
+        setIsChecking(false);
+        validationRef.current = null;
+        if (inputRef.current) inputRef.current.value = "";
       }
-
-      if (acceptedFiles.length === 0) {
-        return currentFiles;
-      }
-
-      for (const file of currentFiles) {
-        objectUrls.current?.revoke(file.previewUrl);
-      }
-
-      return acceptedFiles;
-    });
-    setRejectedFiles(
-      validation.errors.map(({ file, error }, index) => ({
-        id: `${createFileFingerprint(file)}::${error.code}::${index}`,
-        name: file.name || "Unnamed file",
-        message: error.userMessage,
-      })),
-    );
-    setIsChecking(false);
-
-    if (inputRef.current) {
-      inputRef.current.value = "";
     }
   }
 
@@ -210,6 +259,10 @@ export function FileUploader({
 
       async function collect(handle: LocalDirectoryHandle, path: string) {
         for await (const child of handle.values()) {
+          if (selected.length >= 200)
+            throw new Error(
+              "Select a folder with at most 200 PDFs, or choose smaller groups of files.",
+            );
           if (child.kind === "directory") {
             await collect(child, `${path}${child.name}/`);
           } else if (child.name.toLowerCase().endsWith(".pdf")) {
@@ -257,6 +310,10 @@ export function FileUploader({
   }
 
   function clearFiles() {
+    validationRef.current?.abort();
+    validationId.current += 1;
+    setIsChecking(false);
+    setCheckMessage("");
     objectUrls.current?.revokeAll();
     setFiles([]);
     setRejectedFiles([]);
@@ -430,6 +487,20 @@ export function FileUploader({
       </section>
 
       <div aria-live="polite" className="mt-5">
+        {checkMessage ? (
+          <p className="mb-3 text-xs leading-5 text-zinc-600" role="status">
+            {checkMessage}
+          </p>
+        ) : null}
+        {isChecking ? (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => validationRef.current?.abort()}
+          >
+            Cancel file checks
+          </Button>
+        ) : null}
         {selectedCount > 0 ? (
           <div className="flex items-center justify-between gap-3 px-1">
             <p className="text-sm font-bold text-zinc-950">
@@ -487,6 +558,39 @@ export function FileUploader({
           >
             {memoryWarning}
           </p>
+        ) : null}
+        {selectedCount > 0 ? (
+          <section
+            aria-label="File preflight"
+            className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs leading-5 text-zinc-600"
+            data-testid="file-preflight"
+          >
+            <p className="font-semibold text-zinc-900">
+              Local preflight: {preflight.pages || "unknown"} pages ·{" "}
+              {formatFileSize(preflight.inputBytes)} input
+            </p>
+            <p>
+              Estimated working memory for basic PDF work:{" "}
+              {formatFileSize(preflight.estimateBytes)} · job budget{" "}
+              {formatFileSize(preflight.budgetBytes)}
+            </p>
+            {preflight.largestImagePixels > 0 ? (
+              <p>
+                Largest declared image:{" "}
+                {(preflight.largestImagePixels / 1_000_000).toFixed(1)}{" "}
+                megapixels
+              </p>
+            ) : null}
+            {preflight.blocked ? (
+              <p className="font-semibold text-amber-900">
+                Select fewer files or split this job before processing.
+              </p>
+            ) : null}
+            <p>
+              Estimates use declared sizes and vary by tool. They are not a
+              measurement or guarantee of available memory.
+            </p>
+          </section>
         ) : null}
 
         {rejectedFiles.length > 0 ? (

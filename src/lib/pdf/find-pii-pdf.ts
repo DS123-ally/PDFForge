@@ -1,3 +1,7 @@
+import {
+  pageCheckpoint,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import {
@@ -29,10 +33,17 @@ export async function findPiiInDocument(
   document: PDFDocumentProxy,
   options: FindPiiOptions,
   onPageScanned?: (pageNumber: number, hasSelectableText: boolean) => void,
+  work: PageWorkOptions = {},
 ) {
   const matches: PiiMatch[] = [];
 
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+    await pageCheckpoint(
+      work,
+      pageNumber,
+      document.numPages,
+      "Searching document text",
+    );
     const page = await document.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1 });
     const content = await page.getTextContent();

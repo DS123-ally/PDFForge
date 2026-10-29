@@ -1,3 +1,8 @@
+import { inspectImageHeader } from "@/lib/performance/preflight";
+import {
+  boundedRenderScale,
+  getResourceLimits,
+} from "@/lib/performance/resource-limits";
 import type { Raster } from "@/lib/scan/image-data";
 
 type RasterContext = CanvasRenderingContext2D;
@@ -9,6 +14,11 @@ export function rasterToImageData(source: Raster) {
 }
 
 export async function blobToImageData(blob: Blob) {
+  inspectImageHeader(
+    new Uint8Array(await blob.slice(0, 1024 * 1024).arrayBuffer()),
+    blob.size,
+    getResourceLimits(),
+  );
   try {
     if ("createImageBitmap" in globalThis) {
       const bitmap = await createImageBitmap(blob);
@@ -72,15 +82,23 @@ function drawToImageData(
   width: number,
   height: number,
 ) {
-  const canvas = createHtmlCanvas(width, height);
+  const scale = boundedRenderScale(width, height, 1);
+  const targetWidth = Math.max(1, Math.floor(width * scale));
+  const targetHeight = Math.max(1, Math.floor(height * scale));
+  const canvas = createHtmlCanvas(targetWidth, targetHeight);
   const context = get2dContext(canvas);
 
   if (!context) {
     throw new Error("This browser could not read the image.");
   }
 
-  context.drawImage(source, 0, 0, width, height);
-  return context.getImageData(0, 0, width, height);
+  try {
+    context.drawImage(source, 0, 0, targetWidth, targetHeight);
+    return context.getImageData(0, 0, targetWidth, targetHeight);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
 }
 
 function createHtmlCanvas(width: number, height: number) {

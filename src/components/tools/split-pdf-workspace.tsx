@@ -51,7 +51,7 @@ export function SplitPdfWorkspace() {
   const [clearSignal, setClearSignal] = useState(0);
   const [mode, setMode] = useState<SplitPdfMode>("extract");
   const [ranges, setRanges] = useState("");
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
   const selectedMode = splitModes.find((splitMode) => splitMode.id === mode);
   const canSplit = Boolean(
@@ -203,7 +203,12 @@ export function SplitPdfWorkspace() {
 
       {state.status !== "idle" && state.status !== "success" ? (
         <div className="mt-8">
-          <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
         </div>
       ) : null}
 

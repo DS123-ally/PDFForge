@@ -1,3 +1,13 @@
+import {
+  boundedRenderScale,
+  assertOutputBudget,
+} from "@/lib/performance/resource-limits";
+import { savePdf } from "@/lib/pdf/save-pdf";
+import {
+  pageCheckpoint,
+  renderPdfPage,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import type { PDFPageProxy } from "pdfjs-dist";
 import { PDFDocument } from "pdf-lib";
 
@@ -13,7 +23,7 @@ export type RedactionRegion = {
   y: number;
 };
 
-export type RedactPdfOptions = {
+export type RedactPdfOptions = PageWorkOptions & {
   rasterizePages?: readonly number[];
   regions: readonly RedactionRegion[];
   scale?: number;
@@ -63,9 +73,16 @@ export async function redactPdfBuffer(
   const source = await PDFDocument.load(sourceBytes);
   const output = await PDFDocument.create();
   const scale = options.scale ?? 2;
+  let encodedBytes = 0;
 
   for (let index = 0; index < source.getPageCount(); index += 1) {
     const pageNumber = index + 1;
+    await pageCheckpoint(
+      options,
+      pageNumber,
+      source.getPageCount(),
+      "Redacting pages locally",
+    );
     const pageRegions = regions.filter(
       (region) => region.pageNumber === pageNumber,
     );
@@ -81,7 +98,10 @@ export async function redactPdfBuffer(
       pageNumber,
       pageRegions,
       scale,
+      options.signal,
     );
+    encodedBytes += pngBytes.byteLength;
+    assertOutputBudget(encodedBytes);
     const image = await output.embedPng(pngBytes);
     const size = source.getPage(index).getSize();
     const page = output.addPage([size.width, size.height]);
@@ -98,7 +118,7 @@ export async function redactPdfBuffer(
     filename: createOutputName(options.sourceName ?? "document.pdf", {
       suffix: "redacted",
     }),
-    outputBytes: toArrayBuffer(await output.save()),
+    outputBytes: toArrayBuffer(await savePdf(output)),
     totalPages: output.getPageCount(),
   };
 }
@@ -107,6 +127,7 @@ export async function rasterizeUnlockedPdf(
   file: File,
   password: string,
   sourceName = file.name,
+  options: PageWorkOptions = {},
 ) {
   const pdfjs = await getPdfJs();
   const buffer = await file.arrayBuffer();
@@ -122,9 +143,23 @@ export async function rasterizeUnlockedPdf(
     const document = await loadingTask.promise;
     const output = await PDFDocument.create();
 
+    let encodedBytes = 0;
     for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+      await pageCheckpoint(
+        options,
+        pageNumber,
+        document.numPages,
+        "Rebuilding unlocked pages",
+      );
       const page = await document.getPage(pageNumber);
-      const pngBytes = await renderPdfPageToPng(page, 2);
+      const pngBytes = await renderPdfPageToPng(
+        page,
+        2,
+        undefined,
+        options.signal,
+      );
+      encodedBytes += pngBytes.byteLength;
+      assertOutputBudget(encodedBytes);
       const image = await output.embedPng(pngBytes);
       const viewport = page.getViewport({ scale: 1 });
       const outputPage = output.addPage([viewport.width, viewport.height]);
@@ -142,7 +177,7 @@ export async function rasterizeUnlockedPdf(
     return {
       fileCount: 1,
       filename: createOutputName(sourceName, { suffix: "unlocked-raster" }),
-      outputBytes: toArrayBuffer(await output.save()),
+      outputBytes: toArrayBuffer(await savePdf(output)),
       totalPages: document.numPages,
       wasEncrypted: true,
     };
@@ -156,6 +191,7 @@ async function renderRedactedPage(
   pageNumber: number,
   regions: readonly RedactionRegion[],
   scale: number,
+  signal?: AbortSignal,
 ) {
   const pdfjs = await getPdfJs();
   const loadingTask = pdfjs.getDocument({
@@ -171,17 +207,18 @@ async function renderRedactedPage(
     const pngBytes = await renderPdfPageToPng(
       page,
       scale,
-      (context, viewport) => {
+      (context, viewport, actualScale) => {
         context.fillStyle = "#000000";
 
         for (const region of regions) {
-          const x = region.x * scale;
-          const width = region.width * scale;
-          const height = region.height * scale;
-          const y = viewport.height - region.y * scale - height;
+          const x = region.x * actualScale;
+          const width = region.width * actualScale;
+          const height = region.height * actualScale;
+          const y = viewport.height - region.y * actualScale - height;
           context.fillRect(x, y, width, height);
         }
       },
+      signal,
     );
     page.cleanup();
     await document.cleanup();
@@ -197,33 +234,47 @@ async function renderPdfPageToPng(
   afterRender?: (
     context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
     viewport: { height: number; width: number },
+    actualScale: number,
   ) => void,
+  signal?: AbortSignal,
 ) {
-  const viewport = page.getViewport({ scale });
+  const base = page.getViewport({ scale: 1 });
+  const actualScale = boundedRenderScale(base.width, base.height, scale);
+  const viewport = page.getViewport({ scale: actualScale });
   const canvas = createRasterCanvas(
     Math.floor(viewport.width),
     Math.floor(viewport.height),
   );
-  const context = canvas.getContext("2d", { alpha: false }) as
-    CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
+  try {
+    const context = canvas.getContext("2d", { alpha: false }) as
+      CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D | null;
 
-  if (!context) {
-    throw new Error("This browser cannot rasterize PDF pages.");
+    if (!context) {
+      throw new Error("This browser cannot rasterize PDF pages.");
+    }
+
+    context.fillStyle = "white";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    await renderPdfPage(
+      page,
+      {
+        canvas: canvas as HTMLCanvasElement,
+        canvasContext: context as CanvasRenderingContext2D,
+        viewport,
+      },
+      signal,
+    );
+    afterRender?.(context, viewport, actualScale);
+
+    const bytes = await canvasToPngBytes(canvas);
+    canvas.width = 0;
+    canvas.height = 0;
+    return bytes;
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+    page.cleanup();
   }
-
-  context.fillStyle = "white";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({
-    canvas: canvas as HTMLCanvasElement,
-    canvasContext: context as CanvasRenderingContext2D,
-    viewport,
-  }).promise;
-  afterRender?.(context, viewport);
-
-  const bytes = await canvasToPngBytes(canvas);
-  canvas.width = 0;
-  canvas.height = 0;
-  return bytes;
 }
 
 function createRasterCanvas(width: number, height: number) {

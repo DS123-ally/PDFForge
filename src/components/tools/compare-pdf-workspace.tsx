@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import type {
   PDFDocumentLoadingTask,
@@ -46,6 +48,7 @@ const statusLabels: Record<ComparedPage["status"], string> = {
 export function ComparePdfWorkspace() {
   const [left, setLeft] = useState<File | null>(null);
   const [right, setRight] = useState<File | null>(null);
+  const job = useLocalOperation(left, right);
   const [result, setResult] = useState<PdfComparison | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -103,7 +106,15 @@ export function ComparePdfWorkspace() {
   }, [resetResult]);
 
   async function compare() {
-    if (!leftPdf.document || !rightPdf.document || busy) return;
+    if (
+      !leftPdf.document ||
+      !rightPdf.document ||
+      busy ||
+      job.busy ||
+      !left ||
+      !right
+    )
+      return;
     const active = new AbortController();
     controller.current?.abort();
     controller.current = active;
@@ -112,17 +123,20 @@ export function ComparePdfWorkspace() {
     setError("");
     setMessage("Reading document text locally…");
     try {
-      const comparison = await comparePdfDocuments(
-        leftPdf.document,
-        rightPdf.document,
-        {
-          signal: active.signal,
-          onProgress: (completed, total) => {
-            if (!active.signal.aborted)
-              setMessage(`Compared ${completed} of ${total} pages`);
-          },
-        },
+      const comparison = await job.run(
+        [left, right],
+        "compare",
+        () =>
+          comparePdfDocuments(leftPdf.document!, rightPdf.document!, {
+            signal: active.signal,
+            onProgress: (completed, total) => {
+              if (!active.signal.aborted)
+                setMessage(`Compared ${completed} of ${total} pages`);
+            },
+          }),
+        active,
       );
+      if (!comparison) return;
       if (!active.signal.aborted) {
         setResult(comparison);
         setMessage(
@@ -177,6 +191,7 @@ export function ComparePdfWorkspace() {
 
   return (
     <div className="space-y-5">
+      <LocalJobControls job={job} onRetry={() => void compare()} />
       <div className="grid min-w-0 gap-5 md:grid-cols-2">
         <section aria-label="Original PDF">
           <h2 className="mb-3 text-base font-semibold">Original PDF</h2>

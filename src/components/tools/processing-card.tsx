@@ -15,12 +15,14 @@ import { formatFileSize } from "@/lib/files/format-file-size";
 type ProcessingCardProps = {
   onCancel?: () => void;
   onReset?: () => void;
+  onRetry?: () => void;
   state: ProcessingState;
 };
 
 export function ProcessingCard({
   onCancel,
   onReset,
+  onRetry,
   state,
 }: ProcessingCardProps) {
   const isProcessing = state.status === "processing";
@@ -59,7 +61,9 @@ export function ProcessingCard({
             : "Documents Ready"
           : isError
             ? "Processing Interrupted"
-            : "Executing WebAssembly Pipeline"}
+            : state.status === "cancelled"
+              ? "Processing cancelled"
+              : "Processing locally"}
       </h2>
       <p className="mt-2 text-sm text-zinc-600">{state.message}</p>
 
@@ -113,9 +117,14 @@ export function ProcessingCard({
         </div>
       ) : null}
 
-      {isError && onReset ? (
+      {(isError || state.status === "cancelled") && (onRetry || onReset) ? (
         <div className="mt-6">
-          <Button onClick={onReset} size="sm" type="button" variant="secondary">
+          <Button
+            onClick={onRetry ?? onReset}
+            size="sm"
+            type="button"
+            variant="secondary"
+          >
             <RotateCcw className="size-3.5" />
             <span>Try Again</span>
           </Button>

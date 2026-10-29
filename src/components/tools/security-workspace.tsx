@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useCallback, useState } from "react";
 
@@ -28,8 +30,9 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
   const [localBusy, setLocalBusy] = useState(false);
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const isUnlock = tool.slug === "unlock-pdf";
   const isProtect = tool.slug === "password-protect-pdf";
   const isBusy = state.status === "processing" || localBusy;
@@ -84,11 +87,18 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
     setLocalError(null);
 
     try {
-      const result = await rasterizeUnlockedPdf(
-        selectedFile.file,
-        password,
-        selectedFile.file.name,
+      const result = await job.run(
+        [selectedFile.file],
+        "render",
+        ({ signal, report }) =>
+          rasterizeUnlockedPdf(
+            selectedFile.file,
+            password,
+            selectedFile.file.name,
+            { signal, onProgress: report },
+          ),
       );
+      if (!result) return;
       createDownload(
         new Blob([result.outputBytes], { type: "application/pdf" }),
         { filename: result.filename },
@@ -133,6 +143,7 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void rebuildUnlockedCopy()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         allowPasswordProtected={isUnlock}
@@ -183,7 +194,12 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
 
       {state.status !== "idle" && state.status !== "success" ? (
         <div className="mt-8">
-          <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
         </div>
       ) : null}
 

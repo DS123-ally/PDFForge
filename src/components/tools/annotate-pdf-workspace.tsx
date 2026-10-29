@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import type {
   PDFDocumentLoadingTask,
@@ -254,20 +256,29 @@ export function AnnotatePdfWorkspace() {
     }
   }
 
+  const job = useLocalOperation(source);
   async function exportPdf() {
-    if (!source || !items.length || busy) return;
+    if (!source || !items.length || busy || job.busy) return;
     const controller = new AbortController();
     exportController.current = controller;
     setBusy(true);
     setMessage("Adding overlays locally…");
     setOutput(null);
     try {
-      const result = await annotatePdf(
-        new Uint8Array(await source.arrayBuffer()),
-        items,
-        { sourceName: source.name, signal: controller.signal },
+      const result = await job.run(
+        [source],
+        "annotation",
+        async ({ checkpoint }) => {
+          const buffer = await source.arrayBuffer();
+          await checkpoint();
+          return annotatePdf(new Uint8Array(buffer), items, {
+            sourceName: source.name,
+            signal: controller.signal,
+          });
+        },
+        controller,
       );
-      if (controller.signal.aborted || !active.current) return;
+      if (!result || controller.signal.aborted || !active.current) return;
       const buffer = result.bytes.slice().buffer as ArrayBuffer;
       setOutput({
         bytes: result.bytes,
@@ -292,6 +303,7 @@ export function AnnotatePdfWorkspace() {
 
   return (
     <div className="space-y-5">
+      <LocalJobControls job={job} onRetry={() => void exportPdf()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}

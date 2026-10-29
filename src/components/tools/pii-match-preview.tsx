@@ -1,4 +1,5 @@
 "use client";
+import { boundedRenderScale } from "@/lib/performance/resource-limits";
 
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useRef, useState, type PointerEvent } from "react";
@@ -38,7 +39,10 @@ export function PiiMatchPreview({
 
     async function renderPage(renderCanvas: HTMLCanvasElement) {
       const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1.15 });
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: boundedRenderScale(base.width, base.height, 1.15),
+      });
       const context = renderCanvas.getContext("2d", { alpha: false });
       if (!context || cancelled) {
         page.cleanup();

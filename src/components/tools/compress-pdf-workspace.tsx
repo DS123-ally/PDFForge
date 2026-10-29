@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
@@ -56,6 +58,7 @@ export function CompressPdfWorkspace() {
     warnings: string[];
   } | null>(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const previewFile = useMemo(
     () =>
       output
@@ -73,7 +76,10 @@ export function CompressPdfWorkspace() {
       error instanceof Error ? error.message : "Enter a valid target size.";
   }
   const canCompress =
-    Boolean(selectedFile) && status !== "processing" && !targetError;
+    Boolean(selectedFile) &&
+    status !== "processing" &&
+    !job.busy &&
+    !targetError;
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -115,30 +121,43 @@ export function CompressPdfWorkspace() {
     setOutput(null);
 
     try {
-      const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
-      if (controller.signal.aborted) return;
-      const result =
-        mode === "rewrite"
-          ? await rewritePdf(bytes)
-          : targetBytes
-            ? await picturePdfToTarget(bytes, preset, targetBytes, {
-                signal: controller.signal,
-                onProgress: (attempt, attempts, page, pages) => {
-                  setProgress(
-                    Math.round(((attempt - 1 + page / pages) / attempts) * 100),
-                  );
-                  setMessage(
-                    `Trying picture settings ${attempt} of ${attempts}, page ${page} of ${pages}`,
-                  );
-                },
-              })
-            : await picturePdf(bytes, preset, {
-                signal: controller.signal,
-                onProgress: (_attempt, _attempts, page, pages) => {
-                  setProgress(Math.round((page / pages) * 100));
-                  setMessage(`Redrawing page ${page} of ${pages}`);
-                },
-              });
+      const result = await job.run(
+        [selectedFile.file],
+        mode === "rewrite" ? "pdf" : "render",
+        async ({ checkpoint }) => {
+          const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
+          await checkpoint();
+          if (controller.signal.aborted) return;
+          return mode === "rewrite"
+            ? await rewritePdf(bytes)
+            : targetBytes
+              ? await picturePdfToTarget(bytes, preset, targetBytes, {
+                  signal: controller.signal,
+                  onProgress: (attempt, attempts, page, pages) => {
+                    setProgress(
+                      Math.round(
+                        ((attempt - 1 + page / pages) / attempts) * 100,
+                      ),
+                    );
+                    setMessage(
+                      `Trying picture settings ${attempt} of ${attempts}, page ${page} of ${pages}`,
+                    );
+                  },
+                })
+              : await picturePdf(bytes, preset, {
+                  signal: controller.signal,
+                  onProgress: (_attempt, _attempts, page, pages) => {
+                    setProgress(Math.round((page / pages) * 100));
+                    setMessage(`Redrawing page ${page} of ${pages}`);
+                  },
+                });
+        },
+        controller,
+      );
+      if (!result) {
+        setStatus("idle");
+        return;
+      }
       if (controller.signal.aborted || runId !== runIdRef.current) return;
       setOutput({
         bytes: result.bytes,
@@ -184,6 +203,7 @@ export function CompressPdfWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void compress()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}

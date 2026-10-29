@@ -1,3 +1,13 @@
+import {
+  boundedRenderScale,
+  assertOutputBudget,
+  ResourceLimitError,
+} from "@/lib/performance/resource-limits";
+import {
+  pageCheckpoint,
+  renderPdfPage,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import { PDFDocument } from "pdf-lib";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
@@ -26,7 +36,6 @@ export const repairFidelity: Record<
 const defaultPicturePages = 80;
 const defaultRebuildPages = 400;
 const headerSearchLimit = 1024 * 1024;
-const maxEdge = 4096;
 const pictureQuality = 0.82;
 const pictureScale = 1.5;
 const eofMarker = [0x25, 0x25, 0x45, 0x4f, 0x46];
@@ -52,7 +61,7 @@ export type RepairResult = {
   warnings: string[];
 };
 
-type RepairLimits = {
+type RepairLimits = PageWorkOptions & {
   maxPages?: number;
 };
 
@@ -72,7 +81,7 @@ export async function rebuildPdf(
       );
     }
 
-    const copied = await copyRecoverablePages(source);
+    const copied = await copyRecoverablePages(source, limits);
 
     if (copied.document.getPageCount() < 1) {
       throw new RepairPdfError(
@@ -124,7 +133,7 @@ export async function recoverPicturePdf(
       );
     }
 
-    const drawn = await drawPages(document);
+    const drawn = await drawPages(document, limits);
     const output = await picturePagesToPdf(drawn.pages);
 
     return {
@@ -222,53 +231,45 @@ async function loadLenient(bytes: Uint8Array) {
   return document;
 }
 
-async function copyRecoverablePages(source: PDFDocument) {
+async function copyRecoverablePages(
+  source: PDFDocument,
+  options: PageWorkOptions = {},
+) {
   const indices = source.getPageIndices();
-  const batch = await PDFDocument.create();
-
-  try {
-    const pages = await batch.copyPages(source, indices);
-
-    for (const page of pages) {
-      batch.addPage(page);
+  const single = await PDFDocument.create();
+  const skippedPages: number[] = [];
+  for (const index of indices) {
+    await pageCheckpoint(options, index + 1, indices.length);
+    try {
+      const [page] = await single.copyPages(source, [index]);
+      single.addPage(page);
+    } catch {
+      skippedPages.push(index + 1);
     }
-
-    return { document: batch, skippedPages: [] as number[] };
-  } catch {
-    const single = await PDFDocument.create();
-    const skippedPages: number[] = [];
-
-    for (const index of indices) {
-      try {
-        const [page] = await single.copyPages(source, [index]);
-        single.addPage(page);
-      } catch {
-        skippedPages.push(index + 1);
-      }
-    }
-
-    return { document: single, skippedPages };
   }
+  return { document: single, skippedPages };
 }
 
-async function drawPages(document: PDFDocumentProxy) {
+async function drawPages(
+  document: PDFDocumentProxy,
+  options: PageWorkOptions = {},
+) {
   const pages: { height: number; jpeg: Uint8Array; width: number }[] = [];
   const skippedPages: number[] = [];
   let clamped = false;
+  let encodedBytes = 0;
 
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+    await pageCheckpoint(options, pageNumber, document.numPages);
+    const page = await document.getPage(pageNumber);
+    let canvas: HTMLCanvasElement | undefined;
     try {
-      const page = await document.getPage(pageNumber);
       const base = page.getViewport({ scale: 1 });
-      let scale = pictureScale;
-
-      if (base.width * scale > maxEdge || base.height * scale > maxEdge) {
-        scale = Math.min(maxEdge / base.width, maxEdge / base.height);
-        clamped = true;
-      }
+      const scale = boundedRenderScale(base.width, base.height, pictureScale);
+      clamped ||= scale < pictureScale;
 
       const viewport = page.getViewport({ scale });
-      const canvas = globalThis.document.createElement("canvas");
+      canvas = globalThis.document.createElement("canvas");
       const context = canvas.getContext("2d", { alpha: false });
 
       if (!context) {
@@ -279,21 +280,38 @@ async function drawPages(document: PDFDocumentProxy) {
       canvas.height = Math.max(1, Math.floor(viewport.height));
       context.fillStyle = "#ffffff";
       context.fillRect(0, 0, canvas.width, canvas.height);
-      await page.render({ canvas, canvasContext: context, viewport }).promise;
+      await renderPdfPage(
+        page,
+        { canvas, canvasContext: context, viewport },
+        options.signal,
+      );
       page.cleanup();
+      const jpeg = await canvasToJpeg(canvas);
+      encodedBytes += jpeg.byteLength;
+      assertOutputBudget(encodedBytes);
       pages.push({
         height: base.height,
-        jpeg: await canvasToJpeg(canvas),
+        jpeg,
         width: base.width,
       });
       canvas.width = 0;
       canvas.height = 0;
     } catch (error) {
-      if (error instanceof RepairPdfError) {
+      if (
+        options.signal?.aborted ||
+        error instanceof ResourceLimitError ||
+        error instanceof RepairPdfError
+      ) {
         throw error;
       }
 
       skippedPages.push(pageNumber);
+    } finally {
+      if (canvas) {
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      page.cleanup();
     }
   }
 
@@ -348,6 +366,11 @@ function skippedPageWarnings(
 }
 
 function toRepairError(error: unknown, mode: RepairMode): RepairPdfError {
+  if (
+    error instanceof ResourceLimitError ||
+    (error instanceof Error && error.name === "AbortError")
+  )
+    throw error;
   if (error instanceof RepairPdfError) {
     return error;
   }

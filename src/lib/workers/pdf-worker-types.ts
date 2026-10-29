@@ -126,6 +126,7 @@ export type PdfWorkerResult = {
 
 export type PdfWorkerErrorCode =
   | "worker_unavailable"
+  | "resource_limit"
   | "invalid_pdf"
   | "password_protected_pdf"
   | "processing_failed"

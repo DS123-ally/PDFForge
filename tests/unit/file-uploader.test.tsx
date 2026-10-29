@@ -1,3 +1,4 @@
+import { createPngBytes, toArrayBuffer } from "../fixtures/pdf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,7 +28,9 @@ describe("FileUploader", () => {
     );
     const input =
       container.querySelector<HTMLInputElement>("input[type='file']");
-    const file = new File(["image"], "receipt.png", { type: "image/png" });
+    const file = new File([toArrayBuffer(createPngBytes())], "receipt.png", {
+      type: "image/png",
+    });
 
     expect(input).not.toBeNull();
     fireEvent.change(input!, { target: { files: [file] } });
@@ -52,8 +55,12 @@ describe("FileUploader", () => {
     );
     const input =
       container.querySelector<HTMLInputElement>("input[type='file']");
-    const first = new File(["one"], "alpha.png", { type: "image/png" });
-    const second = new File(["two"], "beta.png", { type: "image/png" });
+    const first = new File([toArrayBuffer(createPngBytes())], "alpha.png", {
+      type: "image/png",
+    });
+    const second = new File([toArrayBuffer(createPngBytes())], "beta.png", {
+      type: "image/png",
+    });
 
     fireEvent.change(input!, { target: { files: [first, second] } });
 

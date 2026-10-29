@@ -46,7 +46,7 @@ export function OrganizePdfWorkspace() {
   const [pages, setPages] = useState<OrganizedPage[]>([]);
   const [undoStack, setUndoStack] = useState<OrganizedPage[][]>([]);
   const [draggedPageId, setDraggedPageId] = useState<string | null>(null);
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
   const selectedCount = pages.filter((page) => page.selected).length;
   const canSave = Boolean(
@@ -327,7 +327,12 @@ export function OrganizePdfWorkspace() {
 
       {state.status !== "idle" && state.status !== "success" ? (
         <div className="mt-8">
-          <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
         </div>
       ) : null}
 

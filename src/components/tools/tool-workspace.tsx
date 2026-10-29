@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { LocalQueueStatus } from "@/components/tools/local-job-controls";
 import { ComparePdfWorkspace } from "@/components/tools/compare-pdf-workspace";
 import { AnnotatePdfWorkspace } from "@/components/tools/annotate-pdf-workspace";
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
@@ -40,6 +41,15 @@ import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
+  return (
+    <>
+      <LocalQueueStatus />
+      <ToolContent tool={tool} />
+    </>
+  );
+}
+
+function ToolContent({ tool }: { tool: ToolDefinition }) {
   if (tool.slug === "compare-pdf") return <ComparePdfWorkspace />;
   if (tool.slug === "annotate-pdf") return <AnnotatePdfWorkspace />;
   if (tool.slug === "merge-pdf") {
@@ -231,6 +241,7 @@ function GenericToolWorkspace({ tool }: { tool: ToolDefinition }) {
         <div className="mt-8">
           <ProcessingCard
             onCancel={processor.cancel}
+            onRetry={processor.retry}
             onReset={processor.reset}
             state={processor.state}
           />

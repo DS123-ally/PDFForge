@@ -1,4 +1,7 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
+
 import {
   WorkspaceOptions,
   WorkspacePreview,
@@ -73,12 +76,14 @@ export function ScanDocumentWorkspace() {
   const streamRef = useRef<MediaStream | null>(null);
   const objectUrls = useRef(new ObjectUrlManager());
   const abortRef = useRef<AbortController | null>(null);
+  const retryAction = useRef<(() => Promise<void>) | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [autoCapture, setAutoCapture] = useState(false);
   const [enableOcr, setEnableOcr] = useState(true);
   const [pageSize, setPageSize] = useState<ImagePageSize>("a4");
   const [orientation, setOrientation] = useState<ImageOrientation>("portrait");
   const [pages, setPages] = useState<ScanPage[]>([]);
+  const job = useLocalOperation(pages);
   const [crop, setCrop] = useState<CropSession | null>(null);
   const [cameraError, setCameraError] = useState("");
   const [importError, setImportError] = useState("");
@@ -88,7 +93,8 @@ export function ScanDocumentWorkspace() {
     initialProcessingState,
   );
 
-  const canCreate = pages.length > 0 && state.status !== "processing";
+  const canCreate =
+    pages.length > 0 && state.status !== "processing" && !job.busy;
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -111,6 +117,7 @@ export function ScanDocumentWorkspace() {
   useEffect(() => {
     const urls = objectUrls.current;
     const unregister = registerTemporaryCleanup(() => {
+      retryAction.current = null;
       abortRef.current?.abort();
       stopCamera();
       urls.revokeAll();
@@ -253,13 +260,15 @@ export function ScanDocumentWorkspace() {
     }
   }
 
-  async function importGallery(fileList: FileList | null) {
+  async function importGallery(fileList: FileList | readonly File[] | null) {
     if (!fileList?.length) {
       return;
     }
+    const selected = Array.from(fileList);
+    retryAction.current = () => importGallery(selected);
 
     setImportError("");
-    const { valid, errors } = await validateFiles(Array.from(fileList), {
+    const { valid, errors } = await validateFiles(selected, {
       acceptedTypes: ["image"],
       existingFingerprints: new Set(),
     });
@@ -269,28 +278,45 @@ export function ScanDocumentWorkspace() {
       return;
     }
 
-    for (const item of valid) {
-      try {
-        const image = await blobToImageData(item.file);
-
-        try {
-          const flattened = await flattenScannedPage(
-            image,
-            detectDocumentQuad(image),
-          );
-          addPage(
-            flattened.blob,
-            flattened.width,
-            flattened.height,
-            item.file.name,
-          );
-        } catch {
-          addPage(item.file, image.width, image.height, item.file.name);
-        }
-      } catch {
-        addPage(item.file, 1, 1, item.file.name);
-      }
-    }
+    const prepared = await job
+      .run(
+        valid.map((item) => item.file),
+        "render",
+        async ({ checkpoint }) => {
+          const result: {
+            blob: Blob;
+            width: number;
+            height: number;
+            name: string;
+          }[] = [];
+          for (const item of valid) {
+            await checkpoint();
+            const image = await blobToImageData(item.file);
+            const flattened = await flattenScannedPage(
+              image,
+              detectDocumentQuad(image),
+            );
+            result.push({
+              blob: flattened.blob,
+              width: flattened.width,
+              height: flattened.height,
+              name: item.file.name,
+            });
+          }
+          return result;
+        },
+      )
+      .catch((error) => {
+        setImportError(
+          error instanceof Error
+            ? error.message
+            : "These photos could not be imported.",
+        );
+        return undefined;
+      });
+    if (prepared)
+      for (const item of prepared)
+        addPage(item.blob, item.width, item.height, item.name);
 
     if (galleryRef.current) {
       galleryRef.current.value = "";
@@ -317,13 +343,25 @@ export function ScanDocumentWorkspace() {
       return;
     }
 
-    const flattened = await flattenScannedPage(crop.image, crop.quad);
+    retryAction.current = confirmCrop;
+    const flattened = await job
+      .run([], "render", () => flattenScannedPage(crop.image, crop.quad))
+      .catch((error) => {
+        setImportError(
+          error instanceof Error
+            ? error.message
+            : "This page could not be cropped.",
+        );
+        return undefined;
+      });
+    if (!flattened) return;
     addPage(flattened.blob, flattened.width, flattened.height, crop.sourceName);
     objectUrls.current.revoke(crop.previewUrl);
     setCrop(null);
   }
 
   function cancelCrop() {
+    job.cancel();
     if (crop) {
       objectUrls.current.revoke(crop.previewUrl);
     }
@@ -343,6 +381,7 @@ export function ScanDocumentWorkspace() {
   }
 
   async function createPdf() {
+    retryAction.current = createPdf;
     if (!canCreate) {
       return;
     }
@@ -358,45 +397,59 @@ export function ScanDocumentWorkspace() {
     });
 
     try {
-      const scanned = [];
+      const result = await job.run(
+        pages.map(
+          (page) => new File([page.blob], page.name, { type: page.blob.type }),
+        ),
+        enableOcr ? "ocr" : "render",
+        async ({ checkpoint }) => {
+          const scanned = [];
 
-      for (const [index, page] of pages.entries()) {
-        if (abort.signal.aborted) {
-          throw new DOMException("Cancelled", "AbortError");
-        }
+          for (const [index, page] of pages.entries()) {
+            await checkpoint();
+            if (abort.signal.aborted) {
+              throw new DOMException("Cancelled", "AbortError");
+            }
 
-        const bytes = await page.blob.arrayBuffer();
-        const words = enableOcr
-          ? await recognizeImage(page.blob, abort.signal)
-          : [];
-        scanned.push({
-          bytes,
-          height: page.height,
-          mimeType: page.blob.type || "image/jpeg",
-          name: page.name,
-          words,
-          width: page.width,
-        });
-        dispatch({
-          message: enableOcr
-            ? `Reading page ${index + 1} of ${pages.length} on this device`
-            : `Adding page ${index + 1} of ${pages.length}`,
-          progress: Math.round(((index + 1) / pages.length) * 80),
-          type: "progress",
-        });
+            const bytes = await page.blob.arrayBuffer();
+            const words = enableOcr
+              ? await recognizeImage(page.blob, abort.signal)
+              : [];
+            scanned.push({
+              bytes,
+              height: page.height,
+              mimeType: page.blob.type || "image/jpeg",
+              name: page.name,
+              words,
+              width: page.width,
+            });
+            dispatch({
+              message: enableOcr
+                ? `Reading page ${index + 1} of ${pages.length} on this device`
+                : `Adding page ${index + 1} of ${pages.length}`,
+              progress: Math.round(((index + 1) / pages.length) * 80),
+              type: "progress",
+            });
+          }
+
+          dispatch({
+            message: "Writing the local PDF",
+            progress: 90,
+            type: "progress",
+          });
+          return scannedPagesToPdf(scanned, {
+            fit: "fit" satisfies ImageFitMode,
+            margin: 18,
+            orientation,
+            pageSize,
+          });
+        },
+        abort,
+      );
+      if (!result) {
+        dispatch({ type: "cancelled" });
+        return;
       }
-
-      dispatch({
-        message: "Writing the local PDF",
-        progress: 90,
-        type: "progress",
-      });
-      const result = await scannedPagesToPdf(scanned, {
-        fit: "fit" satisfies ImageFitMode,
-        margin: 18,
-        orientation,
-        pageSize,
-      });
 
       if (abort.signal.aborted) {
         throw new DOMException("Cancelled", "AbortError");
@@ -449,6 +502,10 @@ export function ScanDocumentWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls
+        job={job}
+        onRetry={() => void retryAction.current?.()}
+      />
       <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:p-6">
         <p className="text-xs font-bold tracking-wide text-red-600 uppercase">
           Local scanner

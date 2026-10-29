@@ -6,6 +6,7 @@ export type FileErrorCode =
   | "invalid_document"
   | "invalid_pdf"
   | "password_protected_pdf"
+  | "resource_limit"
   | "read_failed";
 
 const defaultMessages: Record<FileErrorCode, string> = {
@@ -18,6 +19,8 @@ const defaultMessages: Record<FileErrorCode, string> = {
   password_protected_pdf:
     "Password-protected PDFs are not supported in this step.",
   read_failed: "This file could not be read by your browser.",
+  resource_limit:
+    "This file exceeds a local processing limit. Split or simplify it and try again.",
 };
 
 export class FilePipelineError extends Error {

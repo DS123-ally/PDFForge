@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { Copy } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -49,8 +51,9 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
   const [localMessage, setLocalMessage] = useState("Ready");
   const [metadata, setMetadata] = useState<PdfMetadata | null>(null);
   const [extractedText, setExtractedText] = useState("");
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const isBusy = state.status === "processing" || localStatus === "processing";
   const canRun = Boolean(selectedFile && !isBusy);
 
@@ -95,7 +98,14 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
     setLocalMessage("Reading metadata locally");
 
     try {
-      setMetadata(await readPdfMetadata(file.file));
+      const result = await job.run([file.file], "pdf", () =>
+        readPdfMetadata(file.file),
+      );
+      if (!result) {
+        setLocalStatus("idle");
+        return;
+      }
+      setMetadata(result);
       setLocalStatus("success");
       setLocalMessage("Metadata is ready.");
     } catch {
@@ -109,10 +119,21 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
     setLocalMessage("Extracting text locally");
 
     try {
-      const text = await extractTextFromPdf(file.file, {
-        ocrEmptyPages,
-        ranges: ranges.trim() || undefined,
-      });
+      const text = await job.run(
+        [file.file],
+        ocrEmptyPages ? "ocr" : "pdf",
+        ({ signal, report }) =>
+          extractTextFromPdf(file.file, {
+            signal,
+            onProgress: report,
+            ocrEmptyPages,
+            ranges: ranges.trim() || undefined,
+          }),
+      );
+      if (text === undefined) {
+        setLocalStatus("idle");
+        return;
+      }
       setExtractedText(text || "No selectable text was found in these pages.");
       setLocalStatus("success");
       setLocalMessage("Text extraction is ready.");
@@ -196,6 +217,7 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void runTool()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}
@@ -245,7 +267,12 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
 
       {state.status !== "idle" && state.status !== "success" ? (
         <div className="mt-8">
-          <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
         </div>
       ) : null}
 

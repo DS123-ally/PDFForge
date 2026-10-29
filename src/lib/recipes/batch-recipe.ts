@@ -1,3 +1,8 @@
+import { assertOutputBudget } from "@/lib/performance/resource-limits";
+import {
+  pageCheckpoint,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import JSZip from "jszip";
 
 import type { PdfWorkerResult } from "@/lib/workers/pdf-worker-types";
@@ -28,15 +33,20 @@ export function validateBatchRecipe(steps: readonly RecipeStep[]) {
 
 export async function createBatchRecipeArchive(
   items: readonly BatchRecipeItem[],
+  options: PageWorkOptions = {},
 ) {
   const zip = new JSZip();
   const usedNames = new Set<string>();
 
+  let bytes = 0;
   for (const item of items) {
+    await pageCheckpoint(options, 0, 0, "Building batch archive");
     if (item.status !== "success" || !item.result?.outputBytes) {
       continue;
     }
 
+    bytes += item.result.outputBytes.byteLength;
+    assertOutputBudget(bytes);
     const filename = uniqueArchiveName(
       item.result.filename ?? "document-recipe.pdf",
       usedNames,
@@ -55,7 +65,15 @@ export async function createBatchRecipeArchive(
     }
   }
 
-  return zip.generateAsync({ type: "arraybuffer", compression: "STORE" });
+  const output = await zip.generateAsync(
+    { type: "arraybuffer", compression: "STORE" },
+    () => {
+      if (options.signal?.aborted)
+        throw new DOMException("Cancelled", "AbortError");
+    },
+  );
+  assertOutputBudget(output.byteLength);
+  return output;
 }
 
 function uniqueArchiveName(name: string, usedNames: Set<string>) {

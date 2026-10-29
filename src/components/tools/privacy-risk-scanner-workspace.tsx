@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -61,6 +63,7 @@ type ListedMatch = Omit<PrivacyRiskMatch, "kind"> & {
 
 export function PrivacyRiskScannerWorkspace() {
   const ocrRunRef = useRef(0);
+  const retryAction = useRef<(() => Promise<void>) | null>(null);
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
@@ -82,6 +85,11 @@ export function PrivacyRiskScannerWorkspace() {
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
+  const runLocal = job.run;
+  useEffect(() => {
+    retryAction.current = null;
+  }, [selectedFile]);
   const accepted = matches.filter((match) => match.decision === "accepted");
   const pendingCount = matches.filter(
     (match) => match.decision === "pending",
@@ -101,6 +109,7 @@ export function PrivacyRiskScannerWorkspace() {
     Boolean(selectedFile && document && report) &&
     pendingCount === 0 &&
     status !== "processing" &&
+    !job.busy &&
     status !== "scanning" &&
     status !== "ocr";
 
@@ -164,6 +173,7 @@ export function PrivacyRiskScannerWorkspace() {
     let cancelled = false;
 
     async function runScan() {
+      retryAction.current = runScan;
       if (!selectedFile || !document) {
         return;
       }
@@ -175,8 +185,19 @@ export function PrivacyRiskScannerWorkspace() {
       setOutput(null);
 
       try {
-        const bytes = await file.file.arrayBuffer();
-        const nextReport = await scanPrivacyRisk(bytes, pdf);
+        const nextReport = await runLocal(
+          [file.file],
+          "pdf",
+          async ({ signal, report, checkpoint }) => {
+            const bytes = await file.file.arrayBuffer();
+            await checkpoint();
+            return scanPrivacyRisk(bytes, pdf, { signal, onProgress: report });
+          },
+        );
+        if (!nextReport) {
+          if (!cancelled) setStatus("idle");
+          return;
+        }
 
         if (cancelled) {
           return;
@@ -210,9 +231,10 @@ export function PrivacyRiskScannerWorkspace() {
     return () => {
       cancelled = true;
     };
-  }, [document, selectedFile]);
+  }, [document, selectedFile, runLocal]);
 
   async function scanTextlessPagesWithOcr() {
+    retryAction.current = scanTextlessPagesWithOcr;
     if (!document || !report || report.textlessPages.length === 0) return;
 
     const run = ++ocrRunRef.current;
@@ -222,21 +244,37 @@ export function PrivacyRiskScannerWorkspace() {
     const completed: number[] = [];
 
     try {
-      for (const pageNumber of report.textlessPages) {
-        setMessage(
-          `Running local English OCR on page ${pageNumber} of ${document.numPages}`,
-        );
-        const { pageSize, runs } = await ocrPdfPage(document, pageNumber);
-        if (run !== ocrRunRef.current) return;
-        found.push(
-          ...findPrivacyRiskMatches(runs, pageSize).map((match) => ({
-            ...match,
-            decision: "pending" as const,
-            id: `ocr-risk-${pageNumber}-${crypto.randomUUID()}`,
-            source: "ocr" as const,
-          })),
-        );
-        completed.push(pageNumber);
+      const done = await runLocal(
+        selectedFile ? [selectedFile.file] : [],
+        "ocr",
+        async ({ signal, checkpoint }) => {
+          for (const pageNumber of report.textlessPages) {
+            await checkpoint();
+            setMessage(
+              `Running local English OCR on page ${pageNumber} of ${document!.numPages}`,
+            );
+            const { pageSize, runs } = await ocrPdfPage(
+              document!,
+              pageNumber,
+              signal,
+            );
+            if (run !== ocrRunRef.current) return;
+            found.push(
+              ...findPrivacyRiskMatches(runs, pageSize).map((match) => ({
+                ...match,
+                decision: "pending" as const,
+                id: `ocr-risk-${pageNumber}-${crypto.randomUUID()}`,
+                source: "ocr" as const,
+              })),
+            );
+            completed.push(pageNumber);
+          }
+          return true;
+        },
+      );
+      if (!done) {
+        setStatus("idle");
+        return;
       }
       setMatches((current) => [
         ...current.filter((match) => match.source !== "ocr"),
@@ -276,6 +314,7 @@ export function PrivacyRiskScannerWorkspace() {
   }
 
   async function exportRedactedPdf() {
+    retryAction.current = exportRedactedPdf;
     if (!selectedFile || !document || !report || pendingCount > 0) {
       return;
     }
@@ -285,85 +324,103 @@ export function PrivacyRiskScannerWorkspace() {
     setOutput(null);
 
     try {
-      const regions = [];
+      const next = await runLocal(
+        [selectedFile.file],
+        "ocr",
+        async ({ signal, report: reportProgress, checkpoint }) => {
+          const regions = [];
 
-      for (const match of accepted) {
-        const page = await document.getPage(match.box.pageNumber);
-        const viewport = page.getViewport({ scale: 1 });
-        regions.push(
-          percentRectToPdfRegion(
-            { height: viewport.height, width: viewport.width },
-            match.box.pageNumber,
-            match.box,
-          ),
-        );
-        page.cleanup();
-      }
+          for (const match of accepted) {
+            await checkpoint();
+            const page = await document!.getPage(match.box.pageNumber);
+            const viewport = page.getViewport({ scale: 1 });
+            regions.push(
+              percentRectToPdfRegion(
+                { height: viewport.height, width: viewport.width },
+                match.box.pageNumber,
+                match.box,
+              ),
+            );
+            page.cleanup();
+          }
 
-      let bytes: ArrayBuffer = await selectedFile.file.arrayBuffer();
-      let totalPages = document.numPages;
+          let bytes: ArrayBuffer = await selectedFile.file.arrayBuffer();
+          let totalPages = document!.numPages;
 
-      if (regions.length > 0 || report.hiddenTextPages.length > 0) {
-        const redacted = await redactPdf(selectedFile.file, {
-          rasterizePages: report.hiddenTextPages,
-          regions,
-          sourceName: selectedFile.file.name,
-        });
-        bytes = redacted.outputBytes;
-        totalPages = redacted.totalPages;
-      }
+          if (regions.length > 0 || report.hiddenTextPages.length > 0) {
+            const redacted = await redactPdf(selectedFile.file, {
+              rasterizePages: report.hiddenTextPages,
+              regions,
+              signal,
+              onProgress: reportProgress,
+              sourceName: selectedFile.file.name,
+            });
+            bytes = redacted.outputBytes;
+            totalPages = redacted.totalPages;
+          }
 
-      const sanitized = await sanitizePdfBuffer(
-        bytes,
-        defaultPrivacySanitizeOptions,
-        selectedFile.file.name,
-      );
-      const textTokens = accepted
-        .filter((match) => match.source === "text")
-        .map((match) => match.text);
-      const redactionCheck =
-        textTokens.length > 0
-          ? await verifyTokensRemovedFromTextLayer(
-              sanitized.outputBytes,
+          const sanitized = await sanitizePdfBuffer(
+            bytes,
+            defaultPrivacySanitizeOptions,
+            selectedFile.file.name,
+          );
+          const textTokens = accepted
+            .filter((match) => match.source === "text")
+            .map((match) => match.text);
+          const redactionCheck =
+            textTokens.length > 0
+              ? await verifyTokensRemovedFromTextLayer(
+                  sanitized.outputBytes,
+                  textTokens,
+                ).catch(() => null)
+              : null;
+          setMessage("Checking the reviewed output locally");
+          const outputCheckReport = await createOutputCheckReport(
+            sanitized.outputBytes,
+            {
+              signal,
+              expectedPageCount: totalPages,
+              manualRegionCount: accepted.filter(
+                (match) => match.source === "manual",
+              ).length,
+              ocrSuggestionCount: accepted.filter(
+                (match) => match.source === "ocr",
+              ).length,
+              ocrTokens: accepted
+                .filter((match) => match.source === "ocr")
+                .map((match) => match.text),
+              onRenderPage: (checked, total) =>
+                setMessage(
+                  `Checking rendered output page ${checked} of ${total}`,
+                ),
+              operations:
+                accepted.length > 0
+                  ? ["redact-pdf", "sanitize-pdf"]
+                  : ["sanitize-pdf"],
+              sanitize: defaultPrivacySanitizeOptions,
+              textCheck: redactionCheck,
               textTokens,
-            ).catch(() => null)
-          : null;
-      setMessage("Checking the reviewed output locally");
-      const outputCheckReport = await createOutputCheckReport(
-        sanitized.outputBytes,
-        {
-          expectedPageCount: totalPages,
-          manualRegionCount: accepted.filter(
-            (match) => match.source === "manual",
-          ).length,
-          ocrSuggestionCount: accepted.filter((match) => match.source === "ocr")
-            .length,
-          ocrTokens: accepted
-            .filter((match) => match.source === "ocr")
-            .map((match) => match.text),
-          onRenderPage: (checked, total) =>
-            setMessage(`Checking rendered output page ${checked} of ${total}`),
-          operations:
-            accepted.length > 0
-              ? ["redact-pdf", "sanitize-pdf"]
-              : ["sanitize-pdf"],
-          sanitize: defaultPrivacySanitizeOptions,
-          textCheck: redactionCheck,
-          textTokens,
-          uninspectedImagePages: report.textlessPages.length,
+              uninspectedImagePages: report.textlessPages.length,
+            },
+          );
+
+          return {
+            bytes: sanitized.outputBytes,
+            filename: createOutputName(selectedFile.file.name, {
+              suffix: accepted.length > 0 ? "redacted" : "sanitized",
+            }),
+            redactedCount: accepted.length,
+            redactionCheck,
+            outputCheckReport,
+            totalPages,
+          };
         },
       );
-
-      setOutput({
-        bytes: sanitized.outputBytes,
-        filename: createOutputName(selectedFile.file.name, {
-          suffix: accepted.length > 0 ? "redacted" : "sanitized",
-        }),
-        redactedCount: accepted.length,
-        redactionCheck,
-        outputCheckReport,
-        totalPages,
-      });
+      if (!next) {
+        setStatus("idle");
+        return;
+      }
+      setOutput(next);
       setStatus("success");
       setMessage("Reviewed PDF is ready");
     } catch (error) {
@@ -425,6 +482,10 @@ export function PrivacyRiskScannerWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls
+        job={job}
+        onRetry={() => void retryAction.current?.()}
+      />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}

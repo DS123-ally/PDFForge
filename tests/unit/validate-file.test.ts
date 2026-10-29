@@ -1,3 +1,4 @@
+import JSZip from "jszip";
 import { PDFDocument } from "pdf-lib";
 import { describe, expect, it } from "vitest";
 
@@ -91,7 +92,11 @@ describe("validateFiles", () => {
 
   it("accepts a docx zip and a markdown file for their tools", async () => {
     const docx = new File(
-      [new Uint8Array([0x50, 0x4b, 0x03, 0x04])],
+      [
+        await new JSZip()
+          .file("word/document.xml", "<document/>")
+          .generateAsync({ type: "arraybuffer" }),
+      ],
       "notes.docx",
     );
     const markdown = new File(["# Notes"], "notes.md");

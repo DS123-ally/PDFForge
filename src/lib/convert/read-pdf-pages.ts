@@ -1,3 +1,7 @@
+import {
+  pageCheckpoint,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import { pdfToImages } from "@/lib/pdf/pdf-to-images";
 import { getPdfJs } from "@/lib/pdf/pdfjs";
 import {
@@ -8,7 +12,7 @@ import {
 
 export async function readPdfConvertPages(
   file: File,
-  options: {
+  options: PageWorkOptions & {
     includePageImages: boolean;
     pages: readonly number[];
     scale: number;
@@ -28,6 +32,12 @@ export async function readPdfConvertPages(
     const pages: ConvertPage[] = [];
 
     for (const pageNumber of options.pages) {
+      await pageCheckpoint(
+        options,
+        pages.length,
+        options.pages.length,
+        `Reading page ${pages.length + 1} of ${options.pages.length}`,
+      );
       if (pageNumber < 1 || pageNumber > document.numPages) {
         throw new Error(`Choose pages between 1 and ${document.numPages}.`);
       }
@@ -70,6 +80,7 @@ export async function readPdfConvertPages(
     }
 
     const images = await pdfToImages(file, {
+      ...options,
       format: "png",
       pages: options.pages,
       quality: 0.92,

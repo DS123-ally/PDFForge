@@ -19,6 +19,7 @@ export class PdfWorkerClient {
   private resolveRasterSupport: (supported: boolean) => void = () => undefined;
   private terminated = false;
   private cancelled = new Set<string>();
+  private pendingRecipe: Promise<void> | null = null;
 
   constructor({ onMessage, onError }: WorkerHandlers) {
     this.onMessage = onMessage;
@@ -33,9 +34,14 @@ export class PdfWorkerClient {
       },
     );
     this.setHandler(onMessage);
-    if (onError) {
-      this.worker.onerror = onError;
-    }
+    this.worker.onerror = (event) => {
+      this.resolveRasterSupport(false);
+      onError?.(event);
+    };
+    this.worker.onmessageerror = () => {
+      this.resolveRasterSupport(false);
+      onError?.(new ErrorEvent("error"));
+    };
   }
 
   setHandler(onMessage: WorkerHandlers["onMessage"]) {
@@ -61,7 +67,11 @@ export class PdfWorkerClient {
       operation === "recipe" &&
       options?.recipe?.steps.some((step) => step.type === "scan-redact-pii")
     ) {
-      void this.prepareRecipe(id, files, options);
+      const task = this.prepareRecipe(id, files, options);
+      this.pendingRecipe = task;
+      void task.finally(() => {
+        if (this.pendingRecipe === task) this.pendingRecipe = null;
+      });
       return;
     }
     this.send(id, files, operation, options);
@@ -95,6 +105,7 @@ export class PdfWorkerClient {
     this.terminated = true;
     this.resolveRasterSupport(false);
     this.worker.terminate();
+    return this.pendingRecipe ?? Promise.resolve();
   }
 
   private async prepareRecipe(
@@ -102,16 +113,15 @@ export class PdfWorkerClient {
     files: PdfWorkerFile[],
     options: PdfWorkerOptions,
   ) {
-    const rasterization = await this.rasterSupport;
-    if (this.terminated || this.cancelled.has(id)) return;
-    if (rasterization) {
-      this.send(id, files, "recipe", options);
-      return;
-    }
-
-    // Use the identical local pipeline with DOM canvases when the worker
-    // cannot rasterize. No document bytes are sent to any service.
     try {
+      const rasterization = await this.rasterSupport;
+      if (this.terminated || this.cancelled.has(id)) return;
+      if (rasterization) {
+        this.send(id, files, "recipe", options);
+        return;
+      }
+
+      // Use DOM canvases when worker rasterization is unavailable.
       const { runRecipe } = await import("@/lib/recipes/run-recipe");
       const result = await runRecipe(files, options.recipe!.steps, {
         isCancelled: () => this.terminated || this.cancelled.has(id),

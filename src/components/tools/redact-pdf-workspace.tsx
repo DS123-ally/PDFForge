@@ -1,4 +1,8 @@
 "use client";
+import { boundedRenderScale } from "@/lib/performance/resource-limits";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
+
 import {
   WorkspaceOptions,
   WorkspacePreview,
@@ -67,9 +71,12 @@ export function RedactPdfWorkspace() {
     totalPages: number;
   } | null>(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
+  const runLocal = job.run;
   const canRedact =
     Boolean(selectedFile && document && regions.length > 0) &&
-    status !== "processing";
+    status !== "processing" &&
+    !job.busy;
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
@@ -154,39 +161,57 @@ export function RedactPdfWorkspace() {
     setOutput(null);
 
     try {
-      const pdfRegions: RedactionRegion[] = [];
+      const next = await runLocal(
+        [selectedFile.file],
+        "ocr",
+        async ({ signal, report: reportProgress, checkpoint }) => {
+          const pdfRegions: RedactionRegion[] = [];
 
-      for (const region of regions) {
-        const page = await document.getPage(region.pageNumber);
-        const viewport = page.getViewport({ scale: 1 });
-        pdfRegions.push(
-          percentRectToPdfRegion(
-            { height: viewport.height, width: viewport.width },
-            region.pageNumber,
-            region,
-          ),
-        );
-        page.cleanup();
+          for (const region of regions) {
+            await checkpoint();
+            const page = await document!.getPage(region.pageNumber);
+            const viewport = page.getViewport({ scale: 1 });
+            pdfRegions.push(
+              percentRectToPdfRegion(
+                { height: viewport.height, width: viewport.width },
+                region.pageNumber,
+                region,
+              ),
+            );
+            page.cleanup();
+          }
+
+          const result = await redactPdf(selectedFile.file, {
+            regions: pdfRegions,
+            signal,
+            onProgress: reportProgress,
+            sourceName: selectedFile.file.name,
+          });
+          setMessage("Checking the redacted output locally");
+          const report = await createOutputCheckReport(result.outputBytes, {
+            signal,
+            expectedPageCount: result.totalPages,
+            manualRegionCount: regions.length,
+            onRenderPage: (checked, total) =>
+              setMessage(
+                `Checking rendered output page ${checked} of ${total}`,
+              ),
+            operations: ["redact-pdf"],
+          });
+
+          return {
+            bytes: result.outputBytes,
+            filename: result.filename,
+            report,
+            totalPages: result.totalPages,
+          };
+        },
+      );
+      if (!next) {
+        setStatus("idle");
+        return;
       }
-
-      const result = await redactPdf(selectedFile.file, {
-        regions: pdfRegions,
-        sourceName: selectedFile.file.name,
-      });
-      setMessage("Checking the redacted output locally");
-      const report = await createOutputCheckReport(result.outputBytes, {
-        expectedPageCount: result.totalPages,
-        manualRegionCount: regions.length,
-        onRenderPage: (checked, total) =>
-          setMessage(`Checking rendered output page ${checked} of ${total}`),
-        operations: ["redact-pdf"],
-      });
-      setOutput({
-        bytes: result.outputBytes,
-        filename: result.filename,
-        report,
-        totalPages: result.totalPages,
-      });
+      setOutput(next);
       setStatus("success");
       setMessage("Redacted PDF is ready");
     } catch (error) {
@@ -218,6 +243,7 @@ export function RedactPdfWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void runRedaction()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}
@@ -394,7 +420,10 @@ function RedactPagePreview({
 
     async function renderPage(renderCanvas: HTMLCanvasElement) {
       const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1.15 });
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: boundedRenderScale(base.width, base.height, 1.15),
+      });
       const context = renderCanvas.getContext("2d", { alpha: false });
 
       if (!context || cancelled) {

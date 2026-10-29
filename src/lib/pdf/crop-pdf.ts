@@ -1,3 +1,12 @@
+import {
+  boundedRenderScale,
+  assertOutputBudget,
+} from "@/lib/performance/resource-limits";
+import {
+  pageCheckpoint,
+  renderPdfPage,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import { PDFDocument, type PDFPage } from "pdf-lib";
 import type { PDFPageProxy } from "pdfjs-dist";
 
@@ -46,7 +55,6 @@ export const defaultCropRect: CropRect = {
 };
 
 const maxPicturePages = 80;
-const maxEdge = 4096;
 const pictureQuality = 0.82;
 const pictureScale = 1.5;
 
@@ -67,7 +75,7 @@ export type CropResult = {
 
 export async function cropPdf(
   bytes: Uint8Array,
-  options: {
+  options: PageWorkOptions & {
     mode: CropMode;
     rect: CropRect;
     selection?: PdfPageSelection;
@@ -81,10 +89,22 @@ export async function cropPdf(
   }
 
   if (options.mode === "pictures") {
-    return cropAsPictures(bytes, rect, options.selection, options.sourceName);
+    return cropAsPictures(
+      bytes,
+      rect,
+      options.selection,
+      options.sourceName,
+      options,
+    );
   }
 
-  return cropAsBoxes(bytes, rect, options.selection, options.sourceName);
+  return cropAsBoxes(
+    bytes,
+    rect,
+    options.selection,
+    options.sourceName,
+    options,
+  );
 }
 
 export function normalizeCropRect(rect: CropRect): CropRect {
@@ -101,12 +121,14 @@ async function cropAsBoxes(
   rect: CropRect,
   selection: PdfPageSelection | undefined,
   sourceName?: string,
+  work: PageWorkOptions = {},
 ): Promise<CropResult> {
   const source = await loadSource(bytes);
   const selected = selectedPages(selection, source.getPageCount());
   const output = await PDFDocument.create();
 
   for (let index = 0; index < source.getPageCount(); index += 1) {
+    await pageCheckpoint(work, index + 1, source.getPageCount());
     const [copied] = await output.copyPages(source, [index]);
 
     if (selected.has(index + 1)) {
@@ -134,6 +156,7 @@ async function cropAsPictures(
   rect: CropRect,
   selection: PdfPageSelection | undefined,
   sourceName?: string,
+  work: PageWorkOptions = {},
 ): Promise<CropResult> {
   const source = await loadSource(bytes);
   const selected = selectedPages(selection, source.getPageCount());
@@ -156,8 +179,10 @@ async function cropAsPictures(
     const document = await loadingTask.promise;
     const output = await PDFDocument.create();
     let clamped = false;
+    let encodedBytes = 0;
 
     for (let index = 0; index < source.getPageCount(); index += 1) {
+      await pageCheckpoint(work, index + 1, source.getPageCount());
       const pageNumber = index + 1;
 
       if (!selected.has(pageNumber)) {
@@ -167,9 +192,16 @@ async function cropAsPictures(
       }
 
       const page = await document.getPage(pageNumber);
-      const cropped = await renderCroppedPage(page, rect, pictureScale);
+      const cropped = await renderCroppedPage(
+        page,
+        rect,
+        pictureScale,
+        work.signal,
+      );
       page.cleanup();
       clamped = clamped || cropped.clamped;
+      encodedBytes += cropped.jpeg.byteLength;
+      assertOutputBudget(encodedBytes);
       const image = await output.embedJpg(cropped.jpeg);
       const pdfPage = output.addPage([cropped.width, cropped.height]);
       pdfPage.drawImage(image, {
@@ -219,79 +251,88 @@ async function renderCroppedPage(
   page: PDFPageProxy,
   rect: CropRect,
   scale: number,
+  signal?: AbortSignal,
 ) {
   const base = page.getViewport({ scale: 1 });
-  let renderScale = scale;
-
-  if (
-    base.width * renderScale > maxEdge ||
-    base.height * renderScale > maxEdge
-  ) {
-    renderScale = Math.min(maxEdge / base.width, maxEdge / base.height);
-  }
+  const renderScale = boundedRenderScale(base.width, base.height, scale);
 
   const viewport = page.getViewport({ scale: renderScale });
   const canvas = createCanvas(
     Math.max(1, Math.floor(viewport.width)),
     Math.max(1, Math.floor(viewport.height)),
   );
-  const context = get2dContext(canvas);
+  let crop: ReturnType<typeof createCanvas> | undefined;
+  try {
+    const context = get2dContext(canvas);
 
-  if (!context) {
-    throw new CropPdfError("This browser cannot redraw PDF pages.");
+    if (!context) {
+      throw new CropPdfError("This browser cannot redraw PDF pages.");
+    }
+
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    await renderPdfPage(
+      page,
+      {
+        canvas: canvas as HTMLCanvasElement,
+        canvasContext: context as CanvasRenderingContext2D,
+        viewport,
+      },
+      signal,
+    );
+
+    const sourceX = Math.floor((rect.left / 100) * canvas.width);
+    const sourceY = Math.floor((rect.top / 100) * canvas.height);
+    const sourceWidth = Math.max(
+      1,
+      Math.floor((rect.width / 100) * canvas.width),
+    );
+    const sourceHeight = Math.max(
+      1,
+      Math.floor((rect.height / 100) * canvas.height),
+    );
+    crop = createCanvas(sourceWidth, sourceHeight);
+    const cropContext = get2dContext(crop);
+
+    if (!cropContext) {
+      throw new CropPdfError("This browser cannot redraw PDF pages.");
+    }
+
+    cropContext.fillStyle = "#ffffff";
+    cropContext.fillRect(0, 0, sourceWidth, sourceHeight);
+    cropContext.drawImage(
+      canvas,
+      sourceX,
+      sourceY,
+      sourceWidth,
+      sourceHeight,
+      0,
+      0,
+      sourceWidth,
+      sourceHeight,
+    );
+    canvas.width = 0;
+    canvas.height = 0;
+
+    const jpeg = await canvasToJpeg(crop, pictureQuality);
+    crop.width = 0;
+    crop.height = 0;
+
+    return {
+      clamped: renderScale < scale,
+      height: sourceHeight / renderScale,
+      jpeg,
+      width: sourceWidth / renderScale,
+    };
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+    if (crop) {
+      crop.width = 0;
+      crop.height = 0;
+    }
+    page.cleanup();
   }
-
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({
-    canvas: canvas as HTMLCanvasElement,
-    canvasContext: context as CanvasRenderingContext2D,
-    viewport,
-  }).promise;
-
-  const sourceX = Math.floor((rect.left / 100) * canvas.width);
-  const sourceY = Math.floor((rect.top / 100) * canvas.height);
-  const sourceWidth = Math.max(
-    1,
-    Math.floor((rect.width / 100) * canvas.width),
-  );
-  const sourceHeight = Math.max(
-    1,
-    Math.floor((rect.height / 100) * canvas.height),
-  );
-  const crop = createCanvas(sourceWidth, sourceHeight);
-  const cropContext = get2dContext(crop);
-
-  if (!cropContext) {
-    throw new CropPdfError("This browser cannot redraw PDF pages.");
-  }
-
-  cropContext.fillStyle = "#ffffff";
-  cropContext.fillRect(0, 0, sourceWidth, sourceHeight);
-  cropContext.drawImage(
-    canvas,
-    sourceX,
-    sourceY,
-    sourceWidth,
-    sourceHeight,
-    0,
-    0,
-    sourceWidth,
-    sourceHeight,
-  );
-  canvas.width = 0;
-  canvas.height = 0;
-
-  const jpeg = await canvasToJpeg(crop, pictureQuality);
-  crop.width = 0;
-  crop.height = 0;
-
-  return {
-    clamped: renderScale < scale,
-    height: sourceHeight / renderScale,
-    jpeg,
-    width: sourceWidth / renderScale,
-  };
 }
 
 function selectedPages(

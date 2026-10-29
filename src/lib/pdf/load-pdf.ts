@@ -16,7 +16,8 @@ export async function loadPdf(source: Blob | ArrayBuffer | Uint8Array) {
     const { PDFDocument, ParseSpeeds } = await import("pdf-lib");
 
     return await PDFDocument.load(bytes, {
-      parseSpeed: ParseSpeeds.Fastest,
+      parseSpeed:
+        typeof window === "undefined" ? ParseSpeeds.Fastest : ParseSpeeds.Slow,
       updateMetadata: false,
     });
   } catch (error) {

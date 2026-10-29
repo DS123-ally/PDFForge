@@ -1,4 +1,8 @@
 "use client";
+import { boundedRenderScale } from "@/lib/performance/resource-limits";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
+
 import {
   WorkspaceOptions,
   WorkspacePreview,
@@ -60,11 +64,13 @@ export function CropPdfWorkspace() {
     warnings: string[];
   } | null>(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const canCrop =
     Boolean(selectedFile && document) &&
     rect.width >= 2 &&
     rect.height >= 2 &&
-    status !== "processing";
+    status !== "processing" &&
+    !job.busy;
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
@@ -128,16 +134,29 @@ export function CropPdfWorkspace() {
     setOutput(null);
 
     try {
-      const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
-      const result = await cropPdf(bytes, {
-        mode,
-        rect,
-        selection:
-          selectionMode === "custom"
-            ? { mode: "custom", ranges }
-            : { mode: "all" },
-        sourceName: selectedFile.file.name,
-      });
+      const result = await job.run(
+        [selectedFile.file],
+        mode === "pictures" ? "render" : "pdf",
+        async ({ signal, report, checkpoint }) => {
+          const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
+          await checkpoint();
+          return cropPdf(bytes, {
+            signal,
+            onProgress: report,
+            mode,
+            rect,
+            selection:
+              selectionMode === "custom"
+                ? { mode: "custom", ranges }
+                : { mode: "all" },
+            sourceName: selectedFile.file.name,
+          });
+        },
+      );
+      if (!result) {
+        setStatus("idle");
+        return;
+      }
       setOutput({
         bytes: result.bytes,
         filename: result.filename,
@@ -166,6 +185,7 @@ export function CropPdfWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void crop()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}
@@ -385,7 +405,10 @@ function CropPagePreview({
 
     async function renderPage(renderCanvas: HTMLCanvasElement) {
       const page = await document.getPage(pageNumber);
-      const viewport = page.getViewport({ scale: 1.15 });
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({
+        scale: boundedRenderScale(base.width, base.height, 1.15),
+      });
       const context = renderCanvas.getContext("2d", { alpha: false });
 
       if (!context || cancelled) {

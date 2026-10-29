@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useCallback, useState } from "react";
 
@@ -30,8 +32,9 @@ export function PrivacyInspectorWorkspace() {
   const [scanning, setScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState(0);
   const [options, setOptions] = useState(defaultPrivacySanitizeOptions);
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const isBusy = scanning || state.status === "processing";
   const canScan = Boolean(selectedFile && !isBusy);
   const canSanitize = Boolean(selectedFile && report && !isBusy);
@@ -59,15 +62,24 @@ export function PrivacyInspectorWorkspace() {
     reset();
 
     try {
-      const bytes = await selectedFile.file.arrayBuffer();
-      setReport(
-        await auditPdfPrivacy(bytes, {
-          onTextPageChecked: (checkedPages, totalPages) => {
-            const progress = 10 + Math.round((checkedPages / totalPages) * 80);
-            setScanProgress((current) => Math.max(current, progress));
-          },
-        }),
+      const next = await job.run(
+        [selectedFile.file],
+        "pdf",
+        async ({ signal, checkpoint }) => {
+          const bytes = await selectedFile.file.arrayBuffer();
+          await checkpoint();
+          return auditPdfPrivacy(bytes, {
+            signal,
+            onTextPageChecked: (checkedPages, totalPages) => {
+              const progress =
+                10 + Math.round((checkedPages / totalPages) * 80);
+              setScanProgress((current) => Math.max(current, progress));
+            },
+          });
+        },
       );
+      if (!next) return;
+      setReport(next);
       setScanProgress(100);
     } catch {
       setScanError("PDFForge could not audit this PDF locally.");
@@ -112,6 +124,7 @@ export function PrivacyInspectorWorkspace() {
 
   return (
     <div className="space-y-8 pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void scanPdf()} />
       <FileUploader
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
@@ -152,7 +165,7 @@ export function PrivacyInspectorWorkspace() {
       ) : null}
 
       {state.status === "processing" ? (
-        <ProcessingCard onCancel={cancel} state={state} />
+        <ProcessingCard onCancel={cancel} onRetry={retry} state={state} />
       ) : null}
 
       {scanError ? (

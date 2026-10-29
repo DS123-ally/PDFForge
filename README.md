@@ -191,6 +191,7 @@ npm run build           # Optimized production build
 npx playwright install chromium firefox webkit
 npm run test:e2e        # Playwright against the built app
 npm run test:dev        # Development hydration, chunk caching, and PWA-to-dev recovery
+npm run benchmark       # Synthetic processing measurements in all three browsers
 npm run audit           # Production dependency audit, high severity+
 npm run release:check   # Release and deployment checks
 ```
@@ -216,6 +217,8 @@ Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The [production overlay](do
 Import this repository with its root as the project directory. [`next.config.ts`](next.config.ts) enables standalone output outside Vercel and omits it on Vercel. Set `NEXT_PUBLIC_SITE_URL` to the public origin for canonical URLs; Vercel URL variables are a fallback.
 
 ## Limits and maintenance notes
+
+File preflight, per-tab processing concurrency, cancellation, memory/canvas budgets and repeatable browser measurements are documented in [processing performance](docs/processing-performance.md).
 
 - The default picker limit is **100 MiB per file**. Page count, canvas size, ZIP assembly, and browser memory can impose additional practical limits. An 81-page picture-compression case is tested, but there is no universal unlimited-pages guarantee.
 - Target-size compression is best effort. Lossless mode never silently rasterizes; picture mode changes document fidelity. Review the actual byte count and downloaded pages before sharing.

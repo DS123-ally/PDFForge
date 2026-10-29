@@ -1,3 +1,4 @@
+import { ResourceLimitError } from "@/lib/performance/resource-limits";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { editPdfBuffer } from "@/lib/pdf/edit-pdf";
 import { imagesToPdf } from "@/lib/pdf/images-to-pdf";
@@ -442,6 +443,13 @@ function isCancelledError(error: unknown) {
 }
 
 function toWorkerError(id: string, error: unknown): PdfWorkerResponse {
+  if (error instanceof ResourceLimitError)
+    return {
+      id,
+      type: "error",
+      code: "resource_limit",
+      message: error.message,
+    };
   if (error instanceof PdfPasswordProtectedError) {
     return {
       code: "password_protected_pdf",

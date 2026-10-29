@@ -1,4 +1,7 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
+
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import { useCallback, useMemo, useState } from "react";
@@ -49,7 +52,9 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     return new File([buffer], output.filename, { type: "application/pdf" });
   }, [kind, output]);
   const selectedFile = files[0];
-  const canConvert = Boolean(selectedFile) && status !== "processing";
+  const job = useLocalOperation(selectedFile);
+  const canConvert =
+    Boolean(selectedFile) && status !== "processing" && !job.busy;
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
     setOutput(null);
@@ -71,13 +76,23 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     setOutput(null);
 
     try {
-      const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
-      const result =
-        kind === "docx"
-          ? await (
-              await import("@/lib/convert/docx-layout-pdf")
-            ).renderDocxLayoutToPdf(bytes, setMessage)
-          : await convertSourceToPdf(bytes, kind);
+      const result = await job.run(
+        [selectedFile.file],
+        "conversion",
+        async ({ signal, checkpoint }) => {
+          const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
+          await checkpoint();
+          return kind === "docx"
+            ? await (
+                await import("@/lib/convert/docx-layout-pdf")
+              ).renderDocxLayoutToPdf(bytes, setMessage, signal)
+            : await convertSourceToPdf(bytes, kind);
+        },
+      );
+      if (!result) {
+        setStatus("idle");
+        return;
+      }
       setOutput({
         bytes: result.bytes,
         filename: createOutputName(selectedFile.file.name, {
@@ -110,6 +125,7 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void createPdf()} />
       <FileUploader
         acceptedTypes={[kind]}
         clearSignal={clearSignal}

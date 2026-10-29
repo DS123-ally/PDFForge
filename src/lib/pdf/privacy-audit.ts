@@ -1,3 +1,4 @@
+import { pageCheckpoint } from "@/lib/performance/page-work";
 import {
   PDFArray,
   PDFDict,
@@ -64,6 +65,7 @@ export type DocumentInspection = {
 };
 
 type PrivacyAuditOptions = {
+  signal?: AbortSignal;
   onTextPageChecked?: (checkedPages: number, totalPages: number) => void;
 };
 
@@ -84,7 +86,12 @@ export async function auditPdfPrivacy(
   const forms = readFormFields(pdf);
   const formFields = forms.fields;
   const incrementalEofCount = countEofMarkers(raw);
-  const hidden = await readHiddenText(bytes, pdf, options.onTextPageChecked);
+  const hidden = await readHiddenText(
+    bytes,
+    pdf,
+    options.onTextPageChecked,
+    options.signal,
+  );
   const leftover = readIncrementalLeftovers(raw, hidden.visibleText);
   const exif = readEmbeddedImageExif(pdf);
   const annotationCount = countAnnotations(pdf);
@@ -492,6 +499,7 @@ async function readHiddenText(
   bytes: Uint8Array,
   pdf: PDFDocument,
   onPageChecked?: (checkedPages: number, totalPages: number) => void,
+  signal?: AbortSignal,
 ) {
   const items: string[] = [];
   const visibleChunks: string[] = [];
@@ -511,6 +519,7 @@ async function readHiddenText(
       const document = await loadingTask.promise;
       try {
         for (let pageNumber = 1; pageNumber <= pageCount; pageNumber += 1) {
+          await pageCheckpoint({ signal }, pageNumber, pageCount);
           const page = await document.getPage(pageNumber);
           try {
             const viewport = page.getViewport({ scale: 1 });

@@ -1,3 +1,7 @@
+import {
+  pageCheckpoint,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 
 import type { PiiMatchBox, TextRun } from "@/lib/pdf/find-pii";
@@ -250,11 +254,18 @@ export function findPrivacyRiskMatches(
 export async function scanPrivacyRisk(
   source: ArrayBuffer | Uint8Array,
   document: PDFDocumentProxy,
+  work: PageWorkOptions = {},
 ) {
   const matches: PrivacyRiskMatch[] = [];
   const textlessPages: number[] = [];
 
   for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
+    await pageCheckpoint(
+      work,
+      pageNumber,
+      document.numPages,
+      "Scanning document text",
+    );
     const page = await document.getPage(pageNumber);
     const viewport = page.getViewport({ scale: 1 });
     const content = await page.getTextContent();

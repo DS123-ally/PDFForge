@@ -1,4 +1,7 @@
 "use client";
+import { localJobQueue, throwIfAborted } from "@/lib/performance/job-queue";
+import { assertWorkload } from "@/lib/performance/preflight";
+import { assertOutputBudget } from "@/lib/performance/resource-limits";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -122,7 +125,24 @@ export function useBatchRecipeProcessor() {
             progress: 0,
             message: "Reading PDF",
           });
+          let lease:
+            Awaited<ReturnType<typeof localJobQueue.acquire>> | undefined;
           try {
+            lease = await localJobQueue.acquire(
+              "batch",
+              controller.signal,
+              (position) =>
+                updateItem(item.fileId, {
+                  message: `Waiting for local job · queue position ${position}`,
+                }),
+            );
+            throwIfAborted(controller.signal);
+            assertWorkload(
+              [selectedFile.file],
+              frozenSteps.some((step) => step.type === "scan-redact-pii")
+                ? "ocr"
+                : "pdf",
+            );
             const bytes = await selectedFile.file.arrayBuffer();
             if (controller.signal.aborted) break;
             const result = await runOneRecipe(
@@ -137,6 +157,15 @@ export function useBatchRecipeProcessor() {
               },
             );
             if (controller.signal.aborted || runId !== runIdRef.current) break;
+            if (result.outputBytes)
+              assertOutputBudget(result.outputBytes.byteLength);
+            assertOutputBudget(
+              itemsRef.current.reduce(
+                (sum, item) =>
+                  sum + (item.result?.outputBytes?.byteLength ?? 0),
+                result.outputBytes?.byteLength ?? 0,
+              ),
+            );
             updateItem(item.fileId, {
               status: "success",
               progress: 100,
@@ -153,6 +182,7 @@ export function useBatchRecipeProcessor() {
                   : "This PDF could not be processed.",
             });
           } finally {
+            lease?.release();
             if (runId === runIdRef.current) workerRef.current = null;
           }
         }
@@ -186,10 +216,11 @@ function runOneRecipe(
       if (settled) return;
       settled = true;
       signal.removeEventListener("abort", onAbort);
-      worker?.terminate();
-      if (error) reject(error);
-      else if (result?.outputBytes) resolve(result);
-      else reject(new Error("The recipe produced no PDF."));
+      void Promise.resolve(worker?.terminate()).finally(() => {
+        if (error) reject(error);
+        else if (result?.outputBytes) resolve(result);
+        else reject(new Error("The recipe produced no PDF."));
+      });
     };
     const onAbort = () => finish(undefined, new Error("Processing cancelled"));
     signal.addEventListener("abort", onAbort, { once: true });

@@ -1,7 +1,9 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { Download } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   FileUploader,
@@ -32,6 +34,7 @@ type ExportStatus = "idle" | "processing" | "success" | "error";
 const highResolutionPageWarning = 20;
 
 export function PdfToImagesWorkspace() {
+  const retryAction = useRef<(() => Promise<void>) | null>(null);
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
   const [selectionMode, setSelectionMode] = useState<"all" | "custom">("all");
@@ -43,6 +46,10 @@ export function PdfToImagesWorkspace() {
   const [message, setMessage] = useState("Ready");
   const [outputs, setOutputs] = useState<PdfImageOutput[]>([]);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
+  useEffect(() => {
+    retryAction.current = null;
+  }, [selectedFile]);
   const selectedPages = useMemo(() => {
     if (!selectedFile?.pageCount) {
       return [];
@@ -67,7 +74,8 @@ export function PdfToImagesWorkspace() {
   const canExport =
     Boolean(selectedFile) &&
     selectedPages.length > 0 &&
-    status !== "processing";
+    status !== "processing" &&
+    !job.busy;
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
@@ -77,6 +85,7 @@ export function PdfToImagesWorkspace() {
   }, []);
 
   async function exportImages() {
+    retryAction.current = exportImages;
     if (!selectedFile || selectedPages.length === 0) {
       return;
     }
@@ -86,17 +95,30 @@ export function PdfToImagesWorkspace() {
     setOutputs([]);
 
     try {
-      const nextOutputs = await pdfToImages(selectedFile.file, {
-        format,
-        pages: selectedPages,
-        quality,
-        scale,
-        sourceName: selectedFile.file.name,
-      });
+      const nextOutputs = await job.run(
+        [selectedFile.file],
+        "render",
+        ({ signal, report }) =>
+          pdfToImages(selectedFile.file, {
+            signal,
+            onProgress: report,
+            format,
+            pages: selectedPages,
+            quality,
+            scale,
+            sourceName: selectedFile.file.name,
+          }),
+      );
+      if (!nextOutputs) {
+        setStatus("idle");
+        return;
+      }
 
       setOutputs(nextOutputs);
       setStatus("success");
-      setMessage(`${nextOutputs.length} images are ready to download.`);
+      setMessage(
+        `${nextOutputs.length} images are ready to download.${nextOutputs.some((image) => (image.renderedScale ?? scale) < scale) ? " Some pages were rendered at a lower resolution to fit the local canvas budget." : ""}`,
+      );
     } catch (error) {
       setStatus("error");
       setMessage(
@@ -112,12 +134,30 @@ export function PdfToImagesWorkspace() {
   }
 
   async function downloadZip() {
+    retryAction.current = downloadZip;
     if (!selectedFile || outputs.length === 0) {
       return;
     }
 
-    const zip = await createImagesZip(outputs, selectedFile.file.name);
-    createDownload(zip.bytes, { filename: zip.filename });
+    try {
+      const zip = await job.run(
+        [selectedFile.file],
+        "pdf",
+        ({ signal, report }) =>
+          createImagesZip(outputs, selectedFile.file.name, {
+            signal,
+            onProgress: report,
+          }),
+      );
+      if (zip) createDownload(zip.bytes, { filename: zip.filename });
+    } catch (error) {
+      setStatus("error");
+      setMessage(
+        error instanceof Error
+          ? error.message
+          : "The ZIP could not be created.",
+      );
+    }
   }
 
   function processAnother() {
@@ -130,6 +170,10 @@ export function PdfToImagesWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls
+        job={job}
+        onRetry={() => void retryAction.current?.()}
+      />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}

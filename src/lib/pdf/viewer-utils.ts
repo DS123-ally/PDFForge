@@ -2,6 +2,7 @@ import {
   getCanvasPixelCap,
   getPreviewScaleFactor,
 } from "@/lib/performance/memory";
+import { boundedRenderScale } from "@/lib/performance/resource-limits";
 
 export const minZoom = 0.5;
 export const maxZoom = 2;
@@ -35,9 +36,10 @@ export function getCanvasPixelSize(
   height: number,
   devicePixelRatio = 1,
 ) {
-  const outputScale = Math.min(
-    Math.max(devicePixelRatio, 1),
-    getCanvasPixelCap(),
+  const outputScale = boundedRenderScale(
+    width,
+    height,
+    Math.min(Math.max(devicePixelRatio, 1), getCanvasPixelCap()),
   );
 
   return {

@@ -1,3 +1,8 @@
+import { assertOutputBudget } from "@/lib/performance/resource-limits";
+import {
+  pageCheckpoint,
+  type PageWorkOptions,
+} from "@/lib/performance/page-work";
 import { buildDocx } from "@/lib/convert/docx";
 import { buildHtml } from "@/lib/convert/html";
 import { fillEmptyPagesWithOcr } from "@/lib/convert/ocr-empty-pages";
@@ -38,7 +43,7 @@ export const convertTargetMeta: Record<
 
 export async function convertPdfDocument(
   file: File,
-  options: {
+  options: PageWorkOptions & {
     includePageImages: boolean;
     ocrEmptyPages?: boolean;
     pages: readonly number[];
@@ -49,6 +54,7 @@ export async function convertPdfDocument(
   const scale = options.scale ?? 1.5;
   const ocrEmptyPages = options.ocrEmptyPages ?? true;
   const pages = await readPdfConvertPages(file, {
+    ...options,
     includePageImages: options.includePageImages,
     pages: options.pages,
     scale,
@@ -56,10 +62,17 @@ export async function convertPdfDocument(
 
   if (ocrEmptyPages) {
     await fillEmptyPagesWithOcr(file, pages, {
+      ...options,
       keepImages: options.includePageImages,
       scale,
     });
   }
+  await pageCheckpoint(
+    options,
+    pages.length,
+    pages.length,
+    "Building converted document",
+  );
   const title = file.name.replace(/\.pdf$/i, "") || "document";
   const meta = convertTargetMeta[options.target];
   const bytes =
@@ -71,6 +84,13 @@ export async function convertPdfDocument(
           ? await buildPptx(pages, title)
           : new TextEncoder().encode(buildHtml(pages, title));
 
+  assertOutputBudget(bytes.byteLength);
+  await pageCheckpoint(
+    options,
+    pages.length,
+    pages.length,
+    "Converted document ready",
+  );
   return {
     bytes,
     filename: createOutputName(file.name, {

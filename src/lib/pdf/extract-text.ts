@@ -1,3 +1,4 @@
+import type { PageWorkOptions } from "@/lib/performance/page-work";
 import { fillEmptyPagesWithOcr } from "@/lib/convert/ocr-empty-pages";
 import { readPdfConvertPages } from "@/lib/convert/read-pdf-pages";
 import { getPdfJs } from "@/lib/pdf/pdfjs";
@@ -6,7 +7,7 @@ import {
   parsePageRanges,
 } from "@/lib/pdf/page-ranges";
 
-export type ExtractTextOptions = {
+export type ExtractTextOptions = PageWorkOptions & {
   ocrEmptyPages?: boolean;
   ranges?: string;
 };
@@ -35,6 +36,7 @@ export async function extractTextFromPdf(
     await document.cleanup();
 
     const pages = await readPdfConvertPages(file, {
+      ...options,
       includePageImages: false,
       pages: pageNumbers,
       scale: 1.5,
@@ -42,6 +44,7 @@ export async function extractTextFromPdf(
 
     if (options.ocrEmptyPages !== false) {
       await fillEmptyPagesWithOcr(file, pages, {
+        ...options,
         keepImages: false,
         scale: 1.5,
       });

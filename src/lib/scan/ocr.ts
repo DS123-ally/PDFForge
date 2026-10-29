@@ -37,17 +37,35 @@ export async function recognizeImage(
   image: Blob,
   signal?: AbortSignal,
 ): Promise<OcrWord[]> {
+  if (signal?.aborted) throw new DOMException("OCR cancelled", "AbortError");
   const worker = await getWorker();
 
   if (signal?.aborted) {
+    await terminateOcrWorker();
     throw new DOMException("OCR cancelled", "AbortError");
   }
 
-  const result = await worker.recognize(
-    image,
-    {},
-    { text: true, blocks: true },
-  );
+  const result = await new Promise<RecognizeResult>((resolve, reject) => {
+    let aborting = false;
+    const abort = () => {
+      aborting = true;
+      void terminateOcrWorker().finally(() =>
+        reject(new DOMException("OCR cancelled", "AbortError")),
+      );
+    };
+    signal?.addEventListener("abort", abort, { once: true });
+    void worker
+      .recognize(image, {}, { text: true, blocks: true })
+      .then(
+        (value) => {
+          if (!aborting) resolve(value);
+        },
+        (error) => {
+          if (!aborting) reject(error);
+        },
+      )
+      .finally(() => signal?.removeEventListener("abort", abort));
+  });
 
   if (signal?.aborted) {
     throw new DOMException("OCR cancelled", "AbortError");

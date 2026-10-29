@@ -85,7 +85,7 @@ export function RecipeWorkspace() {
     getRecipeStoreServerSnapshot,
   );
   const { optedIn, recipes: savedRecipes } = recipeStore;
-  const { cancel, reset, start, state } = usePdfWorkerProcessor();
+  const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const isBusy = state.status === "processing";
   const canRun = files.length > 0 && steps.length > 0 && !isBusy;
   const previewFile = useMemo(
@@ -610,7 +610,12 @@ export function RecipeWorkspace() {
       state.status !== "idle" &&
       state.status !== "success" ? (
         <div className="mt-8">
-          <ProcessingCard onCancel={cancel} onReset={reset} state={state} />
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
         </div>
       ) : null}
 

@@ -3,7 +3,9 @@ import {
   PdfCorruptError,
   PdfPasswordProtectedError,
 } from "@/lib/pdf/pdf-errors";
-import { loadPdf } from "@/lib/pdf/load-pdf";
+import { preflightFile } from "@/lib/performance/preflight-client";
+import { isJobCancelled, throwIfAborted } from "@/lib/performance/job-queue";
+import { ResourceLimitError } from "@/lib/performance/resource-limits";
 
 export type AcceptedFileType =
   "any" | "csv" | "docx" | "image" | "markdown" | "pdf" | "pptx" | "xlsx";
@@ -14,6 +16,9 @@ export type FileValidationOptions = {
   existingFingerprints?: ReadonlySet<string>;
   fingerprintForFile?: (file: File) => string;
   maxFileSizeBytes?: number;
+  signal?: AbortSignal;
+  onProgress?: (completed: number, total: number, message: string) => void;
+  onWaiting?: () => void;
 };
 
 export type ValidatedFile = {
@@ -92,6 +97,7 @@ export async function validateFile(
   const maxFileSizeBytes = options.maxFileSizeBytes ?? defaultMaxFileSizeBytes;
   const fingerprint =
     options.fingerprintForFile?.(file) ?? createFileFingerprint(file);
+  throwIfAborted(options.signal);
 
   if (options.existingFingerprints?.has(fingerprint)) {
     throw new FilePipelineError("duplicate_file");
@@ -115,7 +121,7 @@ export async function validateFile(
     throw new FilePipelineError("unsupported_type");
   }
 
-  if (isOfficeFileType(acceptedTypes) && !(await hasZipHeader(file))) {
+  if (isOfficeFile(file) && !(await hasZipHeader(file))) {
     throw new FilePipelineError(
       "invalid_document",
       "This file is not a valid Office document.",
@@ -124,8 +130,30 @@ export async function validateFile(
 
   const pdfDetails =
     !acceptedTypes.includes("any") && isPdfFile(file)
-      ? await validatePdfFile(file, options.allowPasswordProtected)
+      ? await validatePdfFile(file, options)
       : undefined;
+
+  if (
+    !acceptedTypes.includes("any") &&
+    !pdfDetails &&
+    (matchesAcceptedType(file, "image") || isOfficeFile(file))
+  ) {
+    try {
+      await preflightFile(
+        file,
+        matchesAcceptedType(file, "image") ? "image" : "office",
+        options,
+      );
+    } catch (error) {
+      if (isJobCancelled(error)) throw error;
+      throw error instanceof FilePipelineError
+        ? error
+        : new FilePipelineError(
+            "resource_limit",
+            error instanceof ResourceLimitError ? error.message : undefined,
+          );
+    }
+  }
 
   return {
     file,
@@ -144,6 +172,12 @@ export async function validateFiles(
   const fingerprints = new Set(options.existingFingerprints);
 
   for (const file of files) {
+    throwIfAborted(options.signal);
+    options.onProgress?.(
+      valid.length + errors.length,
+      files.length,
+      "Checking file dimensions and memory demand locally",
+    );
     try {
       const result = await validateFile(file, {
         ...options,
@@ -152,6 +186,7 @@ export async function validateFiles(
       fingerprints.add(result.fingerprint);
       valid.push(result);
     } catch (error) {
+      if (isJobCancelled(error)) throw error;
       errors.push({
         file,
         error:
@@ -206,10 +241,8 @@ function matchesAcceptedType(file: File, type: AcceptedFileType) {
   return name.endsWith(".csv");
 }
 
-function isOfficeFileType(acceptedTypes: readonly AcceptedFileType[]) {
-  return acceptedTypes.some(
-    (type) => type === "docx" || type === "xlsx" || type === "pptx",
-  );
+function isOfficeFile(file: File) {
+  return /\.(docx|xlsx|pptx)$/i.test(file.name);
 }
 
 async function hasZipHeader(file: File) {
@@ -234,7 +267,7 @@ function isImageFile(file: File) {
   );
 }
 
-async function validatePdfFile(file: File, allowPasswordProtected = false) {
+async function validatePdfFile(file: File, options: FileValidationOptions) {
   const header = await file.slice(0, 5).text();
 
   if (header !== "%PDF-") {
@@ -242,14 +275,21 @@ async function validatePdfFile(file: File, allowPasswordProtected = false) {
   }
 
   try {
-    const pdf = await loadPdf(file);
+    const facts = await preflightFile(file, "pdf", {
+      ...options,
+      allowProtected: options.allowPasswordProtected,
+    });
     return {
-      isPasswordProtected: false,
-      pageCount: pdf.getPageCount(),
+      isPasswordProtected: facts.encrypted ?? false,
+      pageCount: facts.pages ?? undefined,
     };
   } catch (error) {
+    if (isJobCancelled(error) || error instanceof FilePipelineError)
+      throw error;
+    if (error instanceof ResourceLimitError)
+      throw new FilePipelineError("resource_limit", error.message);
     if (error instanceof PdfPasswordProtectedError) {
-      if (allowPasswordProtected) {
+      if (options.allowPasswordProtected) {
         return { isPasswordProtected: true };
       }
 

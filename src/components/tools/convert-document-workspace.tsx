@@ -1,4 +1,6 @@
 "use client";
+import { useLocalOperation } from "@/hooks/use-local-operation";
+import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useCallback, useMemo, useState } from "react";
 
@@ -58,6 +60,7 @@ export function ConvertDocumentWorkspace({ slug }: { slug: string }) {
     pageCount: number;
   } | null>(null);
   const selectedFile = files[0];
+  const job = useLocalOperation(selectedFile);
   const selectedPages = useMemo(() => {
     if (!selectedFile?.pageCount) {
       return [];
@@ -80,7 +83,8 @@ export function ConvertDocumentWorkspace({ slug }: { slug: string }) {
   const canConvert =
     Boolean(selectedFile) &&
     selectedPages.length > 0 &&
-    status !== "processing";
+    status !== "processing" &&
+    !job.busy;
   const showImageOption = target !== "xlsx";
 
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
@@ -100,12 +104,23 @@ export function ConvertDocumentWorkspace({ slug }: { slug: string }) {
     setOutput(null);
 
     try {
-      const result = await convertPdfDocument(selectedFile.file, {
-        includePageImages: showImageOption && includePageImages,
-        ocrEmptyPages,
-        pages: selectedPages,
-        target,
-      });
+      const result = await job.run(
+        [selectedFile.file],
+        ocrEmptyPages ? "ocr" : "conversion",
+        ({ signal, report }) =>
+          convertPdfDocument(selectedFile.file, {
+            signal,
+            onProgress: report,
+            includePageImages: showImageOption && includePageImages,
+            ocrEmptyPages,
+            pages: selectedPages,
+            target,
+          }),
+      );
+      if (!result) {
+        setStatus("idle");
+        return;
+      }
       setOutput(result);
       setStatus("success");
       setMessage(`${result.pageCount} pages converted locally.`);
@@ -145,6 +160,7 @@ export function ConvertDocumentWorkspace({ slug }: { slug: string }) {
 
   return (
     <div className="pb-24 md:pb-0">
+      <LocalJobControls job={job} onRetry={() => void convertDocument()} />
       <FileUploader
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}
