@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Brand } from "@/components/layout/site-header";
 import { comparisons } from "@/config/comparisons";
 import { industries } from "@/config/industries";
+import { tools } from "@/config/tools";
 
 export function SiteFooter() {
   return (
@@ -41,7 +42,7 @@ export function SiteFooter() {
                   href="/tools"
                   prefetch={false}
                 >
-                  All Tools (25+)
+                  All Tools ({tools.length})
                 </Link>
               </li>
               <li>

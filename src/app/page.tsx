@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     absolute: "PDFForge — Private In-Browser PDF Studio",
   },
   description:
-    "Clean, redact, compress, OCR, convert, and protect PDFs without uploading. PDFForge processes files entirely inside your browser's WebAssembly sandbox.",
+    "Clean, redact, compress, OCR, convert, and protect PDFs without uploading. PDFForge processes your documents in your browser.",
   alternates: { canonical: "/" },
 };
 

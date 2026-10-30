@@ -29,7 +29,7 @@ export function HomeFeatures() {
         <SectionHeading
           eyebrow="Toolkit"
           id="tools-title"
-          title="25+ Modular tools designed for high precision"
+          title={`${tools.length} tools for everyday PDF work`}
         >
           Execute complex document operations directly in your browser without
           switching between disconnected utilities.

@@ -15,6 +15,7 @@ import { FormatLogo, formatLogos } from "@/components/home/format-logos";
 import { FileUploader } from "@/components/pdf/file-uploader";
 import { InstallPwaButton } from "@/components/pwa/install-pwa-button";
 import { buttonStyles } from "@/components/ui/button";
+import { tools } from "@/config/tools";
 import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
@@ -59,8 +60,8 @@ const trustPillars = [
   },
   {
     icon: LockKeyhole,
-    label: "Hardware-grade AES-256",
-    desc: "Browser native cryptography standards",
+    label: "AES-256 PDF protection",
+    desc: "Protect supported PDFs with a password",
   },
   {
     icon: WifiOff,
@@ -121,7 +122,7 @@ export function HomeHero() {
             </Link>
             <InstallPwaButton />
             <Link className={buttonStyles("secondary", "lg")} href="/tools">
-              <span>Explore 25+ Tools</span>
+              <span>Explore {tools.length} Tools</span>
             </Link>
           </div>
         </div>

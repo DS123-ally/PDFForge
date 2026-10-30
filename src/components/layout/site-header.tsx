@@ -8,6 +8,7 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { CommandPalette } from "@/components/tools/command-palette";
 import { buttonStyles } from "@/components/ui/button";
+import { tools } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -140,7 +141,7 @@ export function SiteHeader() {
               href="/tools"
               onClick={() => setOpen(false)}
             >
-              All tools (25+)
+              All tools ({tools.length})
             </Link>
             <Link
               className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
