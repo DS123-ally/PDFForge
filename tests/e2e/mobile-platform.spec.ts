@@ -5,6 +5,45 @@ import { expect, test } from "./local-test";
 
 test.describe.configure({ timeout: 60_000 });
 
+test.describe("Samsung Internet installation guidance", () => {
+  test.use({
+    userAgent:
+      "Mozilla/5.0 (Linux; Android 14; SAMSUNG SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36",
+  });
+
+  test("does not launch the install prompt and directs users to Chrome", async ({
+    page,
+  }) => {
+    test.skip(test.info().project.name !== "android-chrome");
+    await page.goto("/");
+    await page.evaluate(() => {
+      const event = new Event("beforeinstallprompt", { cancelable: true });
+      Object.assign(event, {
+        prompt: () => {
+          document.documentElement.dataset.pwaPromptCalled = "yes";
+          return Promise.resolve();
+        },
+        userChoice: Promise.resolve({ outcome: "accepted" }),
+      });
+      window.dispatchEvent(event);
+    });
+
+    await page.getByRole("button", { name: "Install PDFForge" }).click();
+    await expect(
+      page.getByText(/Samsung Internet may create an Android app/),
+    ).toBeVisible();
+    await expect(page.locator("html")).not.toHaveAttribute(
+      "data-pwa-prompt-called",
+      "yes",
+    );
+
+    await page.goto("/offline#install");
+    await expect(
+      page.getByText(/Open this site in Chrome to install PDFForge/),
+    ).toBeVisible();
+  });
+});
+
 test("mobile install menu explains when Chrome has no install prompt", async ({
   page,
 }) => {

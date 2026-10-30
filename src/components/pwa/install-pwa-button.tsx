@@ -8,7 +8,7 @@ import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { buttonStyles } from "@/components/ui/button";
 
 export function InstallPwaButton() {
-  const { install, installed } = usePwaInstall();
+  const { install, installed, useChromeForInstall } = usePwaInstall();
   const [showInstructions, setShowInstructions] = useState(false);
 
   async function handleInstall() {
@@ -54,6 +54,13 @@ export function InstallPwaButton() {
           <p className="mt-1">
             The app installs through your browser; there is no file to download.
           </p>
+          {useChromeForInstall ? (
+            <p className="mt-3 font-semibold text-amber-900">
+              Samsung Internet may create an Android app that Play Protect
+              blocks as outdated. Keep Play Protect on. Open this site in Chrome
+              to install PDFForge, or continue using it in this browser.
+            </p>
+          ) : null}
           <p className="mt-3">
             <strong>iPhone or iPad:</strong> Open this site in Safari, tap
             Share, then Add to Home Screen and Add.

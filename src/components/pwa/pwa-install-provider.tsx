@@ -24,12 +24,14 @@ type InstallResult = "accepted" | "dismissed" | "unavailable" | "error";
 type PwaInstallContextValue = {
   canInstall: boolean;
   installed: boolean;
+  useChromeForInstall: boolean;
   install: () => Promise<InstallResult>;
 };
 
 const PwaInstallContext = createContext<PwaInstallContextValue>({
   canInstall: false,
   installed: false,
+  useChromeForInstall: false,
   install: async () => "unavailable",
 });
 
@@ -38,16 +40,23 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
     null,
   );
   const [installed, setInstalled] = useState(false);
+  const [useChromeForInstall, setUseChromeForInstall] = useState(false);
 
   useEffect(() => {
     let active = true;
     const installWindow = window as InstallWindow;
+    const samsungInternet = /SamsungBrowser\//i.test(navigator.userAgent);
+    queueMicrotask(() => {
+      if (active) setUseChromeForInstall(samsungInternet);
+    });
+    if (samsungInternet) installWindow.__pdfForgeInstallPrompt = null;
     const standalone = window.matchMedia?.("(display-mode: standalone)");
     const appleStandalone = navigator as Navigator & { standalone?: boolean };
     const updateInstalled = () =>
       setInstalled(Boolean(standalone?.matches || appleStandalone.standalone));
     const onInstallPrompt = (event: Event) => {
       event.preventDefault();
+      if (samsungInternet) return;
       installWindow.__pdfForgeInstallPrompt = event as InstallPromptEvent;
       setInstallPrompt(installWindow.__pdfForgeInstallPrompt);
     };
@@ -63,7 +72,11 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
     window.addEventListener("appinstalled", onInstalled);
     queueMicrotask(() => {
       if (active)
-        setInstallPrompt(installWindow.__pdfForgeInstallPrompt ?? null);
+        setInstallPrompt(
+          samsungInternet
+            ? null
+            : (installWindow.__pdfForgeInstallPrompt ?? null),
+        );
     });
     return () => {
       active = false;
@@ -74,7 +87,7 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const install = useCallback(async (): Promise<InstallResult> => {
-    if (!installPrompt) return "unavailable";
+    if (useChromeForInstall || !installPrompt) return "unavailable";
     (window as InstallWindow).__pdfForgeInstallPrompt = null;
     setInstallPrompt(null);
     try {
@@ -83,11 +96,16 @@ export function PwaInstallProvider({ children }: { children: ReactNode }) {
     } catch {
       return "error";
     }
-  }, [installPrompt]);
+  }, [installPrompt, useChromeForInstall]);
 
   const value = useMemo(
-    () => ({ canInstall: installPrompt !== null, installed, install }),
-    [installPrompt, installed, install],
+    () => ({
+      canInstall: installPrompt !== null && !useChromeForInstall,
+      installed,
+      useChromeForInstall,
+      install,
+    }),
+    [installPrompt, installed, useChromeForInstall, install],
   );
 
   return (

@@ -6,7 +6,8 @@ import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { Button } from "@/components/ui/button";
 
 export function InstallApp() {
-  const { canInstall, install, installed } = usePwaInstall();
+  const { canInstall, install, installed, useChromeForInstall } =
+    usePwaInstall();
   const [installError, setInstallError] = useState(false);
 
   async function handleInstall() {
@@ -47,6 +48,12 @@ export function InstallApp() {
         >
           Install PDFForge
         </Button>
+      ) : useChromeForInstall ? (
+        <p className="mt-4 text-sm font-semibold text-amber-900" role="status">
+          Samsung Internet may create an Android app that Play Protect blocks as
+          outdated. Keep Play Protect on. Open this site in Chrome to install
+          PDFForge, or use the tools here without installing.
+        </p>
       ) : (
         <p className="mt-4 text-sm text-zinc-700" role="status">
           A one-tap install prompt is not available right now. Use your
