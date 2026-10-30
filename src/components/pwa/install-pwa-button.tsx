@@ -2,60 +2,19 @@
 
 import { Smartphone } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { buttonStyles } from "@/components/ui/button";
 
-type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
 export function InstallPwaButton() {
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
-    null,
-  );
-  const [installed, setInstalled] = useState(false);
+  const { install, installed } = usePwaInstall();
   const [showInstructions, setShowInstructions] = useState(false);
 
-  useEffect(() => {
-    const standalone = window.matchMedia?.("(display-mode: standalone)");
-    const appleStandalone = navigator as Navigator & { standalone?: boolean };
-    const updateInstalled = () =>
-      setInstalled(Boolean(standalone?.matches || appleStandalone.standalone));
-    const onInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
-    };
-    const onInstalled = () => {
-      setInstalled(true);
-      setInstallPrompt(null);
-    };
-
-    updateInstalled();
-    standalone?.addEventListener("change", updateInstalled);
-    window.addEventListener("beforeinstallprompt", onInstallPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      standalone?.removeEventListener("change", updateInstalled);
-      window.removeEventListener("beforeinstallprompt", onInstallPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-
   async function handleInstall() {
-    if (!installPrompt) {
+    const result = await install();
+    if (result === "unavailable" || result === "error") {
       setShowInstructions(true);
-      return;
-    }
-
-    try {
-      await installPrompt.prompt();
-      await installPrompt.userChoice;
-    } catch {
-      setShowInstructions(true);
-    } finally {
-      setInstallPrompt(null);
     }
   }
 
@@ -101,7 +60,8 @@ export function InstallPwaButton() {
           </p>
           <p className="mt-2">
             <strong>Android:</strong> Open this site in Chrome, tap the
-            three-dot menu, then Install app or Add to Home screen.
+            three-dot menu, then Install and create shortcut → Install. Some
+            versions say Install app or Add to Home screen.
           </p>
           <p className="mt-2">
             If you opened this link inside another app, first open it in Safari

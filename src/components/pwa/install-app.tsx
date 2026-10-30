@@ -1,56 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
+import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { Button } from "@/components/ui/button";
 
-type InstallPromptEvent = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
 export function InstallApp() {
-  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(
-    null,
-  );
-  const [installed, setInstalled] = useState(false);
+  const { canInstall, install, installed } = usePwaInstall();
   const [installError, setInstallError] = useState(false);
 
-  useEffect(() => {
-    const standalone = window.matchMedia("(display-mode: standalone)");
-    const appleStandalone = navigator as Navigator & { standalone?: boolean };
-    const updateInstalled = () =>
-      setInstalled(standalone.matches || appleStandalone.standalone === true);
-    const onInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as InstallPromptEvent);
-    };
-    const onInstalled = () => {
-      setInstalled(true);
-      setInstallPrompt(null);
-    };
-
-    updateInstalled();
-    standalone.addEventListener("change", updateInstalled);
-    window.addEventListener("beforeinstallprompt", onInstallPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    return () => {
-      standalone.removeEventListener("change", updateInstalled);
-      window.removeEventListener("beforeinstallprompt", onInstallPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-
-  async function install() {
-    if (!installPrompt) return;
+  async function handleInstall() {
     setInstallError(false);
-    try {
-      await installPrompt.prompt();
-      await installPrompt.userChoice;
-    } catch {
+    const result = await install();
+    if (result === "error" || result === "unavailable") {
       setInstallError(true);
-    } finally {
-      setInstallPrompt(null);
     }
   }
 
@@ -76,11 +39,20 @@ export function InstallApp() {
         >
           PDFForge is open as an installed app.
         </p>
-      ) : installPrompt ? (
-        <Button className="mt-4" onClick={() => void install()} type="button">
+      ) : canInstall ? (
+        <Button
+          className="mt-4"
+          onClick={() => void handleInstall()}
+          type="button"
+        >
           Install PDFForge
         </Button>
-      ) : null}
+      ) : (
+        <p className="mt-4 text-sm text-zinc-700" role="status">
+          A one-tap install prompt is not available right now. Use your
+          browser&apos;s install menu below.
+        </p>
+      )}
       {installError ? (
         <p className="mt-3 text-sm text-amber-900" role="alert">
           The install prompt was unavailable. Use your browser menu instead.
@@ -98,9 +70,10 @@ export function InstallApp() {
         <div className="rounded-xl bg-zinc-50 p-4">
           <h3 className="font-bold text-zinc-950">Android</h3>
           <p className="mt-1">
-            Open this site in Chrome, tap the three-dot menu, then choose
-            Install app or Add to Home screen. If this link opened inside
-            another app, first open it in Chrome.
+            Open this site in Chrome, tap the three-dot menu, choose Install and
+            create shortcut, then tap Install. Some versions say Install app or
+            Add to Home screen. If this link opened inside another app, first
+            open it in Chrome.
           </p>
         </div>
         <div className="rounded-xl bg-zinc-50 p-4 sm:col-span-2">

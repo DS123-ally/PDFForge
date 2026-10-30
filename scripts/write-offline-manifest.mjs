@@ -42,6 +42,7 @@ const app = await Promise.all(
 );
 for (const url of [
   "/manifest.webmanifest",
+  "/pwa-install-capture.js",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ]) {

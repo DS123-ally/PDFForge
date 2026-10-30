@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
@@ -10,6 +11,7 @@ import "@fontsource/inter/900.css";
 
 import { ExtensionGuard } from "@/components/privacy/extension-guard";
 import { PrivacyCleanupProvider } from "@/components/privacy/privacy-cleanup-provider";
+import { PwaInstallProvider } from "@/components/pwa/pwa-install-provider";
 import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { env } from "@/config/env";
 
@@ -60,7 +62,7 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
-  await headers();
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
     <html
@@ -69,10 +71,17 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full font-sans" suppressHydrationWarning>
-        {children}
-        <ExtensionGuard />
-        <PrivacyCleanupProvider />
-        <PwaProvider />
+        <Script
+          nonce={nonce}
+          src="/pwa-install-capture.js"
+          strategy="beforeInteractive"
+        />
+        <PwaInstallProvider>
+          {children}
+          <ExtensionGuard />
+          <PrivacyCleanupProvider />
+          <PwaProvider />
+        </PwaInstallProvider>
       </body>
     </html>
   );

@@ -11,6 +11,11 @@ test("registers a service worker that does not cache PDF responses", async ({
       name: /clean, redact, and share on your device/i,
     }),
   ).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      Reflect.get(window, "__pdfForgeInstallCaptureReady"),
+    ),
+  ).toBe(true);
 
   const scriptUrl = await page.evaluate(async () => {
     const registration = await navigator.serviceWorker.ready;

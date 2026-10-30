@@ -38,7 +38,7 @@ describe("shipped service worker cache boundary", () => {
     ).toBe(false);
   });
 
-  it("only accepts build manifest entries inside the static and selected OCR allowlists", () => {
+  it("only accepts build manifest entries inside approved app and OCR paths", () => {
     const asset = {
       bytes: 1,
       sha256: "a".repeat(64),
@@ -62,5 +62,17 @@ describe("shipped service worker cache boundary", () => {
     expect(
       vm.runInContext(`validAsset(${JSON.stringify(asset)}, "app")`, worker),
     ).toBe(false);
+    expect(
+      vm.runInContext(
+        `validAsset(${JSON.stringify({ ...asset, url: "/pwa-install-capture.js" })}, "app")`,
+        worker,
+      ),
+    ).toBe(true);
+    expect(
+      vm.runInContext(
+        'shouldHandleRequest({ method: "GET", mode: "cors", url: "https://example.test/pwa-install-capture.js" })',
+        worker,
+      ),
+    ).toBe(true);
   });
 });

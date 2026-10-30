@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, type MouseEvent } from "react";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { CommandPalette } from "@/components/tools/command-palette";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -36,6 +37,7 @@ export function Brand() {
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
+  const { canInstall, installed, install } = usePwaInstall();
 
   function openHub(event: MouseEvent<HTMLAnchorElement>) {
     if (
@@ -142,10 +144,26 @@ export function SiteHeader() {
             </Link>
             <Link
               className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
-              href="/offline"
-              onClick={() => setOpen(false)}
+              href="/offline#install"
+              onClick={(event) => {
+                setOpen(false);
+                if (
+                  canInstall &&
+                  !installed &&
+                  event.button === 0 &&
+                  !event.metaKey &&
+                  !event.ctrlKey &&
+                  !event.shiftKey &&
+                  !event.altKey
+                ) {
+                  event.preventDefault();
+                  void install();
+                }
+              }}
             >
-              Install & offline
+              {canInstall && !installed
+                ? "Install PDFForge"
+                : "Installation steps & offline"}
             </Link>
             <Link
               className="text-primary flex items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-red-50"

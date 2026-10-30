@@ -1,4 +1,4 @@
-const CACHE_VERSION = "pdfforge-shell-v5";
+const CACHE_VERSION = "pdfforge-shell-v6";
 const PACKAGE_PREFIX = "pdfforge-offline-v1-";
 const SHELL_PATHS = [
   "/",
@@ -132,9 +132,12 @@ function diagnosticLabel(url) {
   if (OCR_PATHS.has(url.pathname)) return "English OCR asset";
   if (SHELL_PATHS.includes(url.pathname)) return "Public app page";
   if (
-    ["/sw.js", "/offline-assets.json", "/manifest.webmanifest"].includes(
-      url.pathname,
-    ) ||
+    [
+      "/sw.js",
+      "/offline-assets.json",
+      "/manifest.webmanifest",
+      "/pwa-install-capture.js",
+    ].includes(url.pathname) ||
     /^\/icons\/[a-z0-9-]+\.png$/.test(url.pathname)
   )
     return "App setup asset";
@@ -151,7 +154,8 @@ function shouldHandleRequest(request) {
     : isStaticPath(url.pathname) ||
         OCR_PATHS.has(url.pathname) ||
         /^\/icons\/[a-z0-9-]+\.png$/.test(url.pathname) ||
-        url.pathname === "/manifest.webmanifest";
+        url.pathname === "/manifest.webmanifest" ||
+        url.pathname === "/pwa-install-capture.js";
 }
 
 function shouldCacheAsset(request, response) {
@@ -244,6 +248,7 @@ function validAsset(entry, group) {
     : isStaticPath(entry.url) ||
         [
           "/manifest.webmanifest",
+          "/pwa-install-capture.js",
           "/icons/icon-192.png",
           "/icons/icon-512.png",
         ].includes(entry.url);

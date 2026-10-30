@@ -5,6 +5,62 @@ import { expect, test } from "./local-test";
 
 test.describe.configure({ timeout: 60_000 });
 
+test("mobile install menu explains when Chrome has no install prompt", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Open navigation" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Mobile navigation" })
+    .getByRole("link", { name: "Installation steps & offline" })
+    .click();
+
+  await expect(page).toHaveURL(/\/offline#install$/);
+  await expect(
+    page.getByText(/A one-tap install prompt is not available right now/),
+  ).toBeVisible();
+});
+
+test("mobile install prompt remains available after navigation", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() => {
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    Object.assign(event, {
+      prompt: () => {
+        document.documentElement.dataset.pwaPromptCalled = "yes";
+        return Promise.resolve();
+      },
+      userChoice: Promise.resolve({ outcome: "accepted" }),
+    });
+    window.dispatchEvent(event);
+  });
+
+  await page
+    .locator("header")
+    .getByRole("link", { name: "Workspace", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/workspace$/);
+  await page
+    .locator("header")
+    .getByRole("button", { name: "Open navigation" })
+    .click();
+  await page
+    .getByRole("navigation", { name: "Mobile navigation" })
+    .getByRole("link", { name: "Install PDFForge" })
+    .click();
+
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-pwa-prompt-called",
+    "yes",
+  );
+  await expect(page).toHaveURL(/\/workspace$/);
+});
+
 test("install action explains mobile browser installation without a prompt", async ({
   page,
 }) => {
