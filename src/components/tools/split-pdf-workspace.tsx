@@ -186,7 +186,7 @@ export function SplitPdfWorkspace() {
                   type="text"
                   value={ranges}
                 />
-                <span className="mt-2 block text-xs leading-5 text-zinc-500">
+                <span className="mt-2 block text-sm leading-6 text-zinc-700">
                   Ranges must not overlap and must stay within the page count.
                 </span>
               </label>

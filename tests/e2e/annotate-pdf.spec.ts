@@ -73,7 +73,9 @@ test("adds, edits, undoes and downloads local PDF overlays", async ({
     page.getByRole("heading", { name: "Annotated PDF ready" }),
   ).toBeVisible({ timeout: 30_000 });
   await expect(
-    page.getByText(/Visual signatures do not use certificates/),
+    page.getByText(
+      /Visual signatures do not verify identity or use certificates/,
+    ),
   ).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download annotated PDF" }).click();

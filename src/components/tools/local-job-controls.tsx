@@ -26,13 +26,15 @@ export function LocalQueueStatus() {
   return (
     <p
       aria-live="polite"
-      className="mb-4 text-xs leading-5 text-zinc-500"
+      className={
+        queue.active ? "mb-4 text-sm leading-6 text-zinc-700" : "sr-only"
+      }
       data-testid="local-queue-status"
     >
       {queue.active
         ? `${jobNames[queue.active]}${queue.waiting ? ` · ${queue.waiting} waiting` : ""}`
-        : "Ready for local work"}{" "}
-      · One heavy job at a time in this tab
+        : "Ready to process files on your device"}
+      {queue.active ? " · Processes one task at a time" : null}
     </p>
   );
 }

@@ -17,7 +17,7 @@ const navItems = [
   { href: "/tools#Edit", label: "Edit" },
   { href: "/tools#Security", label: "Security" },
   { href: "/tools#Privacy", label: "Privacy" },
-  { href: "/workspace#private-recipes", label: "Recipes" },
+  { href: "/workspace#private-recipes", label: "Workflows" },
 ];
 
 export function Brand() {
@@ -59,14 +59,14 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-50 w-full px-4 py-3 sm:px-6">
-      <div className="border-border/80 mx-auto flex max-w-6xl min-w-0 items-center justify-between gap-2 rounded-full border bg-white/85 px-4 py-2 shadow-xs backdrop-blur-md">
-        <div className="flex items-center gap-3">
+      <div className="border-border/80 mx-auto flex max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 rounded-3xl border bg-white/85 px-4 py-2 shadow-xs backdrop-blur-md">
+        <div className="flex shrink-0 items-center gap-3">
           <Brand />
         </div>
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 xl:flex"
+          className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-1 xl:flex"
         >
           {navItems.map((item) => (
             <Link
@@ -85,7 +85,7 @@ export function SiteHeader() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">
           <CommandPalette />
           <Link
             className={cn(

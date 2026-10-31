@@ -109,7 +109,7 @@ for (const profile of corpusProfiles)
       profile.pages * 2,
     );
     await expect(page.getByTestId("local-queue-status")).toContainText(
-      "Ready for local work",
+      "Ready to process files on your device",
     );
     await record(info, {
       scenario: profile.id,

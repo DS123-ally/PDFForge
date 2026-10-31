@@ -28,13 +28,13 @@ Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`, plu
 - Workspace shows the tool rail, preview/results, options and bottom status; wide-screen separators resize by dragging or Left/Right arrows and Home/End, and panels stack without horizontal overflow at 375px
 - Switching tools and returning to the workspace hub update the selected tool and reset its document; browser Back/Forward remains usable
 - Merge PDF: add two files, merge, download, no document POST
-- Private Recipes: drop two PDFs, merge then page numbers, optional opt-in settings save (no PDF or password in localStorage)
+- PDF Workflows: drop two PDFs, merge then page numbers, optional opt-in settings save (no PDF or password in localStorage)
 - Split PDF range ZIP and Organize PDF save
 - Images to PDF, PDF to Images, PDF to Word/Excel/PowerPoint/HTML
 - Scan Document (camera + on-device OCR)
 - Rotate PDF, Remove Metadata, View Metadata, Extract Text (OCR empty pages)
 - Password Protect / Unlock, Find and Redact PII, Redact, Flatten
-- Privacy Inspector, Privacy Risk Scanner, Document Integrity, Private Recipes
+- Privacy Inspector, Privacy Risk Scanner, Document Integrity, PDF Workflows
 - `/privacy` and `/about` match actual local processing
 - `/tools/merge-pdf` shows the working tool above FAQs; title is unique
 - `/workspace#merge-pdf` is `noindex`

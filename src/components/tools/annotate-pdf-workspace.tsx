@@ -316,10 +316,11 @@ export function AnnotatePdfWorkspace() {
           aria-label="Annotation options"
         >
           <h2 className="text-lg font-semibold">Annotate and sign</h2>
-          <p className="text-xs leading-5 text-zinc-600">
-            Overlays add content; they do not remove hidden text. Visual
-            signatures do not use certificates or establish identity. Editing
-            may invalidate existing digital signatures.
+          <p className="text-sm leading-6 text-zinc-700">
+            Highlights and text boxes do not remove original content. Use Redact
+            PDF to remove sensitive information. Visual signatures do not verify
+            identity or use certificates, and editing may invalidate existing
+            digital signatures.
           </p>
           <label className="block text-sm font-medium">
             Overlay type
@@ -355,7 +356,7 @@ export function AnnotatePdfWorkspace() {
                   onChange={(event) => setText(event.target.value)}
                 />
               </label>
-              <p className="text-xs leading-5 text-zinc-500">
+              <p className="text-sm leading-6 text-zinc-700">
                 Latin characters. For other scripts, upload an image. Export
                 fits text inside its box.
               </p>
@@ -399,7 +400,7 @@ export function AnnotatePdfWorkspace() {
                   }}
                 />
               </label>
-              <p className="text-xs text-zinc-500">
+              <p className="text-sm text-zinc-700">
                 PNG or JPEG, up to 10 MB and 16 megapixels. Images keep their
                 proportions.
               </p>
@@ -427,7 +428,7 @@ export function AnnotatePdfWorkspace() {
           ) : null}
           <fieldset className="space-y-3" disabled={!pdf || busy}>
             <legend className="text-sm font-semibold">Placement</legend>
-            <p className="text-xs leading-5 text-zinc-500">
+            <p className="text-sm leading-6 text-zinc-700">
               Drag a box on the page or set its position below. Select an
               existing overlay to edit it.
             </p>
@@ -450,7 +451,7 @@ export function AnnotatePdfWorkspace() {
             </label>
             <div className="grid grid-cols-2 gap-3">
               {(["left", "top", "width", "height"] as const).map((key) => (
-                <label className="text-xs font-medium capitalize" key={key}>
+                <label className="text-sm font-medium capitalize" key={key}>
                   {key} %
                   <input
                     className={fieldClass}
@@ -524,7 +525,7 @@ export function AnnotatePdfWorkspace() {
               </Button>
             ) : null}
           </div>
-          <p className="text-xs leading-5 text-zinc-500">
+          <p className="text-sm leading-6 text-zinc-700">
             {items.length} / 200 overlays · Up to 300 pages · Original content
             stays in the PDF.
           </p>
@@ -801,7 +802,7 @@ function AnnotationPage({
           />
         ) : null}
       </div>
-      <p className="mt-3 text-xs leading-5 text-zinc-500">
+      <p className="mt-3 text-sm leading-6 text-zinc-700">
         Placement preview. Text may shrink to fit on export; review the finished
         PDF below.
       </p>
@@ -871,7 +872,7 @@ function SignatureCreator({
   return (
     <fieldset className="space-y-3 rounded-xl border border-zinc-200 p-3">
       <legend className="text-sm font-medium">Create a visual signature</legend>
-      <label className="block text-xs font-medium">
+      <label className="block text-sm font-medium">
         Signature name
         <input
           className={fieldClass}
@@ -883,7 +884,7 @@ function SignatureCreator({
       <Button type="button" variant="secondary" onClick={useTyped}>
         Use typed signature
       </Button>
-      <p className="text-xs text-zinc-500">
+      <p className="text-sm text-zinc-700">
         Or draw with a mouse, pen or finger.
       </p>
       <canvas

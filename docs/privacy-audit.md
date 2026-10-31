@@ -67,7 +67,7 @@ No ads, auth, ORM, or error-monitoring packages are present. CI runs `npm audit 
 - Service worker cache `pdfforge-shell-v5` stores selected public shell pages and eligible static assets. Requests with query strings, non-GET methods, arbitrary paths, external origins, blob/data URLs and PDF/ZIP content are excluded. Automatic caching excludes OCR assets.
 - Explicit offline preparation uses a `forge.offline.v1` build manifest containing only app assets and six allowlisted English OCR files. Each saved asset is checked against its byte length and SHA-256. Prepared caches use `pdfforge-offline-v1-*`; their setup marker contains the manifest, preparation time and OCR selection, with no document data. The marker is published only after preparation succeeds. Prior completed packages survive failed preparation; obsolete packages are removed after a successful replacement.
 - Readiness checks inspect the actual saved entries, optionally rehash them, and check the current manifest version when connected. Missing/corrupt assets cannot produce a ready result. Users can repair or remove the prepared package. Browser storage eviction remains possible after any successful check. Offline HTML is restricted to public shell paths; all tools run through `/workspace#slug`.
-- `localStorage` is unused for documents. Private Recipes may store opt-in step settings in `forge.private-recipes.v1` with passwords and PDF bytes stripped.
+- `localStorage` is unused for documents. PDF Workflows may store opt-in step settings in `forge.private-recipes.v1` with passwords and PDF bytes stripped.
 
 ## 7. Threat-model follow-up
 

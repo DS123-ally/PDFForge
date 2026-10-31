@@ -99,6 +99,7 @@ export function FileUploader({
     [files],
   );
   const selectedCount = files.length;
+  const pdfOnly = acceptedTypes.length === 1 && acceptedTypes[0] === "pdf";
   const preflight = useMemo(
     () => assessWorkload(files.map((entry) => entry.file)),
     [files],
@@ -429,19 +430,27 @@ export function FileUploader({
             id={`${inputId}-title`}
             className="mt-4 text-base font-semibold tracking-tight text-zinc-950"
           >
-            {multiple
-              ? "Drop PDF files here, or browse"
-              : "Drop your PDF file here, or browse"}
+            {pdfOnly
+              ? multiple
+                ? "Drop PDF files here, or browse"
+                : "Drop your PDF file here, or browse"
+              : multiple
+                ? "Drop files here, or browse"
+                : "Drop your file here, or browse"}
           </h2>
 
-          <p className="mt-1 text-xs text-zinc-500" id={`${inputId}-helper`}>
+          <p
+            className="mt-1 text-sm leading-6 text-zinc-700"
+            id={`${inputId}-helper`}
+          >
             {getHelperText(acceptedTypes)} • Up to{" "}
             {formatFileSize(maxFileSizeBytes)}
+            {multiple ? " per file" : ""}
           </p>
 
           <div className="mt-4 flex items-center gap-2">
             <Button
-              className="px-4 text-xs"
+              className="min-h-11 px-5 text-base"
               disabled={isChecking}
               onClick={(e) => {
                 e.stopPropagation();
@@ -453,12 +462,16 @@ export function FileUploader({
               {isChecking
                 ? "Analyzing..."
                 : multiple
-                  ? "Select Files"
-                  : "Choose File"}
+                  ? pdfOnly
+                    ? "Choose PDF files"
+                    : "Choose files"
+                  : pdfOnly
+                    ? "Choose PDF file"
+                    : "Choose file"}
             </Button>
             {allowDirectorySelection && supportsDirectoryPicker ? (
               <Button
-                className="px-4 text-xs"
+                className="min-h-11 px-5 text-base"
                 disabled={isChecking}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -474,14 +487,14 @@ export function FileUploader({
           </div>
 
           <div
-            className="mt-4 flex items-center gap-1.5 text-[11px] font-medium text-emerald-700"
+            className="mt-4 flex items-center gap-1.5 text-sm font-medium text-emerald-800"
             id={`${inputId}-privacy`}
           >
             <ShieldCheck
               aria-hidden="true"
               className="size-3.5 text-emerald-600"
             />
-            <span>Files stay 100% local on this device</span>
+            <span>Files stay on your device</span>
           </div>
         </div>
       </section>

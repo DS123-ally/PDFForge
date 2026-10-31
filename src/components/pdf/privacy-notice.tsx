@@ -11,8 +11,8 @@ export function PrivacyNotice() {
         <strong className="font-semibold text-zinc-950">
           Private by design.
         </strong>{" "}
-        Document processing runs in this browser. PDFForge has no document
-        upload API.
+        Your documents are processed in this browser and are not uploaded by
+        PDFForge.
       </p>
     </div>
   );

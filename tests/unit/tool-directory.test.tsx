@@ -21,4 +21,19 @@ describe("ToolDirectory", () => {
       screen.queryByRole("heading", { name: "Merge PDF" }),
     ).not.toBeInTheDocument();
   });
+
+  it("finds PDF Workflows by its previous recipe terminology and keeps its link", async () => {
+    const user = userEvent.setup();
+    render(<ToolDirectory />);
+
+    await user.type(
+      screen.getByRole("searchbox", { name: "Search PDF tools" }),
+      "recipe",
+    );
+
+    expect(screen.getByRole("link", { name: /PDF Workflows/ })).toHaveAttribute(
+      "href",
+      "/tools/private-recipes",
+    );
+  });
 });

@@ -86,7 +86,7 @@ export const toolSeo: ToolSeoContent[] = [
     metaDescription:
       "Combine several PDFs into one file on this device. PDFForge merges pages locally with no upload, account, or watermark.",
     intro:
-      "Use Merge PDF when you need a single packet from separate documents. Files stay in this tab, keep their original page sizes, and download as one PDF.",
+      "Combine PDFs into one file. Your files stay on this device, and each page keeps its original size.",
     steps: [
       "Add two or more PDF files from your device.",
       "Reorder them with the move buttons if the sequence is wrong.",
@@ -342,7 +342,7 @@ export const toolSeo: ToolSeoContent[] = [
     metaDescription:
       "Turn a PDF into a .docx file in your browser. PDFForge uses the text layer and optional page pictures. Nothing is uploaded.",
     intro:
-      "PDF to Word writes an Office Open XML document on this device. Paragraphs and simple tables come from selectable text. It does not rebuild every font, column, or graphic the way a desktop publisher would.",
+      "Export selectable text to a Word document on this device. Optional English OCR can read scanned pages. Complex layouts, fonts, and graphics may look different in the result.",
     steps: [
       "Select a PDF from your device.",
       "Choose all pages or a custom range.",
@@ -1164,15 +1164,15 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "private-recipes",
-    pageTitle: "Private PDF recipes in one local workspace",
+    pageTitle: "PDF workflows for multiple steps on your device",
     metaDescription:
       "Chain merge, page numbers, watermark, metadata strip, and protect in the browser. Recipe settings save only if you opt in. PDFs never go in localStorage.",
     intro:
-      "Private Recipes is a pipeline, not a new PDF engine. Drop files once, order the same local tools you already use, then download one result. Saved recipes store step options only.",
+      "Run several PDF steps in one workflow on your device. Choose the steps and their order, then download the result. Saved workflows contain settings only.",
     steps: [
       "Add one or more PDFs. Reorder them if you will merge.",
-      "Add pipeline steps. Merge first for multiple files; password protect last.",
-      "Run the recipe locally and download the output.",
+      "Add steps. Merge first for multiple files; password protect last.",
+      "Run the workflow locally and download the output.",
       "Optionally opt in to save settings on this device. Passwords are never stored.",
     ],
     faqs: [

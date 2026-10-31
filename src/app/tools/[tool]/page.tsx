@@ -102,26 +102,26 @@ export default async function ToolPage({ params }: ToolPageProps) {
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-700">
-                Local {tool.category} Tool
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
+                {tool.category} tool
               </span>
               <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
                 {tool.title}
               </h1>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-base">
+              <p className="mt-2 max-w-3xl text-base leading-7 text-zinc-700">
                 {seo.intro}
               </p>
             </div>
 
             <div className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 sm:inline-flex">
               <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
-              <span>In-Memory Sandbox</span>
+              <span>Files stay on your device</span>
             </div>
           </div>
 
           <div className="border-border/90 mt-8 rounded-3xl border bg-white p-5 shadow-xs sm:p-8">
-            <PrivacyDiagnosticsPanel />
             <ToolWorkspace tool={tool} />
+            <PrivacyDiagnosticsPanel />
           </div>
 
           <ToolSeoSections nonce={nonce} seo={seo} tool={tool} />

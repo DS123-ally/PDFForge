@@ -42,7 +42,7 @@ const quickTools = [
   },
   {
     slug: "private-recipes",
-    label: "Automated Recipes",
+    label: "PDF Workflows",
     badge: "Workflows",
   },
 ] as const;

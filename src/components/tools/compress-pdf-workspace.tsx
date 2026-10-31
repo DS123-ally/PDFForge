@@ -271,14 +271,14 @@ export function CompressPdfWorkspace() {
             value={targetInput}
           />
         </label>
-        <p className="mt-2 text-xs leading-5 text-zinc-600">
+        <p className="mt-2 text-sm leading-6 text-zinc-700">
           Set a maximum output size. Lossless rewrite keeps text selectable;
           Page pictures can reduce image quality to try to reach the target. The
           result may remain above the target when further reduction would be too
           severe.
         </p>
         {targetError ? (
-          <p className="mt-2 text-xs text-red-700" role="alert">
+          <p className="mt-2 text-sm text-red-700" role="alert">
             {targetError}
           </p>
         ) : null}

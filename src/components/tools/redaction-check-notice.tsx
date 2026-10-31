@@ -37,7 +37,7 @@ export function RedactionCheckNotice({
           : `${result.remainingTokens.length} confirmed token${result.remainingTokens.length === 1 ? "" : "s"} still appear in the output text layer.`}
       </p>
       {!passed ? (
-        <ul className="mt-2 space-y-1 text-xs font-semibold text-red-900">
+        <ul className="mt-2 space-y-1 text-sm font-semibold text-red-900">
           {result.remainingTokens.slice(0, 5).map((token) => (
             <li key={token}>{token}</li>
           ))}

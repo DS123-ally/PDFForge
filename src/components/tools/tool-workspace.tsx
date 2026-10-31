@@ -267,6 +267,7 @@ function GenericToolWorkspace({ tool }: { tool: ToolDefinition }) {
         disabled={!canPrepare}
         label={actionLabel}
         onClick={startLocalPreparation}
+        visible={files.length > 0}
       />
     </div>
   );

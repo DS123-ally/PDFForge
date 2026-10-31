@@ -41,7 +41,7 @@ test("workspace routes tools, separates settings, and resizes panels with the ke
     .getByRole("link", { name: "Workspace", exact: true })
     .click();
   await expect(
-    page.getByRole("heading", { name: "Local Workspace Hub" }),
+    page.getByRole("heading", { name: "Your PDF workspace" }),
   ).toBeVisible();
   await page.goBack();
   await expect(
@@ -57,7 +57,7 @@ for (const width of [375, 1024]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/workspace");
     await expect(
-      page.getByRole("heading", { name: "Local Workspace Hub" }),
+      page.getByRole("heading", { name: "Your PDF workspace" }),
     ).toBeVisible();
     expect(
       await page.evaluate(
@@ -81,3 +81,36 @@ for (const width of [375, 1024]) {
     ).toBe(true);
   });
 }
+
+test("tool page remains usable with text enlarged to 200 percent", async ({
+  page,
+}) => {
+  for (const width of [390, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/tools/merge-pdf");
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Merge PDF" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Choose PDF files" }),
+    ).toBeVisible();
+    const pdf = Buffer.from(await createPdfBytes({ pageCount: 1 }));
+    await page.locator("input[type=file]").setInputFiles([
+      { buffer: pdf, name: "first.pdf", mimeType: "application/pdf" },
+      { buffer: pdf, name: "second.pdf", mimeType: "application/pdf" },
+    ]);
+    await expect(page.getByText("2 files ready")).toBeVisible();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "first.pdf" }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+      `Enlarged text should fit at ${width}px`,
+    ).toBe(true);
+  }
+});

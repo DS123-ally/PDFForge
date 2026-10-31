@@ -159,7 +159,7 @@ export function BatchRecipeWorkspace({
                     </span>
                   </div>
                   {item.message && item.status !== "success" ? (
-                    <p className="mt-2 text-xs text-zinc-700">{item.message}</p>
+                    <p className="mt-2 text-sm text-zinc-700">{item.message}</p>
                   ) : null}
                   {item.status === "processing" ? (
                     <progress

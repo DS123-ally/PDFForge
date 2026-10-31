@@ -72,24 +72,17 @@ export function WorkspaceApp() {
   if (!tool) {
     return (
       <div className="animate-in fade-in mx-auto max-w-6xl space-y-8 duration-200">
-        <PrivacyDiagnosticsPanel />
         <div className="flex flex-col gap-2">
           <div className="border-border inline-flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border bg-white px-3 py-1 text-xs font-medium text-zinc-800 shadow-2xs">
             <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
-            <span>Private Hash Mode Active</span>
-            <span className="text-zinc-300">•</span>
-            <span className="text-zinc-500">
-              Tool choice stays in the URL fragment
-            </span>
+            <span>Files stay on your device</span>
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
-            Local Workspace Hub
+            Your PDF workspace
           </h1>
-          <p className="max-w-2xl text-sm leading-6 text-zinc-600 sm:text-base">
-            Select any tool to load it directly into this isolated tab. All file
-            processing, rendering, and cryptographic hashing happens entirely in
-            your local browser memory.
+          <p className="max-w-2xl text-base leading-7 text-zinc-700">
+            Choose a tool to work with your files in this browser.
           </p>
         </div>
 
@@ -99,7 +92,7 @@ export function WorkspaceApp() {
             {["All", ...directoryGroups].map((cat) => (
               <button
                 className={cn(
-                  "inline-flex h-8 cursor-pointer items-center rounded-full px-3 text-xs font-medium transition-colors",
+                  "inline-flex min-h-10 cursor-pointer items-center rounded-full px-3 text-sm font-medium transition-colors",
                   activeCategory === cat
                     ? "bg-zinc-900 text-white"
                     : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900",
@@ -116,7 +109,7 @@ export function WorkspaceApp() {
           <div className="relative min-w-[240px]">
             <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-400" />
             <input
-              className="border-border h-9 w-full rounded-full border bg-zinc-50/60 pr-4 pl-9 text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-zinc-400 focus:bg-white focus:outline-none"
+              className="border-border min-h-11 w-full rounded-full border bg-zinc-50/60 pr-4 pl-9 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-zinc-400 focus:bg-white focus:outline-none"
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter workspace tools..."
               type="search"
@@ -134,17 +127,17 @@ export function WorkspaceApp() {
               key={t.slug}
             >
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[10px] font-semibold text-zinc-600">
+                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
                   {t.category}
                 </span>
-                <span className="text-primary text-[11px] font-medium opacity-0 transition-opacity group-hover:opacity-100">
+                <span className="text-primary text-sm font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                   Launch →
                 </span>
               </div>
-              <h3 className="group-hover:text-primary mt-3 text-sm font-bold text-zinc-950 transition-colors">
+              <h3 className="group-hover:text-primary mt-3 text-base font-semibold text-zinc-950 transition-colors">
                 {t.title}
               </h3>
-              <p className="mt-1 text-xs leading-5 text-zinc-500">
+              <p className="mt-1 text-sm leading-6 text-zinc-700">
                 {t.shortDescription}
               </p>
             </a>
@@ -153,6 +146,7 @@ export function WorkspaceApp() {
             <p className="text-sm text-zinc-600">No tools match your search.</p>
           ) : null}
         </div>
+        <PrivacyDiagnosticsPanel />
       </div>
     );
   }
@@ -192,7 +186,7 @@ export function WorkspaceApp() {
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
             {tool.title}
           </h1>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-zinc-600 sm:text-sm">
+          <p className="mt-1 max-w-2xl text-base leading-7 text-zinc-700">
             {tool.description}
           </p>
         </div>
@@ -218,10 +212,10 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
   );
   return (
     <nav aria-label="Choose a workspace tool">
-      <label className="block text-xs font-bold text-zinc-700">
+      <label className="block text-sm font-semibold text-zinc-700">
         Filter tools
         <input
-          className="mt-2 min-h-10 w-full rounded-lg border border-zinc-300 bg-white px-3 text-xs"
+          className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Find a tool…"
           type="search"
@@ -235,14 +229,14 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
           );
           return entries.length ? (
             <div key={category}>
-              <h2 className="px-2 text-[11px] font-bold tracking-wide text-zinc-500 uppercase">
+              <h2 className="px-2 text-xs font-bold tracking-wide text-zinc-700 uppercase">
                 {category}
               </h2>
               {entries.map((entry) => (
                 <a
                   aria-current={entry.slug === currentSlug ? "page" : undefined}
                   className={cn(
-                    "mt-1 block rounded-lg px-2 py-2.5 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-red-600",
+                    "mt-1 block rounded-lg px-2 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-red-600",
                     entry.slug === currentSlug
                       ? "bg-zinc-900 text-white"
                       : "text-zinc-700 hover:bg-zinc-200",

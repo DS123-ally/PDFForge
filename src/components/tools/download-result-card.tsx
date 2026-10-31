@@ -58,7 +58,7 @@ export function DownloadResultCard({
         </Button>
 
         <Button
-          className="w-full text-xs"
+          className="min-h-11 w-full text-sm"
           disabled={!onProcessAnother}
           onClick={onProcessAnother}
           size="sm"

@@ -283,7 +283,7 @@ export function RecipeWorkspace() {
   return (
     <div className="pb-24 md:pb-0">
       <section className="mb-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-black">How should these PDFs run?</h2>
+        <h2 className="text-lg font-semibold">How should this workflow run?</h2>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
             aria-pressed={mode === "single"}
@@ -320,11 +320,11 @@ export function RecipeWorkspace() {
 
       <WorkspaceOptions>
         <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Recipe steps</h2>
+          <h2 className="text-lg font-semibold">Workflow steps</h2>
           <p className="mt-2 text-sm leading-6 text-zinc-600">
             {mode === "batch"
               ? "Choose one recipe to apply to every PDF separately. Merge PDFs cannot be used in a batch."
-              : "Drop files once, then chain tools that output a PDF. Split, images, extract, and redact stay as separate workspaces."}
+              : "Choose your files, then add the PDF steps you want to run. Some tools are available in their own workspaces."}
           </p>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {recipePresets.map((preset) => (

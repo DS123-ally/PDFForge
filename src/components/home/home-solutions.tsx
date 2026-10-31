@@ -13,9 +13,9 @@ import { getRecipePresetHref } from "@/lib/recipes/recipe";
 
 const solutions = [
   {
-    badge: "Automation Recipe",
-    action: "Run Send Recipe",
-    body: "Strip metadata, redact detected text, flatten forms, add watermarks, and AES-256 password-protect in a single in-memory pipeline.",
+    badge: "PDF workflow",
+    action: "Open workflow",
+    body: "Remove metadata, review and redact detected text, flatten forms, add a watermark, and protect a copy on your device.",
     href: getRecipePresetHref("send-externally"),
     icon: Send,
     title: "Sanitize & Lock Before Sharing",

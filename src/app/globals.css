@@ -11,7 +11,7 @@
   --card-foreground: #09090b;
   --popover: #ffffff;
   --popover-foreground: #09090b;
-  --primary: #ef2f2f;
+  --primary: #dc2626;
   --primary-foreground: #ffffff;
   --secondary: #f4f4f5;
   --secondary-foreground: #18181b;
@@ -170,7 +170,7 @@ textarea {
   --card-foreground: #fafafa;
   --popover: #121215;
   --popover-foreground: #fafafa;
-  --primary: #ef2f2f;
+  --primary: #dc2626;
   --primary-foreground: #ffffff;
   --secondary: #1f1f23;
   --secondary-foreground: #fafafa;

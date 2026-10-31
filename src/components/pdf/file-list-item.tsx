@@ -40,7 +40,7 @@ export function FileListItem({
   return (
     <li
       className={cn(
-        "group/item flex items-center gap-3 rounded-xl border bg-white p-3 shadow-2xs transition-all",
+        "group/item flex flex-wrap items-center gap-3 rounded-xl border bg-white p-3 shadow-2xs transition-all",
         status === "error"
           ? "border-red-200 bg-red-50/20"
           : "border-border/80 hover:border-zinc-300",
@@ -76,11 +76,11 @@ export function FileListItem({
         <PdfThumbnail className="size-full object-cover" />
       </div>
 
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1 basis-24">
+        <div className="flex flex-wrap items-center gap-2">
           {previewUrl ? (
             <a
-              className="hover:text-primary focus-visible:outline-primary truncate text-xs font-semibold text-zinc-900 transition-colors focus-visible:outline-2"
+              className="hover:text-primary focus-visible:outline-primary min-w-0 text-sm font-semibold break-all text-zinc-900 transition-colors focus-visible:outline-2"
               href={previewUrl}
               rel="noopener"
               target="_blank"
@@ -90,7 +90,7 @@ export function FileListItem({
             </a>
           ) : (
             <p
-              className="truncate text-xs font-semibold text-zinc-900"
+              className="min-w-0 text-sm font-semibold break-all text-zinc-900"
               title={name}
             >
               {name}
@@ -98,14 +98,14 @@ export function FileListItem({
           )}
 
           {note ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700">
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
               <Lock className="size-2.5" />
               {note}
             </span>
           ) : null}
         </div>
 
-        <div className="mt-1 flex items-center gap-2 text-[11px] text-zinc-500">
+        <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-zinc-700">
           <span className="font-mono">{size}</span>
           {pageCount ? (
             <>
@@ -118,7 +118,7 @@ export function FileListItem({
         </div>
 
         {error ? (
-          <p className="mt-1 text-xs font-medium text-red-600">{error}</p>
+          <p className="mt-1 text-sm font-medium text-red-700">{error}</p>
         ) : null}
       </div>
 

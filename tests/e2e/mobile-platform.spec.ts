@@ -142,6 +142,43 @@ test("phone layouts stay within the viewport and expose installation steps", asy
   expect(manifest).toMatchObject({ id: "/", display: "standalone" });
 });
 
+test("mobile tool pages put the right file picker before privacy details", async ({
+  page,
+}) => {
+  await page.goto("/tools/merge-pdf");
+  await expect(
+    page.getByRole("button", { name: "Choose PDF files" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Merge PDFs" })).toHaveCount(0);
+  expect(
+    await page.evaluate(() => {
+      const picker = document.querySelector("input[type=file]");
+      const diagnostics = document.querySelector(
+        '[data-testid="privacy-diagnostics"]',
+      );
+      return Boolean(
+        picker &&
+        diagnostics &&
+        picker.compareDocumentPosition(diagnostics) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    }),
+  ).toBe(true);
+
+  const pdf = Buffer.from(await createPdfBytes({ pageCount: 1 }));
+  await page.locator("input[type=file]").setInputFiles([
+    { buffer: pdf, mimeType: "application/pdf", name: "first.pdf" },
+    { buffer: pdf, mimeType: "application/pdf", name: "second.pdf" },
+  ]);
+  await expect(page.getByRole("button", { name: "Merge PDFs" })).toBeEnabled();
+
+  await page.goto("/tools/word-to-pdf");
+  await expect(
+    page.getByRole("button", { name: "Choose file", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByText("Drop your file here, or browse")).toBeVisible();
+});
+
 test("a phone can merge and download PDFs locally", async ({ page }) => {
   await page.goto("/workspace#merge-pdf");
   await page.locator("input[type=file]").setInputFiles([

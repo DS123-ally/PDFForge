@@ -76,10 +76,10 @@ export const tools: ToolDefinition[] = [
   },
   {
     slug: "private-recipes",
-    title: "Private Recipes",
-    shortDescription: "Chain PDF tools in one local workspace.",
+    title: "PDF Workflows",
+    shortDescription: "Run several PDF steps as a workflow or recipe.",
     description:
-      "Drop files once and run a pipeline such as merge, page numbers, watermark, strip metadata, then password protect. Save settings only if you opt in.",
+      "Choose files once and run steps such as merge, page numbers, watermark, and password protection. Save settings only if you opt in.",
     category: "Organize",
     acceptsMultiple: true,
     acceptedFileTypes: ["pdf"],
@@ -137,7 +137,7 @@ export const tools: ToolDefinition[] = [
   {
     slug: "pdf-to-word",
     title: "PDF to Word",
-    shortDescription: "Turn a PDF into an editable .docx file locally.",
+    shortDescription: "Export text to Word; complex layouts may change.",
     description:
       "Build a Word document from the PDF text layer in this browser. Optionally embed page pictures. Nothing is uploaded.",
     category: "Convert",
@@ -177,7 +177,7 @@ export const tools: ToolDefinition[] = [
   {
     slug: "word-to-pdf",
     title: "Word to PDF",
-    shortDescription: "Turn a .docx into a PDF that keeps the page layout.",
+    shortDescription: "Convert a Word document to PDF; formatting may vary.",
     description:
       "Draw each Word page in this browser, including pictures, headers, and page size, then save that drawing as a PDF.",
     category: "Convert",

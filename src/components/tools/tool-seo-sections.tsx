@@ -47,13 +47,15 @@ export function ToolSeoSections({
         <ol className="mt-6 grid gap-4 sm:grid-cols-2">
           {seo.steps.map((step, index) => (
             <li
-              className="flex gap-4 rounded-2xl border border-white/70 bg-white/40 p-4 backdrop-blur-md"
+              className="flex min-w-0 flex-col gap-3 rounded-2xl border border-white/70 bg-white/40 p-4 backdrop-blur-md sm:flex-row"
               key={step}
             >
               <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-red-600 text-sm font-bold text-white">
                 {index + 1}
               </span>
-              <span className="pt-1.5 leading-7 text-zinc-700">{step}</span>
+              <span className="min-w-0 flex-1 pt-1.5 leading-7 break-words text-zinc-700">
+                {step}
+              </span>
             </li>
           ))}
         </ol>

@@ -181,7 +181,7 @@ export function WorkspaceStudio({
                 controls to prepare your output.
               </p>
             </div>
-            <details className="mt-6 border-t border-zinc-200 pt-4 text-xs leading-5 text-zinc-600">
+            <details className="mt-6 border-t border-zinc-200 pt-4 text-sm leading-6 text-zinc-700">
               <summary className="cursor-pointer font-semibold text-zinc-800">
                 What this tool reads and creates
               </summary>
@@ -193,7 +193,7 @@ export function WorkspaceStudio({
       </div>
       <div
         aria-label="Workspace status"
-        className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-xs text-zinc-600"
+        className="flex flex-wrap items-center justify-between gap-2 border-t border-zinc-200 bg-zinc-50 px-4 py-3 text-sm text-zinc-700"
       >
         <span className="inline-flex items-center gap-2">
           <ShieldCheck aria-hidden className="size-4 text-emerald-700" />

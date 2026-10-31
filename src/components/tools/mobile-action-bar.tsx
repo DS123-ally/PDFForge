@@ -4,13 +4,16 @@ type MobileActionBarProps = {
   disabled?: boolean;
   label: string;
   onClick?: () => void;
+  visible?: boolean;
 };
 
 export function MobileActionBar({
   disabled = true,
   label,
   onClick,
+  visible = true,
 }: MobileActionBarProps) {
+  if (!visible) return null;
   return (
     <div
       className="fixed inset-x-0 bottom-0 z-30 border-t border-zinc-200 bg-white/95 p-3 backdrop-blur md:hidden"
@@ -19,7 +22,7 @@ export function MobileActionBar({
       }}
     >
       <Button
-        className="w-full"
+        className="min-h-11 w-full text-base"
         disabled={disabled}
         onClick={onClick}
         type="button"

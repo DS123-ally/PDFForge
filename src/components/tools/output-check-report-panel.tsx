@@ -48,7 +48,7 @@ export function OutputCheckReportPanel({
                 {statusLabels[check.status]}
               </span>
             </div>
-            <p className="mt-1 text-xs leading-5 text-zinc-600">
+            <p className="mt-1 text-sm leading-6 text-zinc-700">
               {check.detail}
             </p>
           </li>
@@ -73,7 +73,7 @@ export function OutputCheckReportPanel({
       >
         Download check report JSON
       </Button>
-      <p className="mt-2 text-xs text-zinc-500">
+      <p className="mt-2 text-sm text-zinc-700">
         The optional report contains no filenames or matched text.
       </p>
     </section>

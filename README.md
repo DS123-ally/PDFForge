@@ -118,9 +118,9 @@ The header's **Find a tool** button opens a registry-backed command palette on e
 - **Document Integrity:** compute SHA-256 or SHA-512, compare two files, or check a supplied hash. A matching hash identifies matching bytes; it does not prove who changed a file or why.
 - **GST Invoice:** enter seller, buyer, and line items; calculate CGST/SGST/IGST in the tab and download a PDF.
 
-### Private Recipes and batch mode
+### PDF Workflows and batch mode
 
-[`Private Recipes`](src/components/tools/recipe-workspace.tsx) chains supported PDF steps such as merge, rotate, watermark, page numbering, metadata removal, PII scan/redaction, form flattening, sanitization, and password protection. The current presets are **Send externally**, **Clean a copy**, **Redact a copy**, and **Number a packet**. Steps and their order are visible before execution. Password protection must be the last step.
+[`PDF Workflows`](src/components/tools/recipe-workspace.tsx) chains supported PDF steps such as merge, rotate, watermark, page numbering, metadata removal, PII scan/redaction, form flattening, sanitization, and password protection. The current presets are **Send externally**, **Clean a copy**, **Redact a copy**, and **Number a packet**. Steps and their order are visible before execution. Password protection must be the last step.
 
 - **One output / merge** runs one pipeline on the selected PDFs; multiple inputs must begin with Merge PDFs.
 - **Batch / separate outputs** runs the same non-merge recipe on each selected PDF, one worker job at a time. One failure does not discard successful outputs. The UI shows per-file progress and checks, can retry failed or unfinished files, and can download results individually or as a ZIP. The ZIP contains successful PDFs and their available JSON check reports; duplicate output names are disambiguated.

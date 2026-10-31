@@ -9,7 +9,7 @@ const included = [
   "No document upload API",
   "No account creation or credit card needed",
   "No watermarks added to downloaded files",
-  "Multi-step automated recipe pipelines",
+  "Multi-step PDF workflows",
   "No daily document limit",
   "Temporary file data cleared when the session ends",
   "Cached tools can work offline after setup",

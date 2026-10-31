@@ -283,7 +283,7 @@ export function ComparePdfWorkspace() {
               </select>
             </label>
           ) : null}
-          <p className="text-xs leading-5 text-zinc-600">
+          <p className="text-sm leading-6 text-zinc-700">
             Text checks cannot establish visual identity. Images, annotations,
             forms, hidden content, and scanned text are not compared. No OCR
             runs in this tool. Review the previews manually.
@@ -383,18 +383,18 @@ export function ComparePdfWorkspace() {
                     </p>
                   ) : null}
                   {currentDiff.status === "text-unchanged" ? (
-                    <p className="mt-2 text-xs text-zinc-600">
+                    <p className="mt-2 text-sm text-zinc-700">
                       Extracted text is unchanged. Graphics and other document
                       content may still differ.
                     </p>
                   ) : null}
                   {currentDiff.limited ? (
-                    <p className="mt-2 text-xs text-amber-900">
+                    <p className="mt-2 text-sm text-amber-900">
                       This page has a large text change. Complete before/after
                       text is shown instead of a word-level diff.
                     </p>
                   ) : null}
-                  <p className="mt-3 text-xs text-zinc-500">
+                  <p className="mt-3 text-sm text-zinc-700">
                     Removed text is struck through. Added text is underlined.
                   </p>
                   <div

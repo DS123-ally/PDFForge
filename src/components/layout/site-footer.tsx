@@ -119,7 +119,7 @@ export function SiteFooter() {
             © {new Date().getFullYear()} PDFForge. Built for privacy, speed, and
             safety.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               className="transition-colors hover:text-zinc-600"
               href="/privacy"
@@ -136,7 +136,7 @@ export function SiteFooter() {
               Architecture
             </Link>
             <span>•</span>
-            <span>No Cookies • No Trackers</span>
+            <span>Files stay on your device</span>
           </div>
         </div>
       </div>

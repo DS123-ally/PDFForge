@@ -18,12 +18,12 @@ export function HomeRecipes() {
     >
       <div className="mx-auto max-w-6xl">
         <SectionHeading
-          eyebrow="Automated Pipelines"
+          eyebrow="PDF Workflows"
           id="recipes-title"
-          title="Chain multiple steps into a single private recipe"
+          title="Run several PDF steps in one workflow"
         >
-          Execute complex multi-step pipelines like sanitizing, flattening,
-          watermarking, and encrypting with a single click.
+          Choose steps such as removing metadata, adding a watermark, or
+          protecting a PDF, then run them together on your device.
         </SectionHeading>
 
         <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
@@ -41,11 +41,11 @@ export function HomeRecipes() {
                       <Play className="ml-0.5 size-4 fill-current" />
                     </span>
                     {index === 0 ? (
-                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
                         Recommended
                       </span>
                     ) : (
-                      <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-medium text-zinc-600">
+                      <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-700">
                         {steps.length} Steps
                       </span>
                     )}
@@ -54,16 +54,16 @@ export function HomeRecipes() {
                   <h3 className="mt-5 text-base font-semibold tracking-tight text-zinc-950">
                     {preset.name}
                   </h3>
-                  <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                  <p className="mt-1.5 text-sm leading-6 text-zinc-700">
                     {preset.summary}
                   </p>
 
                   {/* Visual Step Sequence */}
                   <div className="mt-5 space-y-1.5 rounded-xl border border-zinc-100 bg-zinc-50/80 p-3">
-                    <p className="text-[10px] font-bold tracking-wider text-zinc-400 uppercase">
-                      Pipeline Sequence
+                    <p className="text-xs font-bold tracking-wider text-zinc-700 uppercase">
+                      Workflow steps
                     </p>
-                    <ol className="space-y-1 text-xs text-zinc-700">
+                    <ol className="space-y-1 text-sm text-zinc-700">
                       {steps.map((step, stepIndex) => (
                         <li
                           className="flex items-center gap-2 font-medium"
@@ -85,11 +85,11 @@ export function HomeRecipes() {
                   <Link
                     className={cn(
                       buttonStyles(index === 0 ? "primary" : "secondary", "sm"),
-                      "w-full justify-center text-xs",
+                      "w-full justify-center text-sm",
                     )}
                     href={getRecipePresetHref(preset.id)}
                   >
-                    <span>Launch Recipe</span>
+                    <span>Open workflow</span>
                     <ArrowRight className="size-3" />
                   </Link>
                 </div>

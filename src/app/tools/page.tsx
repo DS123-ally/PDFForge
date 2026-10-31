@@ -22,10 +22,8 @@ export default function ToolsPage() {
             All PDF tools
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-zinc-600">
-            Find the right tool without uploading your documents or creating an
-            account. Public tool pages are indexed for search; a hash workspace
-            remains available if you prefer not to send the tool name to the
-            host.
+            Find a PDF tool. Your files stay on your device, and there is no
+            account to create.
           </p>
           <div className="mt-10">
             <ToolDirectory />
