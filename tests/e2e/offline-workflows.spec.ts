@@ -269,13 +269,15 @@ test("inspects, sanitizes, reviews native and scanned PII, redacts and checks ou
       databases: databases.map((db) => db.name),
     };
   });
+  expect(storage.cacheKeys).toContain("/pwa-install-capture.js");
   expect(
-    storage.cacheKeys.every((path) =>
-      /^\/(?:_next\/static\/|ocr\/|icons\/|__pdfforge_offline_package__$|manifest\.webmanifest$|$|workspace$|privacy$|offline$|tools$|about$)/.test(
-        path,
-      ),
+    storage.cacheKeys.filter(
+      (path) =>
+        !/^\/(?:_next\/static\/|ocr\/|icons\/|__pdfforge_offline_package__$|manifest\.webmanifest$|pwa-install-capture\.js$|$|workspace$|privacy$|offline$|tools$|about$)/.test(
+          path,
+        ),
     ),
-  ).toBe(true);
+  ).toEqual([]);
   expect(storage.local).toEqual([]);
   expect(storage.session).toEqual([]);
   expect(storage.databases).toEqual([]);
