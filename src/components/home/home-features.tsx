@@ -3,7 +3,8 @@ import Link from "next/link";
 
 import { SectionHeading } from "@/components/home/section-heading";
 import { ToolCard } from "@/components/tools/tool-card";
-import { advancedTools, mainTools, tools } from "@/config/tools";
+import { BetaBadge } from "@/components/ui/beta-badge";
+import { advancedTools, mainTools } from "@/config/tools";
 
 export function HomeFeatures() {
   return (
@@ -31,13 +32,16 @@ export function HomeFeatures() {
 
         <div className="mt-8 flex flex-col gap-6 rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-xl">
-            <h3 className="text-xl font-semibold tracking-tight text-zinc-950">
-              Need more? Explore advanced tools.
-            </h3>
+            <div className="flex flex-wrap items-center gap-3">
+              <h3 className="text-xl font-semibold tracking-tight text-zinc-950">
+                Need more? Explore advanced tools.
+              </h3>
+              <BetaBadge />
+            </div>
             <p className="mt-2 text-base leading-7 text-zinc-600">
-              Office conversion, OCR, redaction, workflows, and more. All{" "}
-              {tools.length} tools are available, including{" "}
-              {advancedTools.length} advanced tools.
+              Explore {advancedTools.length} beta tools for Office conversion,
+              OCR, redaction, and workflows. Available to try while we refine
+              the experience.
             </p>
           </div>
           <Link

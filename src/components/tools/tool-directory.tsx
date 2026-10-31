@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { CategoryFilters } from "@/components/tools/category-filters";
 import { SearchInput } from "@/components/tools/search-input";
 import { ToolCollections } from "@/components/tools/tool-collections";
+import { BetaBadge } from "@/components/ui/beta-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   toolCategories,
@@ -84,7 +85,7 @@ export function ToolDirectory({
       <nav aria-label="Tool collections" className="mb-6 flex flex-wrap gap-3">
         {toolCollections.map((collection) => (
           <a
-            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 text-sm font-semibold hover:border-red-300 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+            className="inline-flex min-h-11 flex-wrap items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 py-2 text-sm font-semibold hover:border-red-300 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
             href={`#${collection.id}`}
             key={collection.id}
             onClick={(event) => {
@@ -104,6 +105,7 @@ export function ToolDirectory({
             <span className="font-normal text-zinc-500">
               ({collection.tools.length})
             </span>
+            {collection.beta ? <BetaBadge /> : null}
           </a>
         ))}
       </nav>

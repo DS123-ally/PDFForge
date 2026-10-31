@@ -8,13 +8,14 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { CommandPalette } from "@/components/tools/command-palette";
 import { ToolDirectoryLink } from "@/components/tools/tool-directory-link";
+import { BetaBadge } from "@/components/ui/beta-badge";
 import { buttonStyles } from "@/components/ui/button";
 import { tools } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/tools#main-tools", label: "Main tools" },
-  { href: "/tools#advanced-tools", label: "Advanced tools" },
+  { href: "/tools#advanced-tools", label: "Advanced tools", beta: true },
   { href: "/workspace#private-recipes", label: "Workflows" },
 ];
 
@@ -68,12 +69,12 @@ export function SiteHeader() {
         >
           {navItems.map((item) => (
             <ToolDirectoryLink
-              className="focus-visible:outline-primary inline-flex h-8 items-center rounded-full px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2"
+              className="focus-visible:outline-primary inline-flex min-h-8 flex-wrap items-center gap-2 rounded-full px-3 py-1 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2"
               href={item.href}
               key={item.href}
               onClick={() => setOpen(false)}
             >
-              {item.label}
+              {item.label} {item.beta ? <BetaBadge /> : null}
             </ToolDirectoryLink>
           ))}
           <ToolDirectoryLink
@@ -127,12 +128,12 @@ export function SiteHeader() {
           <div className="grid grid-cols-2 gap-1 pt-3">
             {navItems.map((item) => (
               <ToolDirectoryLink
-                className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
+                className="flex flex-wrap items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
                 href={item.href}
                 key={item.href}
                 onClick={() => setOpen(false)}
               >
-                {item.label}
+                {item.label} {item.beta ? <BetaBadge /> : null}
               </ToolDirectoryLink>
             ))}
             <ToolDirectoryLink

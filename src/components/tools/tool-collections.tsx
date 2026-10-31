@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { ToolCard } from "@/components/tools/tool-card";
+import { BetaBadge } from "@/components/ui/beta-badge";
 import { toolCollections, type ToolDefinition } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ export function ToolCollections({
               >
                 {collection.title}
               </h2>
+              {collection.beta ? <BetaBadge /> : null}
               <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-medium text-zinc-600">
                 {entries.length} {entries.length === 1 ? "tool" : "tools"}
               </span>

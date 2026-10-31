@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
 import { ToolCollections } from "@/components/tools/tool-collections";
+import { BetaBadge } from "@/components/ui/beta-badge";
 import { WorkspaceStudio } from "@/components/tools/workspace-studio";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import {
@@ -241,8 +242,8 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
           );
           return entries.length ? (
             <div key={collection.id}>
-              <h2 className="px-2 text-xs font-bold tracking-wide text-zinc-700 uppercase">
-                {collection.title}
+              <h2 className="flex flex-wrap items-center gap-2 px-2 text-xs font-bold tracking-wide text-zinc-700 uppercase">
+                {collection.title} {collection.beta ? <BetaBadge /> : null}
               </h2>
               {entries.map((entry) => (
                 <a
