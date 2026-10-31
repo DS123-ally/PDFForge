@@ -1,143 +1,104 @@
+import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
-import { Brand } from "@/components/layout/site-header";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { comparisons } from "@/config/comparisons";
 import { industries } from "@/config/industries";
 import { tools } from "@/config/tools";
 
+const linkClassName =
+  "hover:text-primary focus-visible:outline-primary inline-flex min-h-11 max-w-full items-center rounded-sm py-2 text-sm leading-6 text-zinc-600 underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-4";
+
+const footerGroups = [
+  {
+    title: "Product",
+    links: [
+      { href: "/workspace", label: "Workspace" },
+      { href: "/tools", label: `All tools (${tools.length})` },
+      { href: "/workspace#private-recipes", label: "PDF Workflows" },
+      { href: "/about", label: "How it works" },
+      { href: "/offline", label: "Install & offline use" },
+    ],
+  },
+  {
+    title: "For teams",
+    links: industries.map((page) => ({
+      href: `/for/${page.slug}`,
+      label: page.navLabel === "HR" ? "HR teams" : page.navLabel,
+    })),
+  },
+  {
+    title: "Compare",
+    links: comparisons.map((page) => ({
+      href: `/compare/${page.slug}`,
+      label: `PDFForge vs ${page.product}`,
+    })),
+  },
+];
+
 export function SiteFooter() {
   return (
-    <footer className="border-border/80 border-t bg-white">
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-        <div className="grid gap-10 md:grid-cols-4 lg:grid-cols-5">
-          <div className="md:col-span-2">
-            <Brand />
-            <p className="mt-3 max-w-sm text-xs leading-5 text-zinc-500">
-              Process, redact, convert, and protect documents with tools that
-              run in your browser.
+    <footer className="border-border border-t bg-white">
+      <div className="mx-auto max-w-6xl px-5 pt-12 pb-6 sm:px-8 sm:pt-14">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-14">
+          <div className="min-w-0">
+            <Link
+              aria-label="PDFForge home"
+              className="focus-visible:outline-primary inline-flex min-h-11 max-w-full flex-wrap items-center gap-3 rounded-lg text-xl font-bold tracking-tight text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-4"
+              href="/"
+              prefetch={false}
+            >
+              <BrandMark className="size-10 shrink-0" />
+              <span>PDFForge</span>
+            </Link>
+            <p className="mt-4 max-w-sm text-sm leading-7 text-zinc-600">
+              Everyday PDF tools for merging, editing, converting, and
+              protecting your documents.
             </p>
-            <div className="mt-4 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50/80 px-2.5 py-0.5 text-[11px] font-medium text-emerald-800">
-              <span className="size-1.5 animate-pulse rounded-full bg-emerald-600" />
-              Local Document Processing
+            <div className="mt-5 flex max-w-sm items-start gap-2.5 rounded-xl bg-zinc-50 px-3.5 py-3 text-sm leading-6 text-zinc-700">
+              <ShieldCheck
+                aria-hidden="true"
+                className="mt-0.5 size-5 shrink-0 text-emerald-700"
+              />
+              <span>Your documents stay on your device.</span>
             </div>
           </div>
 
-          <div>
-            <h4 className="text-xs font-semibold tracking-wider text-zinc-900 uppercase">
-              Platform
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-600">
-              <li>
-                <Link
-                  className="hover:text-primary transition-colors"
-                  href="/workspace"
-                  prefetch={false}
-                >
-                  Workspace
-                </Link>
-              </li>
-              <li>
-                <Link
-                  className="hover:text-primary transition-colors"
-                  href="/tools"
-                  prefetch={false}
-                >
-                  All Tools ({tools.length})
-                </Link>
-              </li>
-              <li>
-                <Link
-                  className="hover:text-primary transition-colors"
-                  href="/privacy"
-                  prefetch={false}
-                >
-                  Privacy Architecture
-                </Link>
-              </li>
-              <li>
-                <Link
-                  className="hover:text-primary transition-colors"
-                  href="/about"
-                  prefetch={false}
-                >
-                  How It Works
-                </Link>
-              </li>
-              <li>
-                <Link
-                  className="hover:text-primary transition-colors"
-                  href="/offline"
-                  prefetch={false}
-                >
-                  Offline Use & PWA
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-xs font-semibold tracking-wider text-zinc-900 uppercase">
-              Comparisons
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-600">
-              {comparisons.map((page) => (
-                <li key={page.slug}>
-                  <Link
-                    className="hover:text-primary transition-colors"
-                    href={`/compare/${page.slug}`}
-                    prefetch={false}
-                  >
-                    PDFForge vs {page.product}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div>
-            <h4 className="text-xs font-semibold tracking-wider text-zinc-900 uppercase">
-              Solutions
-            </h4>
-            <ul className="mt-3 space-y-2 text-xs text-zinc-600">
-              {industries.map((page) => (
-                <li key={page.slug}>
-                  <Link
-                    className="hover:text-primary transition-colors"
-                    href={`/for/${page.slug}`}
-                    prefetch={false}
-                  >
-                    {page.navLabel}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <nav
+            aria-label="Footer"
+            className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-6 gap-y-8"
+          >
+            {footerGroups.map((group) => (
+              <div
+                className="min-w-0 last:col-span-full sm:last:col-span-1"
+                key={group.title}
+              >
+                <h2 className="text-sm font-semibold text-zinc-950">
+                  {group.title}
+                </h2>
+                <ul className="mt-3">
+                  {group.links.map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        className={linkClassName}
+                        href={link.href}
+                        prefetch={false}
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
 
-        <div className="border-border/80 mt-12 flex flex-col items-center justify-between gap-4 border-t pt-6 text-xs text-zinc-400 sm:flex-row">
-          <p>
-            © {new Date().getFullYear()} PDFForge. Built for privacy, speed, and
-            safety.
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link
-              className="transition-colors hover:text-zinc-600"
-              href="/privacy"
-              prefetch={false}
-            >
-              Privacy Notice
-            </Link>
-            <span>•</span>
-            <Link
-              className="transition-colors hover:text-zinc-600"
-              href="/about"
-              prefetch={false}
-            >
-              Architecture
-            </Link>
-            <span>•</span>
-            <span>Files stay on your device</span>
-          </div>
+        <div className="border-border mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t pt-5 text-sm leading-6 text-zinc-600">
+          <p>© {new Date().getFullYear()} PDFForge.</p>
+          <Link className={linkClassName} href="/privacy" prefetch={false}>
+            Privacy notice
+          </Link>
         </div>
       </div>
     </footer>
