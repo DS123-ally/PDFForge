@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <ContentPage
       eyebrow="Privacy policy"
-      intro="PDFForge is a local-only PDF utility. Document bytes, extracted text, metadata, filenames, and passwords stay on your device. This policy describes the actual product behaviour as of 14 September 2026."
+      intro="PDFForge processes documents locally. Document bytes, extracted text, metadata, filenames, and passwords stay on your device. This policy describes the product behaviour as of 30 October 2026."
       title="Your files stay on this device"
     >
       <section>
@@ -35,6 +35,23 @@ export default function PrivacyPage() {
             contain file content.
           </li>
         </ul>
+      </section>
+      <section>
+        <h2 className="text-2xl font-bold text-zinc-950">
+          Anonymous usage and speed measurements
+        </h2>
+        <p className="mt-4">
+          On our Vercel-hosted site, we measure aggregate visitor counts, page
+          views, and browser speed using Vercel Web Analytics and Speed
+          Insights. Page locations are reduced to allowlisted public page
+          categories, without URL queries or hashes. Measurements also include
+          general browser and device information. We do not send custom events
+          for file selection, processing, uploads, or downloads. These
+          measurements never include document bytes, document text, filenames,
+          passwords, or generated files. Vercel also measures ordinary hosting
+          requests, response times, and errors. Web Analytics does not use
+          tracking cookies or identify visitors across days.
+        </p>
       </section>
       <section>
         <h2 className="text-2xl font-bold text-zinc-950">

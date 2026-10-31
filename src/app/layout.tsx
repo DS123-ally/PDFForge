@@ -10,6 +10,7 @@ import "@fontsource/inter/800.css";
 import "@fontsource/inter/900.css";
 
 import { ExtensionGuard } from "@/components/privacy/extension-guard";
+import { PrivateMetrics } from "@/components/monitoring/private-metrics";
 import { PrivacyCleanupProvider } from "@/components/privacy/privacy-cleanup-provider";
 import { PwaInstallProvider } from "@/components/pwa/pwa-install-provider";
 import { PwaProvider } from "@/components/pwa/pwa-provider";
@@ -81,6 +82,7 @@ export default async function RootLayout({
           <ExtensionGuard />
           <PrivacyCleanupProvider />
           <PwaProvider />
+          {process.env.VERCEL ? <PrivateMetrics /> : null}
         </PwaInstallProvider>
       </body>
     </html>

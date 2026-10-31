@@ -1,14 +1,14 @@
 # PDFForge privacy and security audit
 
-Updated: 26 October 2026
+Updated: 30 October 2026
 
 This document records the privacy and security review against the Phase 0 threat model. Claims below match the current codebase.
 
 ## 1. Document bytes never leave the browser
 
 - Tools read `File` / `ArrayBuffer` objects in the tab and transfer buffers into a same-origin module worker.
-- There is no upload API, authentication, database, or analytics SDK.
-- Every browser test imports `tests/e2e/local-test.ts`. Its browser-context audit rejects non-GET/HEAD requests, request payloads, other origins, unlisted asset paths, unexpected query parameters and WebSockets. This covers ordinary tool, OCR, recipe, conversion and security tests rather than a single merge job.
+- There is no upload API, authentication, or document database. The Vercel-hosted build uses Vercel's same-origin Web Analytics and Speed Insights for anonymous page views and web vitals only; no file-action events are emitted.
+- Every local browser test imports `tests/e2e/local-test.ts`. Its browser-context audit rejects non-GET/HEAD requests, request payloads, other origins, unlisted asset paths, unexpected query parameters and WebSockets. Local tests do not enable Vercel monitoring routes. `tests/unit/safe-metrics-url.test.ts` checks that metric URLs are limited to public route categories and exclude queries and hashes. The live Vercel metric payloads still require deployment verification.
 - `tests/e2e/offline-workflows.spec.ts` prepares only public assets through an isolated local proxy, seals that proxy against all subsequent forwarding, enables browser-context offline mode and then reloads the workspace before selecting fresh synthetic documents. It exercises inspection, sanitization, native/scanned PII review, OCR, redaction, output checks/reports, batch failure/retry, conversion and compression. The proxy closes existing sockets and rejects every new request, including service-worker fetches that browser offline emulation may miss; cached app assets remain available locally.
 
 Residual risk: a malicious browser extension, corporate TLS interceptor, or the user’s own download folder can still observe files the user opens or saves. That is outside the application trust boundary.
@@ -18,6 +18,7 @@ Residual risk: a malicious browser extension, corporate TLS interceptor, or the 
 Allowed in production:
 
 - Same-origin navigations and static assets (`/_next/static`, icons, manifest, service worker).
+- On Vercel, same-origin analytics and speed scripts and measurement requests. The app limits page URLs to public route categories before these measurements are sent.
 - No third-party scripts, fonts, or CDNs on the document-processing path.
 - The Privacy and offline checks panel categorizes page resource timing entries and sanitized service-worker observations in a bounded in-memory list. It never retains raw URLs, filenames, query strings, bodies or a claimed upload-byte total. The panel is diagnostic: timing coverage is incomplete and overlapping, and does not inspect WebSockets, extensions or all worker activity. The DevTools guide explains an independent offline check. Browser-context tests supply the external network boundary.
 
@@ -40,17 +41,18 @@ Every route receives:
 
 Production runtime dependencies and reasons:
 
-| Package                      | Reason                                                   |
-| ---------------------------- | -------------------------------------------------------- |
-| `next`, `react`, `react-dom` | Application framework                                    |
-| `pdfjs-dist`                 | Local rendering, text extraction, raster export          |
-| `pdf-lib`, `pdf-lib-encrypt` | Local PDF mutation, AES-256 protect/unlock               |
-| `jszip`                      | Local ZIP downloads                                      |
-| `lucide-react`               | Icons                                                    |
-| `clsx`, `tailwind-merge`     | Class composition                                        |
-| `tesseract.js`               | Optional on-device OCR (lazy-loaded; models from `/ocr`) |
+| Package                                       | Reason                                                   |
+| --------------------------------------------- | -------------------------------------------------------- |
+| `next`, `react`, `react-dom`                  | Application framework                                    |
+| `pdfjs-dist`                                  | Local rendering, text extraction, raster export          |
+| `pdf-lib`, `pdf-lib-encrypt`                  | Local PDF mutation, AES-256 protect/unlock               |
+| `jszip`                                       | Local ZIP downloads                                      |
+| `lucide-react`                                | Icons                                                    |
+| `clsx`, `tailwind-merge`                      | Class composition                                        |
+| `tesseract.js`                                | Optional on-device OCR (lazy-loaded; models from `/ocr`) |
+| `@vercel/analytics`, `@vercel/speed-insights` | Anonymous page-view and web-vital measurement on Vercel  |
 
-No analytics, ads, auth, ORM, or error-monitoring packages are present. `npm audit` reported 0 vulnerabilities at the time of this review. CI runs `npm audit --audit-level=high` on every pull request.
+No ads, auth, ORM, or error-monitoring packages are present. CI runs `npm audit --audit-level=high` on every pull request.
 
 ## 5. Logging and error handling
 
@@ -69,16 +71,16 @@ No analytics, ads, auth, ORM, or error-monitoring packages are present. `npm aud
 
 ## 7. Threat-model follow-up
 
-| Threat                              | Status                                                                                        |
-| ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| Accidental upload or telemetry      | Mitigated: no upload API, CSP, e2e network assertions                                         |
-| Filename/text/password leakage      | Mitigated: no content logging; sanitized download names                                       |
-| XSS reading in-memory files         | Mitigated: React escaping, CSP, JSON-LD serialized with escaped `<`                           |
-| Stale object URLs                   | Mitigated: registry plus pagehide cleanup                                                     |
-| Service worker caching private data | Mitigated: allowlist and sensitive-type deny                                                  |
-| Supply-chain compromise             | Mitigated: lockfile, audit job, no extra runtime CDNs                                         |
-| Host access logs                    | Partial: public `/tools/[slug]` pages are indexed; `/workspace#slug` is a noindex alternative |
-| Browser extensions                  | Mitigated: nonce CSP plus warning for extension-scheme resources                              |
+| Threat                                  | Status                                                                                                         |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Accidental document upload or telemetry | Mitigated: no upload API, CSP, local e2e network assertions, allowlisted metric URLs and no file-action events |
+| Filename/text/password leakage          | Mitigated: no content logging; sanitized download names                                                        |
+| XSS reading in-memory files             | Mitigated: React escaping, CSP, JSON-LD serialized with escaped `<`                                            |
+| Stale object URLs                       | Mitigated: registry plus pagehide cleanup                                                                      |
+| Service worker caching private data     | Mitigated: allowlist and sensitive-type deny                                                                   |
+| Supply-chain compromise                 | Mitigated: lockfile, audit job, no extra runtime CDNs                                                          |
+| Host access logs                        | Partial: public `/tools/[slug]` pages are indexed; `/workspace#slug` is a noindex alternative                  |
+| Browser extensions                      | Mitigated: nonce CSP plus warning for extension-scheme resources                                               |
 
 ## 8. Residual risk
 

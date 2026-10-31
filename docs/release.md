@@ -1,6 +1,6 @@
 # PDFForge production and rollback runbook
 
-Phase 14. Host the application as a Next.js Node server. Document processing still happens in the user’s browser. Do not add upload APIs, accounts, databases, analytics, or CDNs.
+Phase 14. Host the application as a Next.js Node server. Document processing still happens in the user’s browser. Do not add upload APIs, accounts, or databases. Only anonymous Vercel page-view and web-vital measurements are allowed; document actions and content are excluded.
 
 ## Runtime
 
@@ -17,6 +17,12 @@ Import the GitHub repo at [vercel.com](https://vercel.com). The project root is 
 Optional: set `NEXT_PUBLIC_SITE_URL` to the production origin (for example `https://your-project.vercel.app`). If it is unset, the app uses `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`.
 
 After deploy, share the `https://…vercel.app` URL. Document processing still happens in each visitor’s browser. Do not add upload APIs.
+
+### Private monitoring
+
+In the Vercel project dashboard, enable **Web Analytics** and **Speed Insights** before deploying the matching app build. Use **Observability** for edge request volume, cache behavior, function response time, and errors. Web Analytics counts daily anonymous visitors and page views; Speed Insights measures browser web vitals. Neither is a load balancer: Vercel routes and scales requests automatically.
+
+The app renders these measurement scripts only on Vercel. Its `beforeSend` callbacks remove URL queries and hashes, collapse tool and audience paths to public categories, and drop unknown paths and custom analytics events. Never add file names, bytes, document text, passwords, selected file counts, or output details as custom events. After deployment, inspect a clean browser Network panel to confirm that only public page categories and web vitals reach Vercel's same-origin measurement endpoints. Check the Vercel dashboard for visitor and performance data after traffic arrives. Localhost tests do not exercise Vercel's production measurement endpoints.
 
 ## Build and start
 
