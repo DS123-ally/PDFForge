@@ -2,6 +2,7 @@ import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { ToolDirectoryLink } from "@/components/tools/tool-directory-link";
 import { comparisons } from "@/config/comparisons";
 import { industries } from "@/config/industries";
 import { tools } from "@/config/tools";
@@ -79,13 +80,13 @@ export function SiteFooter() {
                 <ul className="mt-3">
                   {group.links.map((link) => (
                     <li key={link.href}>
-                      <Link
+                      <ToolDirectoryLink
                         className={linkClassName}
                         href={link.href}
                         prefetch={false}
                       >
                         {link.label}
-                      </Link>
+                      </ToolDirectoryLink>
                     </li>
                   ))}
                 </ul>

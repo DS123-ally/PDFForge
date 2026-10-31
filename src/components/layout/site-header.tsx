@@ -7,16 +7,14 @@ import { useState, type MouseEvent } from "react";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { CommandPalette } from "@/components/tools/command-palette";
+import { ToolDirectoryLink } from "@/components/tools/tool-directory-link";
 import { buttonStyles } from "@/components/ui/button";
 import { tools } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
 const navItems = [
-  { href: "/tools#Organize", label: "Organize" },
-  { href: "/tools#Convert", label: "Convert" },
-  { href: "/tools#Edit", label: "Edit" },
-  { href: "/tools#Security", label: "Security" },
-  { href: "/tools#Privacy", label: "Privacy" },
+  { href: "/tools#main-tools", label: "Main tools" },
+  { href: "/tools#advanced-tools", label: "Advanced tools" },
   { href: "/workspace#private-recipes", label: "Workflows" },
 ];
 
@@ -69,20 +67,21 @@ export function SiteHeader() {
           className="hidden min-w-0 flex-1 flex-wrap items-center justify-center gap-1 xl:flex"
         >
           {navItems.map((item) => (
-            <Link
+            <ToolDirectoryLink
               className="focus-visible:outline-primary inline-flex h-8 items-center rounded-full px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2"
               href={item.href}
               key={item.href}
+              onClick={() => setOpen(false)}
             >
               {item.label}
-            </Link>
+            </ToolDirectoryLink>
           ))}
-          <Link
+          <ToolDirectoryLink
             className="focus-visible:outline-primary inline-flex h-8 items-center rounded-full px-3 text-xs font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2"
             href="/tools"
           >
             All tools
-          </Link>
+          </ToolDirectoryLink>
         </nav>
 
         <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center justify-end gap-2">
@@ -127,22 +126,22 @@ export function SiteHeader() {
           </div>
           <div className="grid grid-cols-2 gap-1 pt-3">
             {navItems.map((item) => (
-              <Link
+              <ToolDirectoryLink
                 className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
                 href={item.href}
                 key={item.href}
                 onClick={() => setOpen(false)}
               >
                 {item.label}
-              </Link>
+              </ToolDirectoryLink>
             ))}
-            <Link
+            <ToolDirectoryLink
               className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
               href="/tools"
               onClick={() => setOpen(false)}
             >
               All tools ({tools.length})
-            </Link>
+            </ToolDirectoryLink>
             <Link
               className="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950"
               href="/offline#install"

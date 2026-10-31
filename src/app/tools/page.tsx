@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { ToolDirectory } from "@/components/tools/tool-directory";
+import { mainTools, advancedTools } from "@/config/tools";
 
 export const metadata: Metadata = {
   title: "All local PDF tools",
   description:
-    "Browse every finished PDFForge tool. Each one processes documents in your browser without uploading files.",
+    "Browse PDFForge's main and advanced PDF tools. Process documents in your browser without uploading files.",
   alternates: { canonical: "/tools" },
 };
 
@@ -22,8 +23,9 @@ export default function ToolsPage() {
             All PDF tools
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-zinc-600">
-            Find a PDF tool. Your files stay on your device, and there is no
-            account to create.
+            {mainTools.length} main tools for everyday tasks, plus{" "}
+            {advancedTools.length} advanced tools to explore. Your files stay on
+            your device, with no account to create.
           </p>
           <div className="mt-10">
             <ToolDirectory />

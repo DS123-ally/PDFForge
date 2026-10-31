@@ -1,23 +1,9 @@
-import { ArrowRight, ChevronRight, Layers } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 
 import { SectionHeading } from "@/components/home/section-heading";
-import { directoryGroups, tools, type ToolCategory } from "@/config/tools";
-import { getToolHref, getToolsCategoryHref } from "@/lib/privacy/tool-location";
-
-const categoryCopy: Record<ToolCategory, string> = {
-  Business:
-    "Generate GST invoices and supply bills client-side with compliance formatting.",
-  Convert:
-    "Convert scans, Office formats, images, CSV tables, Markdown, and HTML.",
-  Edit: "Rotate, crop, watermark, add page numbers, headers, and footers.",
-  Organize:
-    "Merge, split, compress, repair corrupted trees, and reorder pages.",
-  Privacy:
-    "Find hidden metadata, strip author traces, and extract pure text layers.",
-  Security:
-    "Redact PII, flatten interactive forms, lock and unlock with AES-256.",
-};
+import { ToolCard } from "@/components/tools/tool-card";
+import { advancedTools, mainTools, tools } from "@/config/tools";
 
 export function HomeFeatures() {
   return (
@@ -27,85 +13,39 @@ export function HomeFeatures() {
     >
       <div className="mx-auto max-w-6xl">
         <SectionHeading
-          eyebrow="Toolkit"
+          eyebrow="Main tools"
           id="tools-title"
-          title={`${tools.length} tools for everyday PDF work`}
+          title={`${mainTools.length} tools for everyday PDF work`}
         >
-          Execute complex document operations directly in your browser without
-          switching between disconnected utilities.
+          Merge, split, organize, and protect your PDFs. Choose a tool to get
+          started, with no account and no document uploads.
         </SectionHeading>
 
-        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {directoryGroups.map((category) => {
-            const group = tools.filter((tool) => tool.category === category);
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          {mainTools.map((tool) => (
+            <li className="grid min-w-0" key={tool.slug}>
+              <ToolCard tool={tool} />
+            </li>
+          ))}
+        </ul>
 
-            return (
-              <div
-                className="group border-border flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs"
-                key={category}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-base font-semibold tracking-tight text-zinc-950">
-                      <Link
-                        className="hover:text-primary focus-visible:outline-primary transition-colors focus-visible:outline-2"
-                        href={getToolsCategoryHref(category)}
-                      >
-                        {category}
-                      </Link>
-                    </h3>
-                    <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-[11px] font-semibold text-zinc-600">
-                      {group.length} tools
-                    </span>
-                  </div>
-
-                  <p className="mt-2 text-xs leading-5 text-zinc-600">
-                    {categoryCopy[category]}
-                  </p>
-
-                  <div className="mt-5 flex flex-wrap gap-1.5">
-                    {group.slice(0, 4).map((tool) => (
-                      <Link
-                        className="border-border inline-flex items-center gap-1 rounded-full border bg-zinc-50/70 px-2.5 py-1 text-xs font-medium text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-white hover:text-zinc-950"
-                        href={getToolHref(tool.slug)}
-                        key={tool.slug}
-                      >
-                        <span>{tool.title}</span>
-                      </Link>
-                    ))}
-                    {group.length > 4 ? (
-                      <Link
-                        className="border-border inline-flex items-center gap-0.5 rounded-full border border-dashed px-2.5 py-1 text-xs font-medium text-zinc-500 hover:border-zinc-400 hover:text-zinc-900"
-                        href={getToolsCategoryHref(category)}
-                      >
-                        <span>+{group.length - 4} more</span>
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div className="mt-6 border-t border-zinc-100 pt-4">
-                  <Link
-                    className="group-hover:text-primary inline-flex items-center gap-1 text-xs font-medium text-zinc-500 transition-colors"
-                    href={getToolsCategoryHref(category)}
-                  >
-                    <span>Browse all {category} tools</span>
-                    <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-                  </Link>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-10 text-center">
+        <div className="mt-8 flex flex-col gap-6 rounded-2xl border border-zinc-200 bg-white p-6 sm:p-8 lg:flex-row lg:items-center lg:justify-between">
+          <div className="max-w-xl">
+            <h3 className="text-xl font-semibold tracking-tight text-zinc-950">
+              Need more? Explore advanced tools.
+            </h3>
+            <p className="mt-2 text-base leading-7 text-zinc-600">
+              Office conversion, OCR, redaction, workflows, and more. All{" "}
+              {tools.length} tools are available, including{" "}
+              {advancedTools.length} advanced tools.
+            </p>
+          </div>
           <Link
-            className="border-border inline-flex items-center gap-2 rounded-full border bg-white px-5 py-2.5 text-xs font-semibold text-zinc-900 shadow-2xs transition-all hover:bg-zinc-50 hover:shadow-xs"
-            href="/tools"
+            className="focus-visible:outline-primary inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-full border border-zinc-300 px-5 py-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-50 focus-visible:outline-2"
+            href="/tools#advanced-tools"
           >
-            <Layers className="size-3.5 text-zinc-500" />
-            <span>View Full Directory of All Tools</span>
-            <ArrowRight className="size-3.5" />
+            Browse advanced tools{" "}
+            <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
       </div>

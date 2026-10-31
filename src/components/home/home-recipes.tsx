@@ -18,7 +18,7 @@ export function HomeRecipes() {
     >
       <div className="mx-auto max-w-6xl">
         <SectionHeading
-          eyebrow="PDF Workflows"
+          eyebrow="Advanced · PDF Workflows"
           id="recipes-title"
           title="Run several PDF steps in one workflow"
         >
@@ -26,17 +26,17 @@ export function HomeRecipes() {
           protecting a PDF, then run them together on your device.
         </SectionHeading>
 
-        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
           {recipePresets.map((preset, index) => {
             const steps = preset.createSteps();
 
             return (
               <div
-                className="group border-border relative flex flex-col justify-between rounded-2xl border bg-white p-6 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-md"
+                className="group border-border relative flex min-w-0 flex-col justify-between rounded-2xl border bg-white p-6 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-md"
                 key={preset.id}
               >
                 <div>
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <span className="group-hover:bg-primary grid size-9 place-items-center rounded-xl bg-zinc-100 text-zinc-900 transition-colors group-hover:text-white">
                       <Play className="ml-0.5 size-4 fill-current" />
                     </span>
@@ -66,13 +66,13 @@ export function HomeRecipes() {
                     <ol className="space-y-1 text-sm text-zinc-700">
                       {steps.map((step, stepIndex) => (
                         <li
-                          className="flex items-center gap-2 font-medium"
+                          className="flex items-start gap-2 font-medium"
                           key={step.type}
                         >
-                          <span className="grid size-4 place-items-center rounded-full border border-zinc-200 bg-white text-[10px] font-bold text-zinc-600">
+                          <span className="mt-1 grid size-4 shrink-0 place-items-center rounded-full border border-zinc-200 bg-white text-[10px] font-bold text-zinc-600">
                             {stepIndex + 1}
                           </span>
-                          <span className="truncate">
+                          <span className="min-w-0 wrap-break-word">
                             {pipelineStepLabels[step.type]}
                           </span>
                         </li>

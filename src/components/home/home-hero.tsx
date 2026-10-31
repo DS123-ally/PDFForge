@@ -15,7 +15,7 @@ import { FormatLogo, formatLogos } from "@/components/home/format-logos";
 import { FileUploader } from "@/components/pdf/file-uploader";
 import { InstallPwaButton } from "@/components/pwa/install-pwa-button";
 import { buttonStyles } from "@/components/ui/button";
-import { tools } from "@/config/tools";
+import { mainTools } from "@/config/tools";
 import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
@@ -31,9 +31,9 @@ const quickTools = [
     badge: "Fast",
   },
   {
-    slug: "privacy-risk-scanner",
-    label: "Scan PII / IDs",
-    badge: "Security",
+    slug: "split-pdf",
+    label: "Split PDF",
+    badge: "Organize",
   },
   {
     slug: "password-protect-pdf",
@@ -41,9 +41,9 @@ const quickTools = [
     badge: "AES-256",
   },
   {
-    slug: "private-recipes",
-    label: "PDF Workflows",
-    badge: "Workflows",
+    slug: "images-to-pdf",
+    label: "Images to PDF",
+    badge: "Convert",
   },
 ] as const;
 
@@ -101,14 +101,14 @@ export function HomeHero() {
         {/* Hero Title */}
         <div className="mx-auto mt-6 max-w-3xl text-center">
           <h1 className="text-4xl font-semibold tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
-            Clean, redact, and share{" "}
-            <span className="block font-normal text-zinc-400 sm:mt-1">
+            Merge, organize, and protect{" "}
+            <span className="block font-normal text-zinc-500 sm:mt-1">
               on your device.
             </span>
           </h1>
           <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg">
-            Merge, edit, convert, and lock PDFs in your browser. Document
-            processing uses local tools.
+            Everyday PDF tools that work in your browser. Combine files, arrange
+            pages, and protect your PDFs without uploading your documents.
           </p>
 
           {/* Action buttons */}
@@ -121,8 +121,11 @@ export function HomeHero() {
               <ArrowRight className="size-4" />
             </Link>
             <InstallPwaButton />
-            <Link className={buttonStyles("secondary", "lg")} href="/tools">
-              <span>Explore {tools.length} Tools</span>
+            <Link
+              className={buttonStyles("secondary", "lg")}
+              href="/tools#main-tools"
+            >
+              <span>Explore {mainTools.length} main tools</span>
             </Link>
           </div>
         </div>

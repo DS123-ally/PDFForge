@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     absolute: "PDFForge — Private In-Browser PDF Studio",
   },
   description:
-    "Clean, redact, compress, OCR, convert, and protect PDFs without uploading. PDFForge processes your documents in your browser.",
+    "Merge, split, organize, compress, and protect PDFs without uploading. Start with 10 everyday PDF tools and explore more advanced tools in your browser.",
   alternates: { canonical: "/" },
 };
 
@@ -21,8 +21,8 @@ export default function Home() {
     <PageShell>
       <main className="bg-background" id="main-content">
         <HomeHero />
-        <HomeSolutions />
         <HomeFeatures />
+        <HomeSolutions />
         <HomeRecipes />
         <HomePricing />
       </main>

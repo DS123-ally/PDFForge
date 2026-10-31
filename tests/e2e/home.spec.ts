@@ -26,7 +26,7 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /clean, redact, and share on your device/i,
+      name: /merge, organize, and protect on your device/i,
     }),
   ).toBeVisible();
   await expect(
@@ -41,11 +41,13 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Number a packet" }),
   ).toBeVisible();
-  for (const group of ["Organize", "Edit", "Convert", "Privacy", "Security"]) {
-    await expect(
-      page.getByRole("heading", { exact: true, name: group }),
-    ).toBeVisible();
-  }
+  const mainTools = page.getByRole("region", {
+    name: "10 tools for everyday PDF work",
+  });
+  await expect(mainTools.getByRole("listitem")).toHaveCount(10);
+  await expect(
+    mainTools.getByRole("link", { name: "Browse advanced tools" }),
+  ).toHaveAttribute("href", "/tools#advanced-tools");
   await expect(
     page.getByText("Document work runs in your browser"),
   ).toBeVisible();

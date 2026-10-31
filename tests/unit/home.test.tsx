@@ -10,11 +10,11 @@ describe("Home", () => {
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /clean, redact, and share on your device/i,
+        name: /merge, organize, and protect on your device/i,
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/document processing uses local tools/i),
+      screen.getByText(/protect your PDFs without uploading your documents/i),
     ).toBeInTheDocument();
   });
 });

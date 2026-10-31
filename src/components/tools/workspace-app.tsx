@@ -5,9 +5,16 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
+import { ToolCollections } from "@/components/tools/tool-collections";
 import { WorkspaceStudio } from "@/components/tools/workspace-studio";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
-import { directoryGroups, getTool, tools } from "@/config/tools";
+import {
+  directoryGroups,
+  getTool,
+  toolCollections,
+  tools,
+  toolsInDisplayOrder,
+} from "@/config/tools";
 import { captureWorkspaceToolSlug } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +89,8 @@ export function WorkspaceApp() {
             Your PDF workspace
           </h1>
           <p className="max-w-2xl text-base leading-7 text-zinc-700">
-            Choose a tool to work with your files in this browser.
+            Start with the main tools or explore advanced tasks. All{" "}
+            {tools.length} tools process your documents in this browser.
           </p>
         </div>
 
@@ -91,6 +99,7 @@ export function WorkspaceApp() {
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
             {["All", ...directoryGroups].map((cat) => (
               <button
+                aria-pressed={activeCategory === cat}
                 className={cn(
                   "inline-flex min-h-10 cursor-pointer items-center rounded-full px-3 text-sm font-medium transition-colors",
                   activeCategory === cat
@@ -109,6 +118,7 @@ export function WorkspaceApp() {
           <div className="relative min-w-[240px]">
             <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-zinc-400" />
             <input
+              aria-label="Filter workspace tools"
               className="border-border min-h-11 w-full rounded-full border bg-zinc-50/60 pr-4 pl-9 text-base text-zinc-900 placeholder:text-zinc-500 focus:border-zinc-400 focus:bg-white focus:outline-none"
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter workspace tools..."
@@ -119,8 +129,10 @@ export function WorkspaceApp() {
         </div>
 
         {/* Tool Grid */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredTools.map((t) => (
+        <ToolCollections
+          tools={filteredTools}
+          gridClassName="lg:grid-cols-3"
+          renderTool={(t) => (
             <a
               className="group border-border focus-visible:outline-primary flex flex-col rounded-2xl border bg-white p-5 text-left shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs focus-visible:outline-2"
               href={`/workspace#${t.slug}`}
@@ -141,11 +153,11 @@ export function WorkspaceApp() {
                 {t.shortDescription}
               </p>
             </a>
-          ))}
-          {filteredTools.length === 0 ? (
-            <p className="text-sm text-zinc-600">No tools match your search.</p>
-          ) : null}
-        </div>
+          )}
+        />
+        {filteredTools.length === 0 ? (
+          <p className="text-sm text-zinc-600">No tools match your search.</p>
+        ) : null}
         <PrivacyDiagnosticsPanel />
       </div>
     );
@@ -205,7 +217,7 @@ export function WorkspaceApp() {
 
 function ToolRail({ currentSlug }: { currentSlug: string }) {
   const [query, setQuery] = useState("");
-  const visible = tools.filter((tool) =>
+  const visible = toolsInDisplayOrder.filter((tool) =>
     `${tool.title} ${tool.category}`
       .toLowerCase()
       .includes(query.toLowerCase().trim()),
@@ -223,14 +235,14 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
         />
       </label>
       <div className="mt-3 max-h-44 space-y-3 overflow-y-auto xl:max-h-[70vh]">
-        {directoryGroups.map((category) => {
-          const entries = visible.filter(
-            (entry) => entry.category === category,
+        {toolCollections.map((collection) => {
+          const entries = collection.tools.filter((entry) =>
+            visible.some((tool) => tool.slug === entry.slug),
           );
           return entries.length ? (
-            <div key={category}>
+            <div key={collection.id}>
               <h2 className="px-2 text-xs font-bold tracking-wide text-zinc-700 uppercase">
-                {category}
+                {collection.title}
               </h2>
               {entries.map((entry) => (
                 <a

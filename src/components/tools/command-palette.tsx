@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { tools } from "@/config/tools";
+import { toolsInDisplayOrder } from "@/config/tools";
 import { getWorkspaceHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +38,7 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const id = useId();
   const searchTerms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches = tools.filter((tool) => {
+  const matches = toolsInDisplayOrder.filter((tool) => {
     const text =
       `${tool.title} ${tool.slug} ${tool.category} ${tool.shortDescription} ${tool.description}`.toLowerCase();
     return searchTerms.every((term) => text.includes(term));

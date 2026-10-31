@@ -4,10 +4,14 @@ import { useEffect, useMemo, useState } from "react";
 
 import { CategoryFilters } from "@/components/tools/category-filters";
 import { SearchInput } from "@/components/tools/search-input";
-import { ToolCard } from "@/components/tools/tool-card";
-import { ToolGroups } from "@/components/tools/tool-groups";
+import { ToolCollections } from "@/components/tools/tool-collections";
 import { EmptyState } from "@/components/ui/empty-state";
-import { toolCategories, tools, type ToolCategory } from "@/config/tools";
+import {
+  toolCategories,
+  toolCollections,
+  tools,
+  type ToolCategory,
+} from "@/config/tools";
 import {
   getToolsCategoryHref,
   readToolsCategory,
@@ -31,13 +35,34 @@ export function ToolDirectory({
       const fromHash = readToolsCategory(window.location.hash);
       if (toolCategories.includes(fromHash as Category)) {
         setCategory(fromHash as Category);
+      } else if (
+        toolCollections.some((collection) => collection.id === fromHash)
+      ) {
+        setCategory("All");
+        setQuery("");
+      } else if (!fromHash) {
+        setCategory(safeCategory);
+        setQuery("");
       }
     }
 
     syncHash();
     window.addEventListener("hashchange", syncHash);
-    return () => window.removeEventListener("hashchange", syncHash);
-  }, []);
+    window.addEventListener("popstate", syncHash);
+    return () => {
+      window.removeEventListener("hashchange", syncHash);
+      window.removeEventListener("popstate", syncHash);
+    };
+  }, [safeCategory]);
+
+  useEffect(() => {
+    const collection = toolCollections.find(
+      (entry) => `#${entry.id}` === window.location.hash,
+    );
+    if (collection && category === "All" && !query) {
+      document.getElementById(collection.id)?.scrollIntoView();
+    }
+  }, [category, query]);
 
   const filteredTools = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase();
@@ -56,6 +81,32 @@ export function ToolDirectory({
 
   return (
     <div>
+      <nav aria-label="Tool collections" className="mb-6 flex flex-wrap gap-3">
+        {toolCollections.map((collection) => (
+          <a
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-zinc-300 bg-white px-4 text-sm font-semibold hover:border-red-300 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
+            href={`#${collection.id}`}
+            key={collection.id}
+            onClick={(event) => {
+              if (
+                event.button !== 0 ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              )
+                return;
+              setCategory("All");
+              setQuery("");
+            }}
+          >
+            {collection.title}{" "}
+            <span className="font-normal text-zinc-500">
+              ({collection.tools.length})
+            </span>
+          </a>
+        ))}
+      </nav>
       <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
         <SearchInput
           onChange={(event) => setQuery(event.target.value)}
@@ -74,17 +125,9 @@ export function ToolDirectory({
         />
       </div>
       {filteredTools.length ? (
-        category === "All" ? (
-          <div className="mt-10">
-            <ToolGroups tools={filteredTools} />
-          </div>
-        ) : (
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {filteredTools.map((tool) => (
-              <ToolCard key={tool.slug} tool={tool} />
-            ))}
-          </div>
-        )
+        <div className="mt-10">
+          <ToolCollections tools={filteredTools} />
+        </div>
       ) : (
         <div className="mt-8">
           <EmptyState

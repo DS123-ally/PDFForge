@@ -400,3 +400,45 @@ export const tools: ToolDefinition[] = [
 export function getTool(slug: string) {
   return tools.find((tool) => tool.slug === slug);
 }
+
+// Presentation only: every tool remains registered and available at its existing URL.
+const mainToolSlugs = [
+  "merge-pdf",
+  "split-pdf",
+  "organize-pdf",
+  "compress-pdf",
+  "images-to-pdf",
+  "pdf-to-images",
+  "add-watermark",
+  "add-page-numbers",
+  "remove-metadata",
+  "password-protect-pdf",
+] as const;
+
+export const mainTools = mainToolSlugs.map((slug) => {
+  const tool = getTool(slug);
+  if (!tool) throw new Error(`Unknown main tool: ${slug}`);
+  return tool;
+});
+export const advancedTools = tools.filter(
+  (tool) => !mainTools.some((mainTool) => mainTool.slug === tool.slug),
+);
+
+export const toolCollections = [
+  {
+    id: "main-tools",
+    title: "Main tools",
+    description:
+      "Start here for everyday PDF tasks, from merging pages to protecting a file.",
+    tools: mainTools,
+  },
+  {
+    id: "advanced-tools",
+    title: "Advanced tools",
+    description:
+      "Explore more ways to work with documents, including Office conversion, OCR, redaction, and workflows.",
+    tools: advancedTools,
+  },
+] as const;
+
+export const toolsInDisplayOrder = [...mainTools, ...advancedTools];

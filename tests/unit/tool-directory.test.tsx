@@ -1,10 +1,75 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { ToolDirectory } from "@/components/tools/tool-directory";
 
 describe("ToolDirectory", () => {
+  beforeEach(() => window.history.replaceState(null, "", "/tools"));
+  afterEach(cleanup);
+
+  it("keeps all 37 tools available in separate main and advanced collections", () => {
+    render(<ToolDirectory />);
+    const main = screen.getByRole("region", { name: "Main tools" });
+    const advanced = screen.getByRole("region", { name: "Advanced tools" });
+    const links = [
+      ...within(main).getAllByRole("link"),
+      ...within(advanced).getAllByRole("link"),
+    ];
+
+    expect(within(main).getAllByRole("link")).toHaveLength(10);
+    expect(within(advanced).getAllByRole("link")).toHaveLength(27);
+    expect(new Set(links.map((link) => link.getAttribute("href"))).size).toBe(
+      37,
+    );
+    expect(within(main).getAllByRole("link")[0]).toHaveAttribute(
+      "href",
+      "/tools/merge-pdf",
+    );
+    expect(
+      within(advanced).getByRole("link", { name: /PDF Workflows/ }),
+    ).toHaveAttribute("href", "/tools/private-recipes");
+  });
+
+  it("filters both collections and restores every tool when filters are cleared", async () => {
+    const user = userEvent.setup();
+    render(<ToolDirectory />);
+    await user.click(screen.getByRole("button", { name: "Convert" }));
+    expect(
+      screen.getByRole("link", { name: /Images to PDF/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Word to PDF/ }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: /Merge PDF/ }),
+    ).not.toBeInTheDocument();
+
+    const search = screen.getByRole("searchbox", { name: "Search PDF tools" });
+    await user.type(search, "Word to PDF");
+    expect(
+      screen.queryByRole("region", { name: "Main tools" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(
+        screen.getByRole("region", { name: "Advanced tools" }),
+      ).getAllByRole("link"),
+    ).toHaveLength(1);
+
+    await user.clear(search);
+    await user.click(screen.getByRole("button", { name: "All" }));
+    expect(
+      within(screen.getByRole("region", { name: "Main tools" })).getAllByRole(
+        "link",
+      ),
+    ).toHaveLength(10);
+    expect(
+      within(
+        screen.getByRole("region", { name: "Advanced tools" }),
+      ).getAllByRole("link"),
+    ).toHaveLength(27);
+  });
+
   it("filters tools by search text", async () => {
     const user = userEvent.setup();
     render(<ToolDirectory />);
