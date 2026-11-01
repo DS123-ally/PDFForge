@@ -1,235 +1,372 @@
+<img src="public/icons/icon-192.png" alt="PDFForge logo" width="80" height="80" />
+
 # PDFForge
 
-PDFForge is a browser-based PDF and document workspace for preparing files to share. Its server serves the website, static assets, and a health endpoint. Document reading, conversion, editing, OCR, checks, and download creation run in the visitor's browser. The app has no document-upload or conversion API, account service, or application database.
+**PDF tools that run on your device.**
 
-The current catalog contains **37 tools** across Organize, Edit, Convert, Privacy, Security, and Business. Tools are available as individual pages and through a noindex workspace. This README describes the implemented application; [docs/architecture.md](docs/architecture.md) is an earlier planning record.
+Merge, split, organize, convert, and prepare documents to share directly in your browser. PDFForge processes document content locally, with no document-upload API, account requirement, or server-side document database.
 
-## Quick start
+[Try PDFForge](https://pdf.thedinesh.tech/) · [Open workspace](https://pdf.thedinesh.tech/workspace) · [Browse tools](https://pdf.thedinesh.tech/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
 
-Use Node.js **24** (see [`.nvmrc`](.nvmrc)); the package requires Node.js 22.13 or newer. npm and the committed lockfile are used for installation.
+The v1 experience focuses on **10 main tools** for everyday PDF work. Another **27 advanced tools are available as Beta**, including Office conversion, OCR, redaction, and PDF Workflows. All 37 tools remain available; the Main/Beta grouping helps users choose where to start.
+
+## Contents
+
+- [Use PDFForge](#use-pdfforge)
+- [V1 tool catalog](#v1-tool-catalog)
+- [PDF Workflows and batch processing](#pdf-workflows-and-batch-processing)
+- [Offline use and installation](#offline-use-and-installation)
+- [Privacy and monitoring](#privacy-and-monitoring)
+- [Capabilities and limits](#capabilities-and-limits)
+- [Run locally](#run-locally)
+- [Development and verification](#development-and-verification)
+- [Deployment](#deployment)
+- [How it works](#how-it-works)
+- [Project structure and documentation](#project-structure-and-documentation)
+- [Contributing and feedback](#contributing-and-feedback)
+- [License](#license)
+
+## Use PDFForge
+
+1. Open the [workspace](https://pdf.thedinesh.tech/workspace) and choose a tool.
+2. Select or drop your files, then review the available options.
+3. Run the tool and inspect the preview or output checks.
+4. Download the result to your device before switching tools or closing the tab.
+
+The workspace includes a searchable tool list, a document and results area, tool options, and processing status. Panels stack on smaller screens. On wide screens, resize the panels by dragging a separator or using **Left/Right arrows** and **Home/End** while it is focused.
+
+Use **Find a tool**, **Ctrl+K**, or **⌘K** to search by name, category, or description. Use arrow keys to select a result, **Enter** to open it, and **Escape** to close the search.
+
+Selected documents are temporary. Reloading the page or switching tools does not restore your files or unfinished work.
+
+## V1 tool catalog
+
+### Main tools
+
+These 10 tools appear first on the homepage, in the directory, workspace, and tool search.
+
+| Tool                                                                          | What it does                                                                |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| [Merge PDF](https://pdf.thedinesh.tech/tools/merge-pdf)                       | Combine multiple PDFs in the order you choose.                              |
+| [Split PDF](https://pdf.thedinesh.tech/tools/split-pdf)                       | Extract individual pages or page ranges into separate files.                |
+| [Organize PDF](https://pdf.thedinesh.tech/tools/organize-pdf)                 | Reorder, rotate, and remove pages visually.                                 |
+| [Compress PDF](https://pdf.thedinesh.tech/tools/compress-pdf)                 | Rewrite a PDF or reduce page images, with an optional target size.          |
+| [Images to PDF](https://pdf.thedinesh.tech/tools/images-to-pdf)               | Arrange JPG/PNG images and choose page size, orientation, margins, and fit. |
+| [PDF to Images](https://pdf.thedinesh.tech/tools/pdf-to-images)               | Export selected pages as JPG or PNG at a chosen resolution.                 |
+| [Add Watermark](https://pdf.thedinesh.tech/tools/add-watermark)               | Add a text watermark with position, opacity, and rotation controls.         |
+| [Add Page Numbers](https://pdf.thedinesh.tech/tools/add-page-numbers)         | Number pages with configurable placement, starting number, and format.      |
+| [Remove Metadata](https://pdf.thedinesh.tech/tools/remove-metadata)           | Clear supported document properties; visible page content is not removed.   |
+| [Password Protect PDF](https://pdf.thedinesh.tech/tools/password-protect-pdf) | Create an AES-256 password-protected copy locally.                          |
+
+### Advanced tools — Beta
+
+Beta tools are available for early use and feedback. Review their output, especially converted layouts, OCR results, and redacted documents.
+
+| Category     | Tools                                                                                                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organize — 2 | Repair PDF; PDF Workflows                                                                                                                           |
+| Edit — 5     | Compare PDF; Annotate and Sign PDF; Rotate PDF; Crop PDF; Add Headers and Footers                                                                   |
+| Convert — 10 | Scan Document; PDF to Word; PDF to Excel; PDF to PowerPoint; PDF to HTML; Word to PDF; Excel to PDF; PowerPoint to PDF; Markdown to PDF; CSV to PDF |
+| Privacy — 4  | Privacy Risk Scanner; Privacy Inspector; View Metadata; Extract Text                                                                                |
+| Security — 5 | Unlock PDF; Find and Redact PII; Redact PDF; Flatten PDF; Document Integrity                                                                        |
+| Business — 1 | GST Invoice                                                                                                                                         |
+
+The [tool registry](src/config/tools.ts) is the source of truth for names, categories, routing, and Main/Beta presentation. Individual tools also have public pages with usage guidance, limitations, and FAQs.
+
+## PDF Workflows and batch processing
+
+[PDF Workflows](https://pdf.thedinesh.tech/tools/private-recipes) is a Beta editor for running several PDF operations in sequence. The interface guides you through three stages:
+
+1. **Add your PDFs:** choose one combined output or separate outputs for each file.
+2. **Build your workflow:** select a preset or add, reorder, and remove steps in the main editing area.
+3. **Run and download:** review the settings, run the workflow, and download the result.
+
+Presets include **Send externally**, **Clean a copy**, **Redact a copy**, and **Number a packet**. Supported steps include merge, rotate, watermark, page numbers, headers/footers, metadata removal, PII scan/redaction, form flattening, privacy sanitization, and password protection. Password protection must be the last step.
+
+| Mode                         | Behavior                                                                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **One output / merge**       | Produces one PDF. A workflow with multiple source PDFs must begin with Merge PDFs.                                                                                                            |
+| **Batch / separate outputs** | Runs the same non-merge workflow on each PDF, one worker job at a time. Failed files do not discard successful results. Retry unfinished files and download outputs individually or in a ZIP. |
+
+Batch ZIPs include successful PDFs and available JSON check reports, with duplicate output names disambiguated. Folder selection is available when the browser supports `showDirectoryPicker`; ordinary multi-file selection remains available.
+
+### Save or import a workflow
+
+Expand **Save or import a workflow** to access the optional settings controls.
+
+- Saving on this device requires opt-in. Only workflow settings are stored under `forge.private-recipes.v1` in localStorage.
+- PDFs, filenames, output bytes, and passwords are excluded from saved settings and exported recipe JSON.
+- JSON imports are validated and previewed before you apply them. Importing does not automatically run or save a workflow.
+- Password-protection steps require a password to be entered again after loading or importing.
+- Imports use the `forge.private-recipe.v1` schema, with a maximum size of 256 KiB and at most 100 steps.
+
+### Output checks
+
+Some privacy and workflow tools generate local check reports containing operations, an output hash, page counts, and **passed**, **failed**, or **not checked** results. Source filenames and matched text are omitted by default.
+
+Checks can reopen unencrypted output, inspect supported metadata locations, render pages, and use local English OCR to look for accepted redaction values. Encrypted final output cannot be reopened by these checks. A failed or required unchecked result displays a review warning, while keeping the download available for inspection.
+
+These reports are processing records, not compliance certificates or proof that every sensitive item was found. Manually selected redactions and pages without reviewed OCR suggestions still need visual review. Workflow integrity hashes are local to the result view and may themselves be sensitive.
+
+## Offline use and installation
+
+PDFForge works in a supported desktop or mobile browser. Installation is optional and depends on the browser and operating system. The [offline and installation page](https://pdf.thedinesh.tech/offline) explains the available browser installation options.
+
+**Offline use requires preparation while connected:**
+
+1. Open **Privacy and offline checks** in the workspace or on the offline page.
+2. Choose **Prepare offline** to save the workspace application assets.
+3. Include the optional English OCR assets if you need OCR while disconnected.
+4. Run **Check saved assets** before disconnecting.
+5. Reopen `/workspace` or a workspace link such as `/workspace#merge-pdf`, then select your documents again.
+
+Preparation saves app code, fonts, workers, and selected OCR assets. It verifies asset sizes and SHA-256 hashes against the build manifest. A failed preparation preserves the previous completed package. **Check saved assets** detects missing or corrupted assets and, while online, a changed app version. **Remove offline assets** removes the prepared package; the small public shell may remain cached.
+
+Documents and generated files are never included in the offline package. Individual `/tools/[slug]` pages are not saved as offline HTML; use the workspace. Browser storage can be cleared or evicted, so installation alone does not guarantee offline availability.
+
+Camera access and installable-app features require HTTPS or a supported localhost context. Large files and OCR can reach phone memory limits earlier than on desktop.
+
+## Privacy and monitoring
+
+PDFForge separates document processing from ordinary website hosting and usage measurements.
+
+| Data                                                                | Handling                                                                                                                                          |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents, images, extracted text, previews, OCR results, passwords | Processed in the current browser tab and local workers. No application upload API or server-side document store.                                  |
+| Generated PDFs, images, and ZIPs                                    | Created locally and saved through the browser's download mechanism.                                                                               |
+| Document recovery                                                   | No document persistence in localStorage, sessionStorage, IndexedDB, or the service-worker cache.                                                  |
+| Saved workflows                                                     | Opt-in settings only, excluding files, filenames, output bytes, and passwords.                                                                    |
+| Offline package                                                     | Public application assets and explicitly selected English OCR assets only.                                                                        |
+| Vercel measurements                                                 | Aggregate page views and browser performance measurements using sanitized public route categories. No custom file-action events or document data. |
+| Hosting requests                                                    | The host receives normal page and asset requests. Public tool paths can appear in hosting logs.                                                   |
+
+### Usage and performance measurements
+
+On Vercel, the app includes **Web Analytics** and **Speed Insights**. The [measurement filters](src/lib/monitoring/safe-metrics-url.ts) remove URL queries and fragments, replace tool/audience paths with public route categories, and reject unknown paths and custom analytics events. The application does not include session replay or send filenames, document contents, passwords, file counts, or generated outputs as analytics events.
+
+Web performance measurements describe page loading and responsiveness; they do not measure each PDF processing job. Use the synthetic benchmark suite when investigating document-processing performance. Hosting request volume, response times, and errors can be monitored separately through Vercel Observability.
+
+### Local data and security boundaries
+
+The app releases object URLs and worker references when files are removed, tools reset, or workspaces close. Browser and operating-system memory reclamation is not immediate secure erasure. Downloads remain wherever the user saves them; browser extensions, the OS, and that storage location are outside the application's control.
+
+A per-request CSP nonce and security headers restrict resources and connections. Fonts, PDF.js workers, and OCR assets are served from the same origin. Production styles still allow inline styles. Tesseract uses `cacheMethod: "none"`.
+
+The **Privacy and offline checks** panel shows bounded, sanitized resource observations in memory. It does not record full URLs, request bodies, or filenames, and it is not proof of complete network coverage. An independent DevTools verification guide is included.
+
+The fragment in `/workspace#merge-pdf` is not sent in the HTTP request; public paths such as `/tools/merge-pdf` are visible to the host. See the [privacy policy](https://pdf.thedinesh.tech/privacy) and [privacy audit](docs/privacy-audit.md) for more detail.
+
+## Capabilities and limits
+
+| Area                         | What to expect                                                                                                                                                                                                                                                                                     |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| File size and performance    | The default picker limit is **100 MiB per file**, with tool-specific limits where applicable. Page count, canvas dimensions, ZIP assembly, and device memory impose additional limits. There is no universal unlimited-file or user-capacity guarantee.                                            |
+| Compression                  | Lossless mode keeps selectable text where possible. Picture mode rasterizes pages and can remove text selection, links, forms, attachments, and signatures. Target size is best effort; the tool may report **Target not reached**. A larger conversion is not substituted for a smaller original. |
+| Office and text conversion   | Layout reconstruction is best effort. Excel imports use saved cell values and cached formula results. PowerPoint-to-PDF imports slide text rather than the complete slide design. Markdown/CSV support selected text and table features.                                                           |
+| OCR and scanning             | The bundled OCR language is **English**. Scan Document supports local image capture/import and perspective correction. OCR can miss text or produce incorrect matches.                                                                                                                             |
+| Redaction and privacy review | Pattern detection can produce false positives and miss sensitive information. Accepted redactions rasterize affected pages and lose their original searchable text and interactive structure. Review the downloaded output.                                                                        |
+| Cropping                     | A page-box crop can leave hidden content outside the visible box. Picture cropping reconstructs the chosen area. Cropping and ordinary annotation overlays are not redaction.                                                                                                                      |
+| PDF comparison               | Compares matching page numbers and selectable text; it does not align inserted/reordered pages or run OCR. Textless pages are **Text not checked**. Equal text does not establish visual equality. Limit: 200 pages and 50 MB per PDF.                                                             |
+| Annotations and signatures   | Text, highlights, images, and drawn/typed/uploaded signatures are visual overlays. They are not certificate-based digital signatures and may invalidate existing signatures. Text overlays support Latin characters; use an image for other scripts. Limits: 300 pages and 200 overlays.           |
+| Passwords and flattening     | Protection creates an AES-256 copy. Unlock requires a supplied password and a supported format. Flattening applies to AcroForm fields.                                                                                                                                                             |
+| Repair and integrity         | Repair recovers only pages that can be parsed or rendered. SHA-256/SHA-512 comparisons identify matching bytes; they do not establish authorship or intent.                                                                                                                                        |
+
+Privacy Inspector examines supported locations for metadata, attachments, JavaScript, form values, hidden text, incremental leftovers, and image EXIF. Privacy Risk Scanner suggests identifier patterns such as Aadhaar, PAN, GSTIN, IFSC, UPI, cards, bank accounts, email addresses, and phone numbers. These findings require human review.
+
+More detail is available in [processing performance](docs/processing-performance.md) and the individual tool pages.
+
+## Run locally
+
+### Requirements
+
+- **Node.js 24**, matching [`.nvmrc`](.nvmrc). The package declares Node.js `>=22.13.0`.
+- npm and the committed `package-lock.json`.
+- A current browser with the required File, Worker, Canvas, and Web Crypto APIs.
+
+### Development setup
 
 ```bash
+git clone https://github.com/DS123-ally/PDFForge.git
+cd PDFForge
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). `npm ci` runs the postinstall script that copies the English OCR worker, WASM, and language data into `public/ocr`. Copy [`.env.example`](.env.example) to `.env` only when you need to set the public canonical origin:
+Open [http://localhost:3000](http://localhost:3000).
 
-```text
+Installation runs a postinstall script that copies the English OCR worker, WASM, and language data into `public/ocr`. No document-processing API keys or database credentials are needed.
+
+### Environment configuration
+
+Copy [`.env.example`](.env.example) to `.env` when you need to set the canonical origin.
+
+```dotenv
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-This variable is used for canonical URLs and the sitemap. On Vercel, the app can derive an origin from Vercel environment variables. It is not a document-processing endpoint.
+For the hosted application, the origin is `https://pdf.thedinesh.tech`. Set your own origin when self-hosting. This setting controls canonical URLs, social metadata, sitemap, and robots configuration; it is not a document-processing endpoint.
 
-## How the application works
+On Vercel, `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` provide a fallback when the explicit origin is unset. The `VERCEL` environment also controls whether the Vercel measurement components are rendered.
 
-```mermaid
-flowchart LR
-  subgraph Host["Web host (Next.js / nginx / Vercel)"]
-    Routes["Pages, static JS/CSS, fonts, OCR assets"]
-    Health["GET /health"]
-  end
-  subgraph Browser["Visitor's browser"]
-    UI["React tool workspace"]
-    Intake["File validation and preview"]
-    Main["Direct in-tab operations"]
-    Worker["PDF processing Web Worker"]
-    PDFJS["PDF.js rendering worker"]
-    OCR["Tesseract worker (optional)"]
-    Results["Checks, Blob URL, local download"]
-    Settings["Opt-in recipe settings"]
-  end
-  Routes --> UI
-  UI --> Intake
-  Intake --> Main
-  Intake --> Worker
-  Intake --> PDFJS
-  Main --> Results
-  Worker --> Results
-  PDFJS --> OCR
-  OCR --> Results
-  UI -. "settings only" .-> Settings
-  Health
+### Production preview
+
+```bash
+npm run build
+node scripts/start-e2e-server.mjs 3000
 ```
 
-A typical operation follows these steps:
+The local preview helper copies `public` and static assets into the standalone build and starts its server. Use the deployment options below for public hosting.
 
-1. The visitor picks or drops a file. [`FileUploader`](src/components/pdf/file-uploader.tsx) checks type, emptiness, duplicate selection, and the per-file size limit. PDFs are parsed during validation to catch unreadable and password-protected inputs where appropriate. The default limit is **100 MiB per file**; a large-selection warning uses the device's reported memory when available.
-2. The workspace displays the file and tool options. PDF.js supplies page rendering, thumbnails, and selectable text. Blob URLs used for previews are tracked and revoked when files are removed or the workspace is cleaned up.
-3. The operation runs locally. Some tools call a library directly from the client workspace; others use [`usePdfWorkerProcessor`](src/hooks/use-pdf-worker-processor.ts) and the typed [PDF worker protocol](src/lib/workers/pdf-worker-types.ts). Input `ArrayBuffer` objects are transferred to [`pdf.worker.ts`](src/workers/pdf.worker.ts), which reports progress, completion, cancellation, or a bounded error.
-4. The result is held in browser memory. A download button creates a `Blob` and temporary object URL; the browser writes the downloaded file to the location chosen by the visitor. The application does not save the generated document on its server.
-5. Workspaces revoke URLs and release worker references on removal, reset, unmount, and page exit where their lifecycle permits. Browser and OS memory reclamation is not instantaneous or guaranteed to erase bytes immediately.
-
-The PDF worker handles merge, split, organize, images-to-PDF, common edits, password operations, flattening, sanitization, and recipes. It reports whether worker canvases are supported; redaction recipes use the same local pipeline in the tab when they are unavailable. Compression, crop, repair, privacy review, OCR-assisted work, and several conversions have their own client-side orchestration. PDF.js and optional Tesseract also create their own workers. There is no single server-side processing queue.
-
-### Repository map
-
-| Path                                           | Responsibility                                                                                                       |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| [`src/app`](src/app)                           | App Router pages, route metadata, sitemap, robots, and `/health`.                                                    |
-| [`src/config`](src/config)                     | Tool registry, SEO copy, per-tool privacy descriptions, site URL, security headers, and industry/comparison content. |
-| [`src/components/tools`](src/components/tools) | Tool workspaces, options, review queues, status, and result UI.                                                      |
-| [`src/components/pdf`](src/components/pdf)     | File selection, validation display, PDF viewer, and page thumbnails.                                                 |
-| [`src/hooks`](src/hooks)                       | Worker orchestration for ordinary and batch recipe jobs.                                                             |
-| [`src/lib/files`](src/lib/files)               | File validation, safe output names, Blob URL ownership, and browser downloads.                                       |
-| [`src/lib/pdf`](src/lib/pdf)                   | PDF parsing, rendering support, editing, redaction, compression, privacy audit, and output checks.                   |
-| [`src/lib/recipes`](src/lib/recipes)           | Recipe step definitions, execution, opt-in settings, JSON import/export, integrity trail, and ZIP assembly.          |
-| [`src/lib/convert`](src/lib/convert)           | Local PDF, Office Open XML, HTML, Markdown, and CSV conversion.                                                      |
-| [`src/lib/scan`](src/lib/scan)                 | Camera/image flattening, perspective correction, English OCR, and searchable PDFs.                                   |
-| [`src/lib/privacy`](src/lib/privacy)           | Persistence policy, workspace URL handling, and temporary cleanup.                                                   |
-| [`src/workers`](src/workers)                   | Module worker entry point for supported PDF jobs.                                                                    |
-| [`public`](public)                             | PWA service worker, manifest, icons, and copied OCR assets.                                                          |
-| [`tests`](tests)                               | Unit, browser end-to-end, and synthetic fixture tests.                                                               |
-| [`deploy`](deploy)                             | nginx configuration and certificate instructions for self-hosting.                                                   |
-
-The tool list and categories come from [`src/config/tools.ts`](src/config/tools.ts); [`ToolWorkspace`](src/components/tools/tool-workspace.tsx) selects the corresponding UI. The registry is a directory and routing definition, while worker operations are separately defined in `pdf-worker-types.ts`.
-
-### Workspace navigation
-
-The workspace places a searchable tool rail on the left, document previews and results in the centre, tool options on the right, and local-processing/browser-connection status below. On wide screens, drag the separators to resize the panels, or focus a separator and use **Left/Right arrows** and **Home/End**. Panels stack on smaller screens. Switching tools resets the current tool; download results before switching.
-
-The header's **Find a tool** button opens a registry-backed command palette on every page using the site header. **Ctrl+K** or **⌘K** opens it, arrow keys select a match, **Enter** opens the tool in `/workspace#slug`, and **Escape** closes it and restores focus. Search accepts tool names, categories and descriptions.
-
-## Implemented workflows
-
-### Organize and edit
-
-- **Merge, split, organize, rotate, crop:** combine files, export selected pages or ZIPs, reorder/remove/rotate pages, or crop by page boxes or page pictures. A page-box crop can leave content outside the visible box in the PDF; page-picture crop reconstructs the selected area.
-- **Watermark, page numbers, headers and footers:** add text to a new PDF using the options in each workspace.
-- **Compare PDF:** review two rendered pages side by side with optional synchronized scrolling, zoom and shared page navigation, then compare whitespace-normalized selectable text. Pages are paired by page number; inserted or reordered pages are not automatically aligned. The results identify text changes and added/removed pages, with a coarse before/after text view for large changes. Textless pages are marked **Text not checked**. No OCR runs, and equal text does not establish equal images, annotations, forms, hidden content or visual appearance. Limits are 200 pages and 50 MB per PDF.
-- **Annotate and Sign PDF:** place text, highlights, PNG/JPEG images, and drawn, typed or uploaded visual signatures, edit or remove individual overlays, undo changes, then preview and download the exported PDF. Text overlays use Helvetica with Latin-character support; upload an image for other scripts. Existing document text and content remain: overlays are **not redaction**. Visual signatures do not use certificates or establish identity, and editing may invalidate an existing digital signature. The tool supports up to 300 pages and 200 overlays.
-- **Repair:** rebuild pages that the parser can read or recover renderable pages as pictures. Repair cannot recover every damaged PDF.
-- **Compress:** a lossless rewrite retains selectable text when possible; picture mode renders each page into a JPEG-backed PDF and loses selectable text, links, forms, attachments, and signatures. An optional **target size in MB** (0.01–2048) checks the actual output against the requested maximum. Picture mode tries progressively lower JPEG quality and resolution down to a defined floor. It may report **Target not reached** and still offer the smallest acceptable result. If a rewrite or picture conversion would be larger, the original is kept. Picture pages are added to the output one at a time; there is no fixed 80-page cap, although browser memory still limits large jobs.
-
-### Convert and capture
-
-- **Images to PDF / PDF to images:** local JPG/PNG import or page export with size, fit, format, and resolution controls.
-- **PDF to Word, Excel, PowerPoint, HTML:** exports are built from selectable text, detected structure, or rendered page pictures according to each tool's options. Optional English OCR can read pages without selectable text. These are useful reconstructions, not guaranteed desktop-editor fidelity.
-- **Word, Excel, PowerPoint, Markdown, CSV to PDF:** Word pages are rendered in the browser; spreadsheet cells use saved values, including cached formula results; PowerPoint imports slide text rather than full design; Markdown and CSV use supported text/table features. Complex fonts, formulas, charts, shapes, and print layouts may not survive.
-- **Scan Document:** capture or import images, correct page perspective, and optionally add an English OCR text layer. OCR assets are served from this app's `/ocr` path.
-
-### Privacy and security
-
-- **Privacy Inspector:** inspects supported PDF locations for standard metadata, attachments, JavaScript, form values, hidden text, incremental leftovers, and image EXIF, then can create a sanitized copy.
-- **Privacy Risk Scanner:** suggests patterns including Aadhaar, PAN, GSTIN, IFSC, UPI, cards, bank accounts, emails, and phones. Aadhaar candidates use checksum validation. Suggestions require human review; pattern matching and OCR can miss information or produce false positives.
-- **Find and Redact PII:** finds selected text patterns or a phrase, optionally scans textless pages with English OCR, and lets the user accept, reject, or draw manual regions. Accepted regions are rasterized into a new PDF. Unaffected pages may be copied as PDF pages.
-- **Redact PDF:** lets the user draw regions directly. Rasterization removes the original page objects from affected pages but also removes their searchable text and interactive structure. A black rectangle, crop box, or PDF permission is not treated as redaction.
-- **Protect / unlock / flatten:** AES-256 protection for a new PDF, local unlock with a supplied password where the format is supported, and AcroForm flattening. A drawn mark is not a certificate-based digital signature.
-- **Document Integrity:** compute SHA-256 or SHA-512, compare two files, or check a supplied hash. A matching hash identifies matching bytes; it does not prove who changed a file or why.
-- **GST Invoice:** enter seller, buyer, and line items; calculate CGST/SGST/IGST in the tab and download a PDF.
-
-### PDF Workflows and batch mode
-
-[`PDF Workflows`](src/components/tools/recipe-workspace.tsx) chains supported PDF steps such as merge, rotate, watermark, page numbering, metadata removal, PII scan/redaction, form flattening, sanitization, and password protection. The current presets are **Send externally**, **Clean a copy**, **Redact a copy**, and **Number a packet**. Steps and their order are visible before execution. Password protection must be the last step.
-
-- **One output / merge** runs one pipeline on the selected PDFs; multiple inputs must begin with Merge PDFs.
-- **Batch / separate outputs** runs the same non-merge recipe on each selected PDF, one worker job at a time. One failure does not discard successful outputs. The UI shows per-file progress and checks, can retry failed or unfinished files, and can download results individually or as a ZIP. The ZIP contains successful PDFs and their available JSON check reports; duplicate output names are disambiguated.
-- The batch picker can traverse a folder when the browser exposes `showDirectoryPicker`. Multi-file selection remains available when it does not.
-- Recipe settings may be saved **only after opt-in** to `localStorage` under `forge.private-recipes.v1`. Saved settings and exported versioned JSON strip passwords. Files, filenames, output bytes, and passwords are not saved with the settings. JSON recipes can be imported locally after schema and step validation. The app previews an import before it replaces the editor steps; it does not run or save the imported recipe automatically. A password-protection step needs a new password before running.
-- A recipe displays SHA-256 hashes before and after processing. Those hashes and filenames are local to the result view and may themselves be sensitive.
-
-### Output check reports
-
-Find and Redact, Privacy Risk Scanner, and Recipes can create a local [output check report](src/lib/pdf/output-check-report.ts). Its versioned JSON records the tool version, timestamp, operations, output SHA-256, page count, and individual **passed**, **failed**, or **not checked** outcomes. It omits source filenames and matched text by default.
-
-The report reopens unencrypted output, checks page count, searches for accepted text values in the output text layer, and examines requested sanitization fields in supported PDF locations. For redaction outputs it also renders every page and uses local English OCR to search the rendered pages for accepted text and OCR suggestions. A render failure, OCR failure, or detected accepted value triggers a review warning. OCR absence does not establish visual coverage: scanned pages without reviewed suggestions and manually selected regions still need human review. Password-protected final outputs cannot be reopened by this check. Failed or required unchecked results show a review warning; the download remains available for inspection. The report records counts and outcomes, not matched values. It is a processing record, **not a compliance certificate or proof that all sensitive information was found**.
-
-## Privacy, security, and offline scope
-
-- Document bytes and derived content are processed in the current tab and its local workers. There is no application upload API or document database. On Vercel, anonymous page-view and web-vital measurements use only sanitized public route categories; there are no custom file-action events or document telemetry. The host can still see ordinary page and asset requests; it should not log filenames, passwords, or document-derived data. A browser extension, operating system, or selected download location is outside the app's trust boundary.
-- [`src/proxy.ts`](src/proxy.ts) adds a per-request CSP nonce and security headers. Production CSP restricts scripts and connections to the origin; `style-src` still permits `'unsafe-inline'`. PDF.js workers and English OCR assets are bundled or served from the same origin.
-- Application code does not use IndexedDB for document recovery. Tesseract is configured with `cacheMethod: "none"`. Opt-in recipe settings are the one localStorage exception.
-- **Privacy and offline checks**, available in the workspace, public tool pages and `/offline`, shows sanitized resource observations from page timing and the active service worker. It retains only categories, source and origin classification in memory, with a bounded recent list. It records no URLs, filenames, query strings, bodies or upload-byte counter. Observations may overlap and omit worker, WebSocket or extension activity; the panel includes an independent DevTools verification guide.
-- **Prepare offline** explicitly saves the full workspace asset set from a build-generated [manifest generator](scripts/write-offline-manifest.mjs), including tool chunks, fonts and workers. English OCR engines and language data are optional. SHA-256 and byte-length checks verify each asset before a completed package becomes available; a failed preparation preserves the prior completed package. **Check saved assets** detects missing or corrupted assets and, while connected, an outdated saved version. Preparation can repair the package; **Remove offline assets** deletes the prepared package. The small public shell may remain cached. Browser eviction and storage limits still apply.
-- The production [service worker](public/sw.js) accepts only same-origin public shell and app assets without query strings. Non-GET requests, arbitrary paths, PDFs/ZIPs, Blob/data URLs and document-derived data are excluded. OCR assets are stored only in the explicitly prepared package. Use `/workspace#tool-slug` for offline tools; individual public tool routes are not saved as HTML. Files must be selected again after a reload because documents are never recovered from persistent storage.
-- Every browser test uses a [network audit fixture](tests/e2e/local-test.ts) that rejects unexpected origins, methods, payloads, paths, query strings and WebSockets, including worker requests exposed by the browser context. [Offline workflow tests](tests/e2e/offline-workflows.spec.ts) prepare app assets through an isolated local proxy, close its existing sockets and block all further forwarding, enable browser-context offline mode, reload the workspace and select fresh documents. They cover inspection, sanitization, native and scanned PII review, local OCR, redaction, rendered output checks and reports, plus batch failure/retry, conversion and compression. Separate checks cover cache corruption, version drift, failed preparation, repair and removal. These are declared test boundaries; browser extensions and browser-specific observation gaps remain outside the proof offered by an in-page panel.
-
-See [privacy audit](docs/privacy-audit.md) for the threat model and current controls. Avoid adding document uploads, third-party processing, or additional client telemetry without revisiting this architecture and its tests.
-
-## Technology stack
-
-Versions below reflect [`package.json`](package.json); the lockfile fixes the installed versions.
-
-| Area                   | Technology                                                                                             | Use                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Runtime and UI         | Node.js 24 for development/build; Next.js 16.4 App Router; React 19.2; strict TypeScript               | Routing, server-rendered page shell and SEO, interactive client workspaces.   |
-| Styling and components | Tailwind CSS 4, Radix UI, class-variance-authority, clsx, tailwind-merge, Lucide React                 | Responsive UI, accessible primitives, variants, icons.                        |
-| Fonts                  | Locally bundled `@fontsource/*` families                                                               | Website and document conversion typography without runtime font CDN requests. |
-| PDF reading            | `pdfjs-dist` 6.3                                                                                       | Parse/render pages, preview, text extraction, and page images.                |
-| PDF writing/security   | `pdf-lib` 1.17 and `pdf-lib-encrypt` 1.0                                                               | Page edits, assembly, metadata/forms, AES-256 password operations.            |
-| OCR and image capture  | Tesseract.js 6, local English trained data, Canvas APIs, `html-to-image`                               | English OCR, raster processing, document capture, and page rendering.         |
-| Document packages      | JSZip 3.10, `docx-preview` 0.4                                                                         | ZIP outputs, Office Open XML reading/writing, Word layout preview.            |
-| Browser APIs           | File/Blob/Object URL, Web Workers, Web Crypto, Canvas, service worker, optional File System Access API | Local intake, processing, hashing, output, PWA shell, folder selection.       |
-| Verification           | Vitest 5, Testing Library, jsdom, Playwright, ESLint 9, Prettier 3 with Tailwind plugin                | Unit/component tests, browser tests, lint, and formatting.                    |
-| Hosting                | Next.js standalone Docker image, nginx 1.27, or Vercel                                                 | Serve pages and static assets; no server-side document processing.            |
-
-## Routes
-
-| Path                                    | Purpose                                                                               |
-| --------------------------------------- | ------------------------------------------------------------------------------------- |
-| `/`                                     | Homepage and workflow entry points.                                                   |
-| `/tools`                                | Searchable, categorized directory.                                                    |
-| `/tools/[slug]`                         | Tool workspace with tool-specific SEO copy, FAQ, and privacy details.                 |
-| `/workspace#slug`                       | Noindex workspace; the tool slug is in the URL fragment rather than the request path. |
-| `/compare/[product]`, `/for/[audience]` | Comparison and industry pages.                                                        |
-| `/privacy`, `/about`, `/offline`        | Policy, product details, and offline fallback.                                        |
-| `/health`                               | Noindex liveness response for deployments.                                            |
-| `/tools/merge-pdf/states`               | Noindex UI state reference.                                                           |
-| `/sitemap.xml`, `/robots.txt`           | Public route discovery rules.                                                         |
-
-Indexed tool paths can appear in ordinary host access logs. The fragment after `#` in `/workspace#slug` is not part of the HTTP request.
+The build's postbuild step generates `public/offline-assets.json`. Deploy it with the matching application chunks and OCR assets; do not reuse a manifest from a different build.
 
 ## Development and verification
 
+| Command                 | Purpose                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| `npm run dev`           | Start the Next.js development server using webpack.                          |
+| `npm run build`         | Build the production app and generate the offline manifest.                  |
+| `npm run lint`          | Run ESLint.                                                                  |
+| `npm run typecheck`     | Check TypeScript without emitting files.                                     |
+| `npm run format:check`  | Check Prettier formatting and Tailwind class ordering.                       |
+| `npm run format`        | Apply repository formatting.                                                 |
+| `npm run test:unit`     | Run Vitest unit and component tests.                                         |
+| `npm run test:e2e`      | Run the main Chromium, Firefox, and WebKit browser suite.                    |
+| `npm run test:mobile`   | Run Android Chrome and iPhone Safari emulation.                              |
+| `npm run test:dev`      | Check development hydration, chunk caching, and PWA-to-development recovery. |
+| `npm run benchmark`     | Run synthetic processing benchmarks and summarize results.                   |
+| `npm run audit`         | Audit production dependencies at high severity and above.                    |
+| `npm run release:check` | Validate release packaging and documentation markers.                        |
+| `npm run ocr:assets`    | Refresh bundled local OCR assets.                                            |
+| `npm run icons:pwa`     | Regenerate installable-app icons.                                            |
+
+Install Playwright browsers once, then build before running production browser tests:
+
 ```bash
-npm run dev             # Next.js development server using webpack
-npm run typecheck       # TypeScript, no emit
-npm run lint            # ESLint
-npm run format:check    # Prettier, including Tailwind class order
-npm run test:unit       # Vitest
-npm run build           # Optimized production build
 npx playwright install chromium firefox webkit
-npm run test:e2e        # Playwright against the built app
-npm run test:dev        # Development hydration, chunk caching, and PWA-to-dev recovery
-npm run benchmark       # Synthetic processing measurements in all three browsers
-npm run audit           # Production dependency audit, high severity+
-npm run release:check   # Release and deployment checks
+npm run build
+npm run test:e2e
+npm run test:mobile
 ```
 
-Build before running E2E when `.next` may be stale. [`playwright.config.ts`](playwright.config.ts) starts the production server at `127.0.0.1:3100` and runs Chromium, Firefox, and WebKit projects. [GitHub Actions](.github/workflows/ci.yml) runs quality and browser jobs on pushes to `main` and pull requests, using Node.js 24. The quality job checks audit, release rules, formatting, lint, types, unit tests, and build; the browser job builds and runs Playwright.
+The default [Playwright configuration](playwright.config.ts) starts the built app on `127.0.0.1:3100`. Use `PLAYWRIGHT_PORT` or `PLAYWRIGHT_BASE_URL` when configuring another test origin.
 
-Next.js manages its own chunk cache headers: development scripts must revalidate instead of being immutable, while hashed production chunks can be immutable. A development-only deployment ID gives scripts fresh URLs so browsers bypass previously cached unversioned bundles. Development unregisters PDFForge's service worker and removes only its public app caches on that origin. `test:dev` checks versioned scripts, real reloads with browser caching enabled, and recovery when a production PWA origin is reused for development.
+[GitHub Actions CI](.github/workflows/ci.yml) runs quality and browser jobs for pushes to `main` and pull requests. Quality includes dependency audit, release checks, formatting, lint, types, unit tests, and a production build. The browser job runs both the main and mobile suites. Check the [current CI results](https://github.com/DS123-ally/PDFForge/actions/workflows/ci.yml) for the revision being released.
+
+Every browser test uses a shared [network audit fixture](tests/e2e/local-test.ts) that checks same-origin resource allowlists, request methods and payloads, unexpected WebSockets, and browser runtime/hydration errors. Offline tests prepare assets, block further network access, reload, and operate on fresh synthetic documents.
+
+Emulation and browser-engine tests do not replace real-device checks for memory, camera access, installation, and downloads. WebKit offline service-worker reload is skipped on Windows; Chromium and Firefox cover that path. Use the [acceptance checklist](docs/acceptance.md) for release sign-off.
+
+Development unregisters this app's service worker and clears its public app caches on that origin to avoid stale production bundles. It also uses versioned development script URLs. See `test:dev` for regression coverage.
 
 ## Deployment
 
+### Vercel
+
+1. Import this repository and select the directory containing `package.json` as the project root.
+2. Use the Next.js framework preset, Node.js 24, and the `npm run build` build command.
+3. Set `NEXT_PUBLIC_SITE_URL` to your public HTTPS origin.
+4. Enable Web Analytics and Speed Insights in the project if you want the app's existing usage and performance measurements.
+5. Deploy, then check `/health`, the public pages, and a local file-processing/download flow.
+
+[`next.config.ts`](next.config.ts) omits standalone output on Vercel. No document-processing service, upload bucket, or database needs to be provisioned.
+
 ### Docker and nginx
 
-The multi-stage [Dockerfile](Dockerfile) builds a Next.js standalone app, copies local OCR assets, and runs as a non-root user. [Docker Compose](docker-compose.yml) starts two app instances behind nginx; the default HTTP port on the host is **8080**.
+The [Dockerfile](Dockerfile) builds a standalone app and runs it as a non-root user. Set `NEXT_PUBLIC_SITE_URL` in the Compose environment or root `.env` **before building**. For local Docker use, set it to `http://localhost:8080`.
 
 ```bash
 docker compose up -d --build
 ```
 
-Open [http://127.0.0.1:8080](http://127.0.0.1:8080). The [production overlay](docker-compose.prod.yml) adds TLS listeners on 443 and 8443 and expects certificate files in `deploy/certs`; configure real certificates before public use. See [release instructions](docs/release.md).
+Open [http://localhost:8080](http://localhost:8080).
 
-### Vercel
+The default [Compose configuration](docker-compose.yml) runs two app instances behind nginx. For public HTTPS hosting, configure certificates under `deploy/certs` and use the [production overlay](docker-compose.prod.yml):
 
-Import this repository with its root as the project directory. [`next.config.ts`](next.config.ts) enables standalone output outside Vercel and omits it on Vercel. Set `NEXT_PUBLIC_SITE_URL` to the public origin for canonical URLs; Vercel URL variables are a fallback.
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+```
 
-### Browser and installable app access
+The overlay exposes ports 80/443 and 8080/8443. Certificate setup, caching rules, resource limits, and rollback steps are documented in the [release runbook](docs/release.md).
 
-Serve the site over HTTPS so people can open it on iPhone, Android, Mac, Linux, and Windows. The [offline page](src/app/offline/page.tsx) explains how to add PDFForge to an iPhone or Android home screen, install it from Chrome or Edge on desktop, or use Safari's Add to Dock on Mac. Installation is optional; the same tools work in a supported browser. Firefox desktop users can use the browser site.
+### Operations and scaling
 
-The manifest, icons, service worker, and local processing remain on the same origin. The installed app does not sync selected files with another browser or device. Folder selection appears only when the browser supports it; selecting multiple files is the fallback. Large PDFs and OCR can reach mobile memory limits earlier than on desktop.
+The host serves pages, application assets, and `GET /health`. PDF and OCR work consumes each visitor's device resources, so hosting capacity and local processing performance are separate concerns. Vercel provides hosting traffic routing; the Docker setup uses nginx. Analytics tools do not balance traffic.
 
-Desktop Chromium, Firefox, and WebKit run in the main browser suite. Run `npm run test:mobile` for Android Chrome and iPhone Safari emulation. Before public release, complete the real-device checks in [staging acceptance](docs/acceptance.md).
+Monitor page/asset latency, errors, cache behavior, and hosting resource use. Do not log document bytes, filenames, passwords, or request bodies. Do not infer a guaranteed concurrent-user capacity from local benchmarks.
 
-## Limits and maintenance notes
+Serve public deployments over HTTPS, keep `/sw.js` fresh, and deploy the offline manifest with its matching assets. Static HTML export is not supported because the application uses server routes and per-request security nonces.
 
-File preflight, per-tab processing concurrency, cancellation, memory/canvas budgets and repeatable browser measurements are documented in [processing performance](docs/processing-performance.md).
+## How it works
 
-- The default picker limit is **100 MiB per file**. Page count, canvas size, ZIP assembly, and browser memory can impose additional practical limits. An 81-page picture-compression case is tested, but there is no universal unlimited-pages guarantee.
-- Target-size compression is best effort. Lossless mode never silently rasterizes; picture mode changes document fidelity. Review the actual byte count and downloaded pages before sharing.
-- OCR is English only in the current bundled configuration. A passed text-layer check cannot establish that all image text was detected or visually removed.
-- Recipe import accepts the current `forge.private-recipe.v1` schema, with a 256 KiB file limit and at most 100 steps. Folder picking is conditional on browser capability.
-- [`docs/architecture.md`](docs/architecture.md) records the original Phase 0 proposal and contains historical assumptions. Use this README and the current source for implemented behavior; [`docs/acceptance.md`](docs/acceptance.md), [`docs/privacy-audit.md`](docs/privacy-audit.md), and [`docs/release.md`](docs/release.md) provide focused test and deployment context.
+```mermaid
+flowchart LR
+  Host["Web host: pages and app assets"] --> Browser["Browser workspace"]
+  Files["Your local documents"] --> Browser
+  Browser --> Processing["Local PDF and OCR processing"]
+  Processing --> Results["Preview, checks, and downloads"]
+  Browser -. "Optional settings only" .-> Settings["Browser storage"]
+```
+
+File intake validates types, empty files, duplicate selections, size limits, and readable PDF inputs where appropriate. PDF.js supplies previews and text extraction. Some operations run directly in the tab; others transfer buffers to the PDF processing worker. PDF.js and optional Tesseract also use local workers. Redaction recipes can fall back to in-tab processing when worker canvases are unavailable.
+
+Results remain in browser memory until downloaded. Temporary Blob URLs are revoked during the relevant cleanup lifecycle. The service worker accepts only allowlisted same-origin public assets and excludes documents, generated PDFs/ZIPs, non-GET requests, and document-derived data.
+
+### Technology
+
+| Area                     | Libraries and APIs                                                                        |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| Application              | Next.js 16.4 App Router, React 19.2, TypeScript, Node.js 24                               |
+| Interface                | Tailwind CSS 4, Radix UI, Lucide React, locally bundled Fontsource fonts                  |
+| PDF processing           | PDF.js, pdf-lib, pdf-lib-encrypt                                                          |
+| OCR and images           | Tesseract.js 6, local English language data, Canvas, html-to-image                        |
+| Document packages        | JSZip, docx-preview, local Office Open XML conversion                                     |
+| Browser platform         | File/Blob APIs, Web Workers, Web Crypto, service workers, optional File System Access API |
+| Verification             | Vitest, Testing Library, Playwright, ESLint, Prettier                                     |
+| Hosting and measurements | Vercel or Docker/nginx; Vercel Web Analytics and Speed Insights on Vercel                 |
+
+[`package.json`](package.json) declares the dependencies; [`package-lock.json`](package-lock.json) records the resolved versions.
+
+## Project structure and documentation
+
+| Path                                                                                                                   | Responsibility                                                             |
+| ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [`src/app`](src/app)                                                                                                   | Pages, metadata, sitemap, robots, and health endpoint.                     |
+| [`src/config`](src/config)                                                                                             | Tool catalog, Main/Beta grouping, copy, site origin, and security headers. |
+| [`src/components/tools`](src/components/tools)                                                                         | Tool editors, workflows, options, progress, and results.                   |
+| [`src/components/pdf`](src/components/pdf)                                                                             | File selection, viewer, and page thumbnails.                               |
+| [`src/hooks`](src/hooks)                                                                                               | Single-job and batch processing orchestration.                             |
+| [`src/lib/pdf`](src/lib/pdf)                                                                                           | PDF editing, parsing, redaction, inspection, and output checks.            |
+| [`src/lib/convert`](src/lib/convert) and [`src/lib/scan`](src/lib/scan)                                                | Document conversion, image capture, perspective correction, and OCR.       |
+| [`src/lib/recipes`](src/lib/recipes)                                                                                   | Workflow definitions, execution, import/export, and batch ZIPs.            |
+| [`src/lib/files`](src/lib/files), [`src/lib/privacy`](src/lib/privacy), and [`src/lib/monitoring`](src/lib/monitoring) | File validation/downloads, privacy controls, and measurement sanitization. |
+| [`src/workers`](src/workers)                                                                                           | PDF processing worker entry point.                                         |
+| [`public`](public) and [`scripts`](scripts)                                                                            | Service worker, icons, OCR assets, build helpers, and checks.              |
+| [`tests`](tests)                                                                                                       | Synthetic fixtures, unit tests, browser tests, and benchmarks.             |
+| [`deploy`](deploy)                                                                                                     | nginx configuration and certificate setup.                                 |
+
+Useful routes include `/`, `/tools`, `/tools/[slug]`, `/workspace#slug`, `/privacy`, `/about`, `/offline`, and `/health`. Comparison and audience pages live under `/compare/[product]` and `/for/[audience]`. The workspace, offline page, health route, and UI state-reference page are marked noindex.
+
+| Guide                                                    | Use it for                                                                        |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [Release runbook](docs/release.md)                       | Hosting, HTTPS, private monitoring, scaling, and rollback.                        |
+| [Acceptance checklist](docs/acceptance.md)               | Browser, real-device, privacy, and release checks.                                |
+| [Privacy audit](docs/privacy-audit.md)                   | Threat model, data boundaries, and controls.                                      |
+| [Processing performance](docs/processing-performance.md) | File limits, memory budgets, cancellation, and benchmarking.                      |
+| [Original architecture plan](docs/architecture.md)       | Historical planning context; some assumptions predate the current implementation. |
+
+## Contributing and feedback
+
+Bug reports, documentation improvements, accessibility fixes, and small focused pull requests are welcome.
+
+1. Open an [issue](https://github.com/DS123-ally/PDFForge/issues) with the tool name, browser/OS, steps to reproduce, expected behavior, and actual behavior.
+2. Use a synthetic or fully anonymized sample when a document is needed. Do not attach private documents, passwords, or personal identifiers.
+3. For code changes, create a branch, keep the change focused, and run the relevant formatting, lint, type, and test checks.
+4. Update documentation when changing tool behavior, supported formats, limits, persistence, or deployment requirements.
+
+Preserve local document processing. Changes that introduce document uploads, external processing, persistent document storage, or additional telemetry need corresponding privacy-design and test updates. Browser failures should be investigated rather than hidden by weakening the shared privacy audit.
+
+Created by [Dinesh Seervi](https://github.com/DS123-ally).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). Third-party dependencies retain their own licenses.
