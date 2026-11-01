@@ -167,8 +167,8 @@ export function WorkspaceApp() {
   return (
     <div className="animate-in fade-in space-y-4 duration-200">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
             <Link
               className="inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-950"
               href="/workspace"

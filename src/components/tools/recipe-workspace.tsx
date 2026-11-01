@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowDown, ArrowUp, ChevronDown, Trash2 } from "lucide-react";
 import {
   type ChangeEvent,
   useCallback,
@@ -26,6 +27,7 @@ import { RecipeIntegrityTrailNotice } from "@/components/tools/recipe-integrity-
 import { RecipeStepFields } from "@/components/tools/recipe-step-fields";
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
+import { BetaBadge } from "@/components/ui/beta-badge";
 import { ErrorState } from "@/components/ui/error-state";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
 import { createDownload } from "@/lib/files/create-download";
@@ -62,7 +64,14 @@ import {
 } from "@/lib/recipes/recipe-storage";
 
 const fieldClass =
-  "mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100";
+  "mt-2 min-h-11 w-full min-w-0 max-w-full rounded-lg border border-zinc-300 bg-white px-3 text-base outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100";
+
+const presetSummaries: Record<string, string> = {
+  "send-externally": "Clean, redact, watermark, and protect a copy.",
+  "clean-a-copy": "Remove metadata and hidden document data.",
+  "redact-a-copy": "Redact detected personal details and flatten forms.",
+  "number-a-packet": "Combine PDFs and add page numbers.",
+};
 
 export function RecipeWorkspace() {
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
@@ -282,8 +291,12 @@ export function RecipeWorkspace() {
 
   return (
     <div className="pb-24 md:pb-0">
-      <section className="mb-5 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-        <h2 className="text-lg font-semibold">How should this workflow run?</h2>
+      <section className="mb-5 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5">
+        <h2 className="text-lg font-semibold">1. Add your PDFs</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-600">
+          Choose a single output or process each PDF separately, then select
+          your files.
+        </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button
             aria-pressed={mode === "single"}
@@ -318,43 +331,67 @@ export function RecipeWorkspace() {
         onFilesChange={handleFilesChange}
       />
 
-      <WorkspaceOptions>
-        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-semibold">Workflow steps</h2>
-          <p className="mt-2 text-sm leading-6 text-zinc-600">
-            {mode === "batch"
-              ? "Choose one recipe to apply to every PDF separately. Merge PDFs cannot be used in a batch."
-              : "Choose your files, then add the PDF steps you want to run. Some tools are available in their own workspaces."}
+      <section
+        aria-labelledby="workflow-steps-title"
+        className="mt-6 min-w-0 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 id="workflow-steps-title" className="text-lg font-semibold">
+            2. Build your workflow
+          </h2>
+          <BetaBadge />
+        </div>
+        <p className="mt-2 text-sm leading-6 text-zinc-600">
+          {mode === "batch"
+            ? "Apply the same steps to each PDF. Choose a preset or add your own steps. Merge PDFs cannot be used in a batch."
+            : "Start with a preset or add your own steps. They run in the order shown below."}
+        </p>
+        <h3 className="mt-5 text-sm font-semibold text-zinc-800">
+          Start with a preset
+        </h3>
+        <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,22rem),1fr))] gap-3">
+          {recipePresets.map((preset) => (
+            <button
+              aria-label={`Use ${preset.name}`}
+              className="min-w-0 cursor-pointer rounded-xl border border-zinc-200 bg-zinc-50/60 px-4 py-3 text-left transition-colors hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={
+                isBusy || (mode === "batch" && preset.id === "number-a-packet")
+              }
+              key={preset.id}
+              onClick={() => applyPreset(preset)}
+              type="button"
+            >
+              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <span className="text-sm font-semibold text-zinc-950">
+                  {preset.name}
+                </span>
+                <span className="text-xs font-medium text-red-700">
+                  Use preset
+                </span>
+              </span>
+              <span className="mt-1 block text-sm leading-6 text-zinc-600">
+                {presetSummaries[preset.id] ?? preset.summary}
+              </span>
+            </button>
+          ))}
+        </div>
+        {mode === "single" && files.length > 1 ? (
+          <p className="mt-3 text-sm leading-6 text-zinc-700">
+            Start with Merge PDFs when more than one file is selected.
           </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {recipePresets.map((preset) => (
-              <div
-                className="rounded-xl border border-red-100 bg-red-50 p-4"
-                key={preset.id}
-              >
-                <h3 className="font-bold text-red-950">{preset.name}</h3>
-                <p className="mt-2 text-sm leading-6 text-red-900">
-                  {preset.summary}
-                </p>
-                <Button
-                  className="mt-3"
-                  onClick={() => applyPreset(preset)}
-                  type="button"
-                  variant="secondary"
-                >
-                  Use {preset.name}
-                </Button>
-              </div>
-            ))}
-          </div>
-          {mode === "single" && files.length > 1 ? (
-            <p className="mt-3 text-sm leading-6 text-zinc-700">
-              Start with Merge PDFs when more than one file is selected.
-            </p>
-          ) : null}
+        ) : null}
 
-          <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <label className="block min-w-0 flex-1 text-sm font-bold">
+        <div className="mt-6 border-t border-zinc-200 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-base font-semibold text-zinc-950">
+              Your steps
+            </h3>
+            <span className="text-sm text-zinc-600">
+              {steps.length} {steps.length === 1 ? "step" : "steps"}
+            </span>
+          </div>
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            <label className="block min-w-0 flex-[1_1_14rem] text-sm font-medium">
               Step to add
               <select
                 className={fieldClass}
@@ -378,36 +415,47 @@ export function RecipeWorkspace() {
           </div>
 
           {steps.length === 0 ? (
-            <p className="mt-4 text-sm text-zinc-600">No steps yet.</p>
+            <p className="mt-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-4 text-sm leading-6 text-zinc-600">
+              No steps yet. Choose a preset above, or select a step and click
+              Add step.
+            </p>
           ) : (
             <ol className="mt-5 space-y-4">
               {steps.map((step, index) => (
                 <li
-                  className="rounded-xl border border-zinc-200 p-4"
+                  className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4"
                   key={step.id}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-bold">
+                    <h3 className="min-w-0 text-base font-semibold">
                       {index + 1}. {pipelineStepLabels[step.type]}
                     </h3>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex max-w-full shrink-0 flex-wrap gap-1">
                       <Button
+                        aria-label={`Move step ${index + 1} up`}
+                        className="size-11 shrink-0 p-0"
                         disabled={index === 0}
                         onClick={() => moveStep(index, -1)}
                         type="button"
                         variant="ghost"
+                        title="Move up"
                       >
-                        Move up
+                        <ArrowUp aria-hidden="true" className="size-4" />
                       </Button>
                       <Button
+                        aria-label={`Move step ${index + 1} down`}
+                        className="size-11 shrink-0 p-0"
                         disabled={index === steps.length - 1}
                         onClick={() => moveStep(index, 1)}
                         type="button"
                         variant="ghost"
+                        title="Move down"
                       >
-                        Move down
+                        <ArrowDown aria-hidden="true" className="size-4" />
                       </Button>
                       <Button
+                        aria-label={`Remove step ${index + 1}`}
+                        className="size-11 shrink-0 p-0 text-zinc-500 hover:bg-red-50 hover:text-red-700"
                         onClick={() =>
                           setSteps((current) =>
                             current.filter((entry) => entry.id !== step.id),
@@ -415,8 +463,9 @@ export function RecipeWorkspace() {
                         }
                         type="button"
                         variant="ghost"
+                        title="Remove step"
                       >
-                        Remove
+                        <Trash2 aria-hidden="true" className="size-4" />
                       </Button>
                     </div>
                   </div>
@@ -434,29 +483,134 @@ export function RecipeWorkspace() {
               ))}
             </ol>
           )}
+        </div>
+      </section>
 
-          {mode === "single" ? (
-            <div className="mt-5 hidden justify-end md:flex">
-              <Button disabled={!canRun} onClick={runPipeline} type="button">
-                Run recipe
-              </Button>
+      <section
+        aria-labelledby="workflow-run-title"
+        className="mt-6 rounded-2xl border border-zinc-200 bg-white p-4 sm:p-5"
+      >
+        <h2 id="workflow-run-title" className="text-lg font-semibold">
+          3. Run and download
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-600" role="status">
+          {!files.length
+            ? "Add your PDFs to get started."
+            : !steps.length
+              ? "Choose a preset or add a step to continue."
+              : `Ready to process ${files.length} ${files.length === 1 ? "PDF" : "PDFs"} through ${steps.length} ${steps.length === 1 ? "step" : "steps"}. Review the settings above, then run your workflow.`}
+        </p>
+        {mode === "single" ? (
+          <div className="mt-4 hidden md:block">
+            <Button disabled={!canRun} onClick={runPipeline} type="button">
+              Run recipe
+            </Button>
+          </div>
+        ) : null}
+        {mode === "batch" ? (
+          <BatchRecipeWorkspace files={files} steps={steps} />
+        ) : null}
+      </section>
+
+      {localError ? (
+        <div className="mt-8">
+          <ErrorState description={localError} title="Recipe blocked" />
+        </div>
+      ) : null}
+
+      {mode === "single" &&
+      state.status !== "idle" &&
+      state.status !== "success" ? (
+        <div className="mt-8">
+          <ProcessingCard
+            onCancel={cancel}
+            onRetry={retry}
+            onReset={reset}
+            state={state}
+          />
+        </div>
+      ) : null}
+
+      {mode === "single" &&
+      state.status === "success" &&
+      state.result?.outputBytes ? (
+        <div className="mt-8">
+          <DownloadResultCard
+            description={`${state.result.fileCount} file${state.result.fileCount === 1 ? "" : "s"} processed into ${state.result.totalPages} pages.`}
+            downloadLabel="Download PDF"
+            needsReview={
+              state.result.outputCheckReport
+                ? outputNeedsReview(state.result.outputCheckReport)
+                : false
+            }
+            onDownload={() =>
+              createDownload(
+                new Blob([state.result!.outputBytes!], {
+                  type: "application/pdf",
+                }),
+                { filename: state.result?.filename ?? "recipe.pdf" },
+              )
+            }
+            onProcessAnother={processAnother}
+            title={
+              state.result.outputCheckReport &&
+              outputNeedsReview(state.result.outputCheckReport)
+                ? "Review the recipe PDF"
+                : "Your recipe PDF is ready"
+            }
+          >
+            {state.result.redactionCheck ? (
+              <RedactionCheckNotice result={state.result.redactionCheck} />
+            ) : null}
+            {state.result.outputCheckReport ? (
+              <OutputCheckReportPanel report={state.result.outputCheckReport} />
+            ) : null}
+            {state.result.integrityTrail ? (
+              <RecipeIntegrityTrailNotice trail={state.result.integrityTrail} />
+            ) : null}
+          </DownloadResultCard>
+        </div>
+      ) : null}
+
+      {previewFile ? <PdfViewer file={previewFile} /> : null}
+      <WorkspaceOptions className="space-y-5">
+        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5">
+          <h2 className="text-base font-semibold">Workflow summary</h2>
+          <dl className="mt-3 space-y-3 text-sm">
+            <div className="flex flex-wrap justify-between gap-2">
+              <dt className="text-zinc-600">Selected PDFs</dt>
+              <dd className="font-semibold">{files.length}</dd>
             </div>
-          ) : null}
+            <div className="flex flex-wrap justify-between gap-2">
+              <dt className="text-zinc-600">Workflow steps</dt>
+              <dd className="font-semibold">{steps.length}</dd>
+            </div>
+            <div className="flex flex-wrap justify-between gap-2">
+              <dt className="text-zinc-600">Output</dt>
+              <dd className="font-semibold">
+                {mode === "single" ? "Single PDF" : "Separate PDFs"}
+              </dd>
+            </div>
+          </dl>
         </section>
-
-        <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-black">Save settings on this device</h2>
+        <details className="group rounded-xl border border-zinc-200 bg-white p-4">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-zinc-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 [&::-webkit-details-marker]:hidden">
+            Save or import a workflow
+            <ChevronDown
+              aria-hidden="true"
+              className="size-4 shrink-0 transition-transform group-open:rotate-180"
+            />
+          </summary>
           <p className="mt-2 text-sm leading-6 text-zinc-600">
-            Optional. Only step types and non-secret options are stored. PDFs,
-            filenames, and passwords are never written to localStorage.
-            Downloading JSON exports the same recipe settings to a local file.
-            Importing a JSON file only reads it in this tab; it does not save or
-            run the recipe.
+            Optional. Save workflow settings here or move them between devices
+            as a JSON file. PDFs, filenames, and passwords are never saved with
+            these settings. Imported settings are reviewed before you apply
+            them.
           </p>
           <label className="mt-4 flex min-h-11 items-center gap-3 text-sm font-bold">
             <input
               checked={optedIn}
-              className="size-4 accent-red-600"
+              className="size-4 shrink-0 accent-red-600"
               onChange={(event) => {
                 setRecipeStorageOptIn(event.target.checked);
               }}
@@ -593,74 +747,8 @@ export function RecipeWorkspace() {
               ))}
             </ul>
           ) : null}
-        </section>
+        </details>
       </WorkspaceOptions>
-
-      {localError ? (
-        <div className="mt-8">
-          <ErrorState description={localError} title="Recipe blocked" />
-        </div>
-      ) : null}
-
-      {mode === "batch" ? (
-        <BatchRecipeWorkspace files={files} steps={steps} />
-      ) : null}
-
-      {mode === "single" &&
-      state.status !== "idle" &&
-      state.status !== "success" ? (
-        <div className="mt-8">
-          <ProcessingCard
-            onCancel={cancel}
-            onRetry={retry}
-            onReset={reset}
-            state={state}
-          />
-        </div>
-      ) : null}
-
-      {mode === "single" &&
-      state.status === "success" &&
-      state.result?.outputBytes ? (
-        <div className="mt-8">
-          <DownloadResultCard
-            description={`${state.result.fileCount} file${state.result.fileCount === 1 ? "" : "s"} processed into ${state.result.totalPages} pages.`}
-            downloadLabel="Download PDF"
-            needsReview={
-              state.result.outputCheckReport
-                ? outputNeedsReview(state.result.outputCheckReport)
-                : false
-            }
-            onDownload={() =>
-              createDownload(
-                new Blob([state.result!.outputBytes!], {
-                  type: "application/pdf",
-                }),
-                { filename: state.result?.filename ?? "recipe.pdf" },
-              )
-            }
-            onProcessAnother={processAnother}
-            title={
-              state.result.outputCheckReport &&
-              outputNeedsReview(state.result.outputCheckReport)
-                ? "Review the recipe PDF"
-                : "Your recipe PDF is ready"
-            }
-          >
-            {state.result.redactionCheck ? (
-              <RedactionCheckNotice result={state.result.redactionCheck} />
-            ) : null}
-            {state.result.outputCheckReport ? (
-              <OutputCheckReportPanel report={state.result.outputCheckReport} />
-            ) : null}
-            {state.result.integrityTrail ? (
-              <RecipeIntegrityTrailNotice trail={state.result.integrityTrail} />
-            ) : null}
-          </DownloadResultCard>
-        </div>
-      ) : null}
-
-      {previewFile ? <PdfViewer file={previewFile} /> : null}
       <div className="mt-7">
         <PrivacyNotice />
       </div>

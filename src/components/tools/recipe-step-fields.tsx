@@ -4,7 +4,7 @@ import { minPasswordLength } from "@/lib/pdf/password-pdf";
 import type { RecipeStep } from "@/lib/recipes/recipe";
 
 const fieldClass =
-  "mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100";
+  "mt-2 min-h-11 w-full min-w-0 max-w-full rounded-lg border border-zinc-300 bg-white px-3 text-base outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100";
 
 const positions: TextPosition[] = [
   "center",
@@ -32,8 +32,8 @@ export function RecipeStepFields({
 
   if (step.type === "rotate-pdf") {
     return (
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
-        <label className="block text-sm font-bold">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
+        <label className="block min-w-0 text-sm font-medium">
           Degrees
           <select
             className={fieldClass}
@@ -47,7 +47,7 @@ export function RecipeStepFields({
             <option value={270}>270</option>
           </select>
         </label>
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 text-sm font-medium">
           Pages
           <input
             className={fieldClass}
@@ -66,7 +66,7 @@ export function RecipeStepFields({
   if (step.type === "add-watermark") {
     return (
       <div className="mt-3 grid gap-3">
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 text-sm font-medium">
           Watermark text
           <input
             className={fieldClass}
@@ -81,7 +81,7 @@ export function RecipeStepFields({
           onChange={(position) => onChange({ ...step, position })}
           value={step.position}
         />
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 text-sm font-medium">
           Opacity: {Math.round(step.opacity * 100)}%
           <input
             className="mt-3 w-full accent-red-600"
@@ -101,12 +101,12 @@ export function RecipeStepFields({
 
   if (step.type === "add-page-numbers") {
     return (
-      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-4">
         <PositionField
           onChange={(position) => onChange({ ...step, position })}
           value={step.position}
         />
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 text-sm font-medium">
           Format
           <select
             className={fieldClass}
@@ -129,7 +129,7 @@ export function RecipeStepFields({
   if (step.type === "add-headers-footers") {
     return (
       <div className="mt-3 grid gap-3">
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 text-sm font-medium">
           Header
           <input
             className={fieldClass}
@@ -140,7 +140,7 @@ export function RecipeStepFields({
             value={step.headerText}
           />
         </label>
-        <label className="block text-sm font-bold">
+        <label className="block min-w-0 text-sm font-medium">
           Footer
           <input
             className={fieldClass}
@@ -172,10 +172,10 @@ export function RecipeStepFields({
           Scans the text layer for identifiers, contact details, payment data,
           URLs, and date-of-birth patterns, then rasterizes confirmed hits.
         </p>
-        <label className="flex min-h-11 items-center gap-3 font-bold text-zinc-950">
+        <label className="flex min-h-11 items-center gap-3 font-medium text-zinc-950">
           <input
             checked={step.confirmAllMatches}
-            className="size-4 accent-red-600"
+            className="size-4 shrink-0 accent-red-600"
             onChange={(event) =>
               onChange({ ...step, confirmAllMatches: event.target.checked })
             }
@@ -183,10 +183,10 @@ export function RecipeStepFields({
           />
           Confirm every scanner hit
         </label>
-        <label className="flex min-h-11 items-center gap-3 font-bold text-zinc-950">
+        <label className="flex min-h-11 items-center gap-3 font-medium text-zinc-950">
           <input
             checked={step.includeHiddenTextPages}
-            className="size-4 accent-red-600"
+            className="size-4 shrink-0 accent-red-600"
             onChange={(event) =>
               onChange({
                 ...step,
@@ -215,10 +215,10 @@ export function RecipeStepFields({
           ] as Array<[keyof PrivacySanitizeOptions, string]>
         ).map(([key, label]) => (
           <li key={key}>
-            <label className="flex min-h-11 items-center gap-3 text-sm font-bold">
+            <label className="flex min-h-11 items-center gap-3 text-sm leading-6 font-medium">
               <input
                 checked={step.sanitize[key]}
-                className="size-4 accent-red-600"
+                className="size-4 shrink-0 accent-red-600"
                 onChange={(event) =>
                   onChange({
                     ...step,
@@ -239,7 +239,7 @@ export function RecipeStepFields({
   }
 
   return (
-    <label className="mt-3 block text-sm font-bold">
+    <label className="mt-4 block min-w-0 text-sm font-medium">
       Password (never saved)
       <input
         autoComplete="new-password"
@@ -264,7 +264,7 @@ function PositionField({
   value: TextPosition;
 }) {
   return (
-    <label className="block text-sm font-bold">
+    <label className="block min-w-0 text-sm font-medium">
       Position
       <select
         className={fieldClass}

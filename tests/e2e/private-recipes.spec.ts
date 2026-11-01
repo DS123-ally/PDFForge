@@ -6,6 +6,76 @@ import { createPdfBytes } from "../fixtures/pdf";
 
 test.describe.configure({ timeout: 60_000 });
 
+for (const width of [375, 1440]) {
+  test(`workflow editing fits the main area at ${width}px and keeps optional settings separate`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    await page.goto("/workspace#private-recipes");
+    const preview = page.getByRole("region", {
+      name: "Document preview and results",
+    });
+    const editor = preview.getByRole("region", {
+      name: "2. Build your workflow",
+    });
+    await expect(editor).toBeVisible();
+    if (width === 1440)
+      expect((await editor.boundingBox())!.width).toBeGreaterThan(500);
+    await expect(
+      page.getByLabel("Recipe name", { exact: true }),
+    ).not.toBeVisible();
+
+    await editor
+      .getByRole("button", { name: "Use Number a packet", exact: true })
+      .click();
+    await editor.getByLabel("Step to add").selectOption("rotate-pdf");
+    await editor.getByRole("button", { name: "Add step", exact: true }).click();
+    await editor
+      .getByRole("button", { name: "Move step 3 up", exact: true })
+      .click();
+    await expect(
+      editor.getByRole("heading", { name: "2. Rotate pages", exact: true }),
+    ).toBeVisible();
+    await editor
+      .getByRole("button", { name: "Remove step 2", exact: true })
+      .click();
+    await expect(
+      editor.getByRole("heading", { name: "2. Add page numbers", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Run recipe", exact: true }),
+    ).toBeDisabled();
+
+    await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+    await page.getByText("Save or import a workflow", { exact: true }).click();
+    await expect(page.getByLabel("Recipe name", { exact: true })).toBeVisible();
+    await expect(
+      page.getByLabel("Import recipe JSON", { exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth <=
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(true);
+
+    await page
+      .getByRole("button", { name: "Batch / separate outputs", exact: true })
+      .click();
+    await expect(
+      editor.getByRole("button", { name: "Use Number a packet", exact: true }),
+    ).toBeDisabled();
+  });
+}
+
 test("checks rendered pages after recipe redaction", async ({ page }) => {
   const source = await PDFDocument.create();
   const font = await source.embedFont(StandardFonts.Helvetica);
@@ -71,6 +141,7 @@ test("previews and applies a local recipe import without automatic save or run",
   };
 
   await page.goto("/workspace#private-recipes");
+  await page.getByText("Save or import a workflow", { exact: true }).click();
   await page.getByLabel("Import recipe JSON").setInputFiles({
     ...jsonFile,
     buffer: Buffer.from(JSON.stringify({ ...recipe, schema: "v2" })),
@@ -178,6 +249,7 @@ test("chains merge and page numbers, then saves settings without the PDF", async
   );
   expect(reportDownload.bytes.toString("utf8")).not.toContain("first.pdf");
 
+  await page.getByText("Save or import a workflow", { exact: true }).click();
   await page.getByLabel("Save recipe settings on this device").check();
   await page.getByRole("button", { name: "Save recipe" }).click();
   await expect(
