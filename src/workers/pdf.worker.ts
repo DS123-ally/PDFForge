@@ -1,6 +1,10 @@
 import { ResourceLimitError } from "@/lib/performance/resource-limits";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { editPdfBuffer } from "@/lib/pdf/edit-pdf";
+import {
+  numberPdfBatch,
+  PdfBatchCancelledError,
+} from "@/lib/pdf/number-pdf-batch";
 import { imagesToPdf } from "@/lib/pdf/images-to-pdf";
 import { loadPdf } from "@/lib/pdf/load-pdf";
 import { mergePdfBuffers, PdfMergeCancelledError } from "@/lib/pdf/merge-pdf";
@@ -215,6 +219,28 @@ async function editPdfJob(
 
   if (!file || !options) {
     throw new Error("A PDF and edit options are required.");
+  }
+
+  if (request.files.length > 1) {
+    if (options.type !== "page-numbers" || options.format !== "bates") {
+      throw new Error("Batch editing requires Bates numbering.");
+    }
+    const result = await numberPdfBatch(
+      request.files,
+      options,
+      (completed, total) =>
+        postProgress(
+          request.id,
+          Math.round((completed / total) * 90),
+          `Numbered ${completed} of ${total} PDFs locally`,
+        ),
+      () => cancelledJobs.has(request.id),
+    );
+    postProgress(request.id, 100, "Numbered PDFs are ready");
+    return {
+      ...result,
+      totalBytes: request.files.reduce((sum, entry) => sum + entry.size, 0),
+    };
   }
 
   postProgress(request.id, 10, "Editing PDF locally");
@@ -439,7 +465,10 @@ function throwIfCancelled(id: string) {
 }
 
 function isCancelledError(error: unknown) {
-  return error instanceof PdfMergeCancelledError;
+  return (
+    error instanceof PdfMergeCancelledError ||
+    error instanceof PdfBatchCancelledError
+  );
 }
 
 function toWorkerError(id: string, error: unknown): PdfWorkerResponse {

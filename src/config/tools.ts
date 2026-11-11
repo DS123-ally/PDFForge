@@ -257,11 +257,11 @@ export const tools: ToolDefinition[] = [
   {
     slug: "add-page-numbers",
     title: "Add Page Numbers",
-    shortDescription: "Number PDF pages with flexible placement.",
+    shortDescription: "Number pages or apply Bates labels across a PDF batch.",
     description:
-      "Add page numbers locally with position, starting number, and format controls.",
+      "Add page numbers or continuous Bates labels across ordered PDFs, entirely locally.",
     category: "Edit",
-    acceptsMultiple: false,
+    acceptsMultiple: true,
     acceptedFileTypes: ["pdf"],
   },
   {

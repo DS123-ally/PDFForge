@@ -145,8 +145,9 @@ export const toolPrivacy: readonly ToolPrivacy[] = [
   },
   {
     slug: "add-page-numbers",
-    reads: "One PDF and the position, starting number, and format you set.",
-    writes: "One PDF with page numbers.",
+    reads:
+      "Your selected PDFs in list order and the numbering settings you set.",
+    writes: "One numbered PDF, or a ZIP of PDFs with continuous Bates labels.",
   },
   {
     slug: "add-headers-footers",
