@@ -17,6 +17,36 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "bookmark-editor",
+    pageTitle: "Edit PDF bookmarks in your browser",
+    metaDescription:
+      "Create, rename, reorder, and nest PDF bookmarks locally. Choose a destination page for each new bookmark and download the updated PDF.",
+    intro:
+      "Give readers a chapter outline they can navigate from their PDF viewer’s bookmarks panel.",
+    steps: [
+      "Choose a PDF and review its outline.",
+      "Add bookmarks or select a title to edit its name, page, order, or level.",
+      "Download the PDF and open its bookmarks panel.",
+    ],
+    faqs: [
+      {
+        question: "Can I start with an empty outline?",
+        answer: "Yes. Add the first bookmark and choose its destination page.",
+      },
+      {
+        question: "How do I group chapters?",
+        answer:
+          "Move a bookmark below its intended parent and choose Nest under previous. Its children move with it.",
+      },
+      {
+        question: "Where are bookmarks saved?",
+        answer:
+          "The downloaded PDF contains the outline for viewers that support PDF bookmarks.",
+      },
+    ],
+    relatedSlugs: ["organize-pdf", "merge-pdf", "add-page-numbers"],
+  },
+  {
     slug: "compare-pdf",
     pageTitle: "Compare two PDFs locally with side-by-side previews",
     metaDescription:

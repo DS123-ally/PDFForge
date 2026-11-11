@@ -31,6 +31,7 @@ import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
 const icons = {
+  "bookmark-editor": ListTree,
   "merge-pdf": FileStack,
   "compress-pdf": Shrink,
   "repair-pdf": Wrench,
