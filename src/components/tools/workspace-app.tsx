@@ -10,11 +10,13 @@ import { BetaBadge } from "@/components/ui/beta-badge";
 import { WorkspaceStudio } from "@/components/tools/workspace-studio";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import {
-  directoryGroups,
   getTool,
+  matchesToolCategory,
+  toolCategories,
   toolCollections,
   tools,
   toolsInDisplayOrder,
+  type ToolFilterCategory,
 } from "@/config/tools";
 import { captureWorkspaceToolSlug } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
@@ -55,7 +57,7 @@ export function WorkspaceApp() {
     getWorkspaceHashServerSnapshot,
   );
   const tool = slug ? getTool(slug) : undefined;
-  const [activeCategory, setActiveCategory] = useState<string>("All");
+  const [activeCategory, setActiveCategory] = useState<ToolFilterCategory>("All");
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
@@ -65,8 +67,7 @@ export function WorkspaceApp() {
   const filteredTools = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     return tools.filter((t) => {
-      const matchCat =
-        activeCategory === "All" || t.category === activeCategory;
+      const matchCat = matchesToolCategory(t, activeCategory);
       const matchQuery =
         !q ||
         t.title.toLowerCase().includes(q) ||
@@ -98,7 +99,7 @@ export function WorkspaceApp() {
         {/* Filter & Search Bar */}
         <div className="border-border/80 flex flex-col gap-4 rounded-2xl border bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-            {["All", ...directoryGroups].map((cat) => (
+            {toolCategories.map((cat) => (
               <button
                 aria-pressed={activeCategory === cat}
                 className={cn(
@@ -191,7 +192,11 @@ export function WorkspaceApp() {
               <span>Workspace Hub</span>
             </Link>
             <span>/</span>
-            <span className="font-medium text-zinc-700">{tool.category}</span>
+            <span className="font-medium text-zinc-700">
+              {tool.slug === "document-integrity"
+                ? "Security & Privacy"
+                : tool.category}
+            </span>
             <span>/</span>
             <span className="font-semibold text-zinc-950">{tool.title}</span>
           </div>

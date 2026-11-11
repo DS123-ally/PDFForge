@@ -11,31 +11,30 @@ import {
   toolCategories,
   toolCollections,
   tools,
-  type ToolCategory,
+  matchesToolCategory,
+  type ToolFilterCategory,
 } from "@/config/tools";
 import {
   getToolsCategoryHref,
   readToolsCategory,
 } from "@/lib/privacy/tool-location";
 
-type Category = "All" | ToolCategory;
-
 export function ToolDirectory({
   initialCategory = "All",
 }: {
   initialCategory?: string;
 }) {
-  const safeCategory = toolCategories.includes(initialCategory as Category)
-    ? (initialCategory as Category)
+  const safeCategory = toolCategories.includes(initialCategory as ToolFilterCategory)
+    ? (initialCategory as ToolFilterCategory)
     : "All";
-  const [category, setCategory] = useState<Category>(safeCategory);
+  const [category, setCategory] = useState<ToolFilterCategory>(safeCategory);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
     function syncHash() {
       const fromHash = readToolsCategory(window.location.hash);
-      if (toolCategories.includes(fromHash as Category)) {
-        setCategory(fromHash as Category);
+      if (toolCategories.includes(fromHash as ToolFilterCategory)) {
+        setCategory(fromHash as ToolFilterCategory);
       } else if (
         toolCollections.some((collection) => collection.id === fromHash)
       ) {
@@ -69,7 +68,7 @@ export function ToolDirectory({
     const normalized = query.trim().toLocaleLowerCase();
 
     return tools.filter((tool) => {
-      const categoryMatches = category === "All" || tool.category === category;
+      const categoryMatches = matchesToolCategory(tool, category);
       const searchMatches =
         !normalized ||
         `${tool.title} ${tool.shortDescription} ${tool.category}`

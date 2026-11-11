@@ -11,6 +11,10 @@ export function getToolsCategoryHref(category: string) {
     return "/tools";
   }
 
+  if (["Security & Privacy", "Security", "Privacy"].includes(category)) {
+    return "/tools#security-privacy";
+  }
+
   return `/tools#${category}`;
 }
 
@@ -44,7 +48,10 @@ export const workspaceHashCaptureScript =
   '(()=>{const h=location.hash.replace(/^#/,"").split("&")[0].trim();if(h&&h!=="main-content")document.documentElement.dataset.workspaceTool=h;})();';
 
 export function readToolsCategory(hash: string) {
-  return hash.replace(/^#/, "").split("&")[0] ?? "";
+  const value = hash.replace(/^#/, "").split("&")[0] ?? "";
+  return ["security-privacy", "Security", "Privacy"].includes(value)
+    ? "Security & Privacy"
+    : value;
 }
 
 export function requestLeaksToolChoice(url: string) {

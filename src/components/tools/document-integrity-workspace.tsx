@@ -93,10 +93,14 @@ export function DocumentIntegrityWorkspace() {
       </label>
 
       {tab === "fingerprint" ? (
-        <FingerprintPanel algorithm={algorithm} />
+        <FingerprintPanel algorithm={algorithm} key={algorithm} />
       ) : null}
-      {tab === "compare" ? <ComparePanel algorithm={algorithm} /> : null}
-      {tab === "verify" ? <VerifyPanel algorithm={algorithm} /> : null}
+      {tab === "compare" ? (
+        <ComparePanel algorithm={algorithm} key={algorithm} />
+      ) : null}
+      {tab === "verify" ? (
+        <VerifyPanel algorithm={algorithm} key={algorithm} />
+      ) : null}
 
       <p className="mt-6 text-center text-xs leading-5 text-zinc-500">
         All hashing runs locally in your browser. No files are uploaded. No data
@@ -297,7 +301,10 @@ function VerifyPanel({ algorithm }: { algorithm: HashAlgorithm }) {
         <textarea
           className="mt-2 min-h-24 w-full rounded-lg border border-zinc-300 bg-white p-3 font-mono text-xs outline-none focus:border-red-600 focus:ring-2 focus:ring-red-100"
           id={expectedId}
-          onChange={(event) => setExpected(event.target.value)}
+          onChange={(event) => {
+            setExpected(event.target.value);
+            setResult(null);
+          }}
           placeholder="Paste a SHA-256 or SHA-512 hex hash"
           value={expected}
         />

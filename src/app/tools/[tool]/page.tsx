@@ -10,6 +10,7 @@ import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostic
 import { absoluteUrl, noIndex } from "@/config/site";
 import { getTool, tools } from "@/config/tools";
 import { getToolSeo } from "@/config/tool-seo";
+import { getToolsCategoryHref } from "@/lib/privacy/tool-location";
 
 type ToolPageProps = {
   params: Promise<{ tool: string }>;
@@ -88,9 +89,15 @@ export default async function ToolPage({ params }: ToolPageProps) {
               <li>
                 <Link
                   className="hover:text-primary transition-colors"
-                  href="/tools"
+                  href={getToolsCategoryHref(
+                    tool.slug === "document-integrity"
+                      ? "Security & Privacy"
+                      : tool.category,
+                  )}
                 >
-                  {tool.category}
+                  {tool.slug === "document-integrity"
+                    ? "Security & Privacy"
+                    : tool.category}
                 </Link>
               </li>
               <li aria-hidden="true">/</li>
@@ -103,7 +110,9 @@ export default async function ToolPage({ params }: ToolPageProps) {
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <div>
               <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
-                {tool.category} tool
+                {tool.slug === "document-integrity"
+                  ? "Security & Privacy"
+                  : tool.category} tool
               </span>
               <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
                 {tool.title}

@@ -19,9 +19,17 @@ test("fingerprints a file locally and compares two copies", async ({
     }
   });
 
+  await page.goto("/tools#security-privacy");
+  await expect(
+    page.getByRole("button", { name: "Security & Privacy" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.getByRole("link", { name: /Document Integrity Verifier/ }),
+  ).toBeVisible();
+
   await page.goto("/workspace#document-integrity");
   await expect(
-    page.getByRole("heading", { name: "Document Integrity" }),
+    page.getByRole("heading", { name: "Document Integrity Verifier" }),
   ).toBeVisible();
   await page.getByTestId("integrity-fingerprint-input").setInputFiles({
     buffer: payload,
@@ -29,6 +37,9 @@ test("fingerprints a file locally and compares two copies", async ({
     name: "contract.txt",
   });
   await expect(page.getByText(expected)).toBeVisible({ timeout: 15_000 });
+  await page.getByLabel("Hash algorithm").selectOption("SHA-512");
+  await expect(page.getByText(expected)).toHaveCount(0);
+  await page.getByLabel("Hash algorithm").selectOption("SHA-256");
 
   await page.getByRole("tab", { name: "Compare" }).click();
   await page.getByTestId("integrity-compare-a").setInputFiles({
@@ -60,5 +71,7 @@ test("fingerprints a file locally and compares two copies", async ({
     name: "check.txt",
   });
   await expect(page.getByText("Hash matches")).toBeVisible();
+  await page.getByLabel("Expected hash").fill("0".repeat(64));
+  await expect(page.getByText("Hash matches")).toHaveCount(0);
   expect(leakedRequests).toEqual([]);
 });

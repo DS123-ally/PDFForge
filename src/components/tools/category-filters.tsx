@@ -1,12 +1,9 @@
-import type { ToolCategory } from "@/config/tools";
-import { toolCategories } from "@/config/tools";
+import { toolCategories, type ToolFilterCategory } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
-type Category = "All" | ToolCategory;
-
 type CategoryFiltersProps = {
-  active: Category;
-  onChange: (category: Category) => void;
+  active: ToolFilterCategory;
+  onChange: (category: ToolFilterCategory) => void;
 };
 
 export function CategoryFilters({ active, onChange }: CategoryFiltersProps) {
