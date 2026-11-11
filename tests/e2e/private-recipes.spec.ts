@@ -74,6 +74,51 @@ for (const width of [375, 1440]) {
       editor.getByRole("button", { name: "Use Number a packet", exact: true }),
     ).toBeDisabled();
   });
+
+  test(`shows how to fix a workflow before running it at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 950 });
+    await page.goto("/tools/private-recipes#send-externally", {
+      waitUntil: "domcontentloaded",
+    });
+    const password = page.getByLabel("Password (never saved)", { exact: true });
+    await expect(password).toBeVisible();
+    await page.locator("input[type='file'][accept*='.pdf']").setInputFiles({
+      buffer: Buffer.from(await createPdfBytes({ pageCount: 1 })),
+      mimeType: "application/pdf",
+      name: "sample.pdf",
+    });
+
+    const run = page.getByRole("button", { name: "Run recipe", exact: true });
+    const review = page.getByRole("button", { name: "Review step 5" });
+    await expect(run).toBeDisabled();
+    await expect(password).toHaveAccessibleDescription(/at least 8 characters/);
+    await review.click();
+    await expect(
+      page.getByRole("heading", { name: "5. Password protect" }),
+    ).toBeFocused();
+    await expect(page).toHaveURL(/#send-externally$/);
+    await password.fill("short");
+    await expect(run).toBeDisabled();
+    await password.fill("eight123");
+    await expect(run).toBeEnabled();
+    await expect(review).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Use Number a packet" }).click();
+    await page
+      .getByRole("button", { name: "Batch / separate outputs" })
+      .click();
+    const batch = page.getByRole("button", { name: "Run batch", exact: true });
+    await expect(batch).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: "Review step 1" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Remove step 1", exact: true })
+      .click();
+    await expect(batch).toBeEnabled();
+  });
 }
 
 test("checks rendered pages after recipe redaction", async ({ page }) => {
@@ -406,7 +451,13 @@ test("keeps successful PDFs when another batch item fails and retries only unfin
   });
   await page.getByLabel("Step to add").selectOption("rotate-pdf");
   await page.getByRole("button", { name: "Add step" }).click();
-  await page.getByRole("textbox", { name: "Pages" }).fill("2");
+  const pages = page.getByRole("textbox", { name: "Pages" });
+  await pages.fill("1-3, 3");
+  await expect(pages).toHaveAccessibleDescription(
+    "Page ranges cannot overlap.",
+  );
+  await expect(page.getByRole("button", { name: "Run batch" })).toBeDisabled();
+  await pages.fill("2");
   await page.getByRole("button", { name: "Run batch" }).first().click();
   await expect(page.getByText("1 of 2 ready")).toBeVisible({ timeout: 45_000 });
   await expect(
