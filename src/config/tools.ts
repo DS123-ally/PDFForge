@@ -97,9 +97,9 @@ export const tools: ToolDefinition[] = [
   {
     slug: "organize-pdf",
     title: "Organize PDF",
-    shortDescription: "Reorder, rotate, or remove pages.",
+    shortDescription: "Reorder, rotate, or find likely blank pages.",
     description:
-      "Arrange PDF pages visually before saving a clean, organized copy.",
+      "Arrange PDF pages visually, check for likely blank scans, and choose which pages to remove before saving.",
     category: "Organize",
     acceptsMultiple: false,
     acceptedFileTypes: ["pdf"],

@@ -52,7 +52,8 @@ export const toolPrivacy: readonly ToolPrivacy[] = [
   },
   {
     slug: "organize-pdf",
-    reads: "One PDF and the order, rotation, and page removals you choose.",
+    reads:
+      "One PDF, its page previews, and the order, rotation, and page removals you choose. Blank-page checks render small page previews locally.",
     writes: "One reorganized PDF.",
   },
   {

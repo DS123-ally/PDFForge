@@ -77,6 +77,47 @@ test("organizes pages with keyboard controls and saves a local PDF", async ({
   ).toEqual([0, 90]);
 });
 
+test("flags blank pages for review before removing them", async ({ page }) => {
+  const source = await PDFDocument.create();
+  source.addPage([300, 400]).drawText("Keep this page", { x: 40, y: 320 });
+  source.addPage([300, 400]);
+  source.addPage([300, 400]).drawRectangle({
+    x: 40,
+    y: 250,
+    width: 100,
+    height: 80,
+  });
+
+  await page.goto("/workspace#organize-pdf");
+  await addPdfFile(page, "scans.pdf", await source.save());
+  await page.getByRole("button", { name: "Find blank pages" }).click();
+  await expect(page.getByText("1 likely blank page found.")).toBeVisible();
+  await expect(page.getByText(/3 pages will be saved/)).toBeVisible();
+  await expect(
+    page.getByRole("checkbox", { name: "Page 2" }),
+  ).not.toBeChecked();
+  await expect(page.getByText("Likely blank", { exact: true })).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Select suggested pages" }).click();
+  await expect(page.getByRole("checkbox", { name: "Page 2" })).toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "Page 1" }),
+  ).not.toBeChecked();
+  await expect(
+    page.getByRole("checkbox", { name: "Page 3" }),
+  ).not.toBeChecked();
+  await page.getByRole("button", { name: "Delete selected" }).click();
+  await expect(page.getByText(/2 pages will be saved/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Save organized PDF" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your organized PDF is ready" }),
+  ).toBeVisible();
+  const download = await downloadBytes(page, "Download organized PDF");
+  const output = await PDFDocument.load(download.bytes);
+  expect(output.getPageCount()).toBe(2);
+});
+
 async function addPdfFile(page: Page, name: string, bytes: Uint8Array) {
   await page.locator("input[type='file']").setInputFiles({
     buffer: Buffer.from(bytes),
