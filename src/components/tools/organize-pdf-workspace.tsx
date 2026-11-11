@@ -4,7 +4,14 @@ import {
   WorkspacePreview,
 } from "@/components/tools/workspace-panels";
 
-import { ArrowDown, ArrowUp, RotateCw, Trash2, Undo2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  RotateCw,
+  ScanSearch,
+  Trash2,
+  Undo2,
+} from "lucide-react";
 import type {
   PDFDocumentLoadingTask,
   PDFDocumentProxy,
@@ -28,6 +35,10 @@ import { MobileActionBar } from "@/components/tools/mobile-action-bar";
 import { ProcessingCard } from "@/components/tools/processing-card";
 import { Button } from "@/components/ui/button";
 import { createDownload } from "@/lib/files/create-download";
+import {
+  scanLikelyBlankPages,
+  type BlankPageScanResult,
+} from "@/lib/pdf/blank-page-detection";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import { getCanvasPixelSize, getThumbnailScale } from "@/lib/pdf/viewer-utils";
 import { cn } from "@/lib/utils";
@@ -46,25 +57,145 @@ export function OrganizePdfWorkspace() {
   const [pages, setPages] = useState<OrganizedPage[]>([]);
   const [undoStack, setUndoStack] = useState<OrganizedPage[][]>([]);
   const [draggedPageId, setDraggedPageId] = useState<string | null>(null);
+  const [loadedDocument, setLoadedDocument] = useState<{
+    file: File;
+    pdf: PDFDocumentProxy;
+  } | null>(null);
+  const [previewError, setPreviewError] = useState("");
+  const [scanStatus, setScanStatus] = useState<
+    "idle" | "scanning" | "complete" | "error"
+  >("idle");
+  const [scanProgress, setScanProgress] = useState(0);
+  const [scanTotal, setScanTotal] = useState(0);
+  const [scanResult, setScanResult] = useState<BlankPageScanResult | null>(
+    null,
+  );
+  const scanControllerRef = useRef<AbortController | null>(null);
   const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const selectedFile = files[0];
+  const sourceFile = selectedFile?.file;
+  const pdfDocument =
+    loadedDocument && loadedDocument.file === sourceFile
+      ? loadedDocument.pdf
+      : null;
   const selectedCount = pages.filter((page) => page.selected).length;
+  const candidatePages = pages.filter((page) =>
+    scanResult?.candidatePageNumbers.includes(page.pageNumber),
+  );
   const canSave = Boolean(
-    selectedFile && pages.length > 0 && state.status !== "processing",
+    selectedFile &&
+    pages.length > 0 &&
+    state.status !== "processing" &&
+    scanStatus !== "scanning",
   );
   const resultDescription = state.result
     ? `${state.result.totalPages} pages saved in your organized PDF.`
     : "";
 
+  useEffect(() => {
+    if (!sourceFile) return;
+    let cancelled = false;
+    let loadingTask: PDFDocumentLoadingTask | null = null;
+    let loadedPdf: PDFDocumentProxy | null = null;
+
+    async function loadDocument(file: File) {
+      try {
+        const pdfjs = await getPdfJs();
+        const buffer = await file.arrayBuffer();
+        if (cancelled) return;
+        loadingTask = pdfjs.getDocument({
+          data: new Uint8Array(buffer),
+          disableAutoFetch: true,
+          disableStream: true,
+          useWorkerFetch: false,
+        });
+        loadedPdf = await loadingTask.promise;
+        if (cancelled) {
+          await loadedPdf.cleanup();
+          return;
+        }
+        setLoadedDocument({ file, pdf: loadedPdf });
+      } catch {
+        if (!cancelled) setPreviewError("Page previews could not be loaded.");
+      }
+    }
+
+    void loadDocument(sourceFile);
+    return () => {
+      cancelled = true;
+      destroyLoadingTask(loadingTask);
+      void loadedPdf?.cleanup();
+    };
+  }, [sourceFile]);
+
+  useEffect(() => () => scanControllerRef.current?.abort(), []);
+
   const handleFilesChange = useCallback(
     (nextFiles: LocalUploadedFile[]) => {
+      scanControllerRef.current?.abort();
+      scanControllerRef.current = null;
       setFiles(nextFiles);
       setPages(createOrganizedPages(nextFiles[0]));
       setUndoStack([]);
+      setLoadedDocument(null);
+      setPreviewError("");
+      setScanStatus("idle");
+      setScanProgress(0);
+      setScanTotal(0);
+      setScanResult(null);
       reset();
     },
     [reset],
   );
+
+  async function findBlankPages() {
+    if (!pdfDocument || scanStatus === "scanning") return;
+    const controller = new AbortController();
+    scanControllerRef.current = controller;
+    const pageNumbers = pages.map((page) => page.pageNumber);
+    setScanStatus("scanning");
+    setScanProgress(0);
+    setScanTotal(pageNumbers.length);
+    setScanResult(null);
+
+    try {
+      const result = await scanLikelyBlankPages(
+        pdfDocument,
+        pageNumbers,
+        (checked) => {
+          if (!controller.signal.aborted) setScanProgress(checked);
+        },
+        controller.signal,
+      );
+      if (!controller.signal.aborted) {
+        setScanResult(result);
+        setScanStatus("complete");
+      }
+    } catch {
+      if (!controller.signal.aborted) setScanStatus("error");
+    } finally {
+      if (scanControllerRef.current === controller) {
+        scanControllerRef.current = null;
+      }
+    }
+  }
+
+  function selectSuggestedPages() {
+    const suggested = new Set(candidatePages.map((page) => page.id));
+    setPages((currentPages) =>
+      currentPages.map((page) => ({
+        ...page,
+        selected: suggested.has(page.id),
+      })),
+    );
+  }
+
+  function cancelBlankScan() {
+    scanControllerRef.current?.abort();
+    scanControllerRef.current = null;
+    setScanStatus("idle");
+    setScanResult(null);
+  }
 
   function updatePages(
     update: (currentPages: OrganizedPage[]) => OrganizedPage[],
@@ -238,11 +369,27 @@ export function OrganizePdfWorkspace() {
                 Organize pages
               </h2>
               <p className="mt-1 text-sm text-zinc-600">
-                Reorder, rotate, select, or delete pages before saving.
+                Reorder, rotate, or remove pages. Check for likely blank scans
+                before saving.
               </p>
             </div>
             <WorkspaceOptions>
               <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={
+                    !pdfDocument ||
+                    pages.length === 0 ||
+                    scanStatus === "scanning"
+                  }
+                  onClick={() => void findBlankPages()}
+                  type="button"
+                  variant="secondary"
+                >
+                  <ScanSearch aria-hidden="true" className="size-4" />
+                  {scanStatus === "scanning"
+                    ? "Checking pages…"
+                    : "Find blank pages"}
+                </Button>
                 <Button
                   disabled={pages.length === 0}
                   onClick={() => setSelection(true)}
@@ -297,20 +444,82 @@ export function OrganizePdfWorkspace() {
             saved. {selectedCount} selected.
           </p>
 
+          {scanStatus === "scanning" ? (
+            <div className="mt-4 flex flex-wrap items-center gap-3 text-sm text-zinc-700">
+              <p role="status">
+                Checked {scanProgress} of {scanTotal} pages locally…
+              </p>
+              <Button onClick={cancelBlankScan} type="button" variant="ghost">
+                Cancel scan
+              </Button>
+            </div>
+          ) : null}
+          {scanStatus === "error" ? (
+            <p className="mt-4 text-sm text-red-700" role="status">
+              Blank-page detection could not finish. Your pages were not
+              changed.
+            </p>
+          ) : null}
+          {scanStatus === "complete" && scanResult ? (
+            <div
+              className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950"
+              role="status"
+            >
+              <p className="font-bold">
+                {candidatePages.length === 0
+                  ? scanResult.candidatePageNumbers.length === 0
+                    ? "No likely blank pages found."
+                    : "No likely blank pages remain."
+                  : `${candidatePages.length} likely blank ${candidatePages.length === 1 ? "page" : "pages"} found.`}
+              </p>
+              <p className="mt-1 leading-6">
+                {candidatePages.length > 0
+                  ? `Review ${candidatePages.map((page) => page.pageNumber).join(", ")} in the thumbnails. Select only the pages you want to remove.`
+                  : "You can still review and remove pages manually."}
+                {scanResult.failed > 0
+                  ? ` ${scanResult.failed} ${scanResult.failed === 1 ? "page" : "pages"} could not be checked.`
+                  : ""}
+                {candidatePages.length === pages.length && pages.length > 0
+                  ? " Keep at least one page before deleting."
+                  : ""}
+              </p>
+              {candidatePages.length > 0 ? (
+                <Button
+                  className="mt-3"
+                  onClick={selectSuggestedPages}
+                  type="button"
+                  variant="secondary"
+                >
+                  Select suggested pages
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
+
           <WorkspacePreview>
-            <OrganizeThumbnailGrid
-              draggedPageId={draggedPageId}
-              file={selectedFile.file}
-              onDelete={deletePage}
-              onDragEnd={() => setDraggedPageId(null)}
-              onDragStart={setDraggedPageId}
-              onDrop={dropPage}
-              onMoveDown={(pageId) => movePage(pageId, "down")}
-              onMoveUp={(pageId) => movePage(pageId, "up")}
-              onRotate={rotatePage}
-              onToggle={togglePage}
-              pages={pages}
-            />
+            {pdfDocument ? (
+              <OrganizeThumbnailGrid
+                candidatePageNumbers={scanResult?.candidatePageNumbers ?? []}
+                document={pdfDocument}
+                draggedPageId={draggedPageId}
+                onDelete={deletePage}
+                onDragEnd={() => setDraggedPageId(null)}
+                onDragStart={setDraggedPageId}
+                onDrop={dropPage}
+                onMoveDown={(pageId) => movePage(pageId, "down")}
+                onMoveUp={(pageId) => movePage(pageId, "up")}
+                onRotate={rotatePage}
+                onToggle={togglePage}
+                pages={pages}
+              />
+            ) : (
+              <div
+                className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-sm font-semibold text-zinc-600"
+                role="status"
+              >
+                {previewError || "Loading page thumbnails"}
+              </div>
+            )}
           </WorkspacePreview>
 
           <div className="mt-5 hidden justify-end md:flex">
@@ -361,8 +570,9 @@ export function OrganizePdfWorkspace() {
 }
 
 type OrganizeThumbnailGridProps = {
+  candidatePageNumbers: readonly number[];
+  document: PDFDocumentProxy;
   draggedPageId: string | null;
-  file: File;
   onDelete: (pageId: string) => void;
   onDragEnd: () => void;
   onDragStart: (pageId: string) => void;
@@ -375,8 +585,9 @@ type OrganizeThumbnailGridProps = {
 };
 
 function OrganizeThumbnailGrid({
+  candidatePageNumbers,
+  document,
   draggedPageId,
-  file,
   onDelete,
   onDragEnd,
   onDragStart,
@@ -387,52 +598,6 @@ function OrganizeThumbnailGrid({
   onToggle,
   pages,
 }: OrganizeThumbnailGridProps) {
-  const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    let loadingTask: PDFDocumentLoadingTask | null = null;
-    let loadedDocument: PDFDocumentProxy | null = null;
-
-    async function loadDocument() {
-      const pdfjs = await getPdfJs();
-      const buffer = await file.arrayBuffer();
-      loadingTask = pdfjs.getDocument({
-        data: new Uint8Array(buffer),
-        disableAutoFetch: true,
-        disableStream: true,
-        useWorkerFetch: false,
-      });
-      loadedDocument = await loadingTask.promise;
-
-      if (cancelled) {
-        await loadedDocument.cleanup();
-        return;
-      }
-
-      setDocument(loadedDocument);
-    }
-
-    void loadDocument();
-
-    return () => {
-      cancelled = true;
-      destroyLoadingTask(loadingTask);
-      void loadedDocument?.cleanup();
-    };
-  }, [file]);
-
-  if (!document) {
-    return (
-      <div
-        className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-sm font-semibold text-zinc-600"
-        role="status"
-      >
-        Loading page thumbnails
-      </div>
-    );
-  }
-
   return (
     <ol className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {pages.map((page, index) => (
@@ -441,6 +606,7 @@ function OrganizeThumbnailGrid({
           canMoveUp={index > 0}
           document={document}
           isDragging={draggedPageId === page.id}
+          likelyBlank={candidatePageNumbers.includes(page.pageNumber)}
           key={page.id}
           onDelete={() => onDelete(page.id)}
           onDragEnd={onDragEnd}
@@ -462,6 +628,7 @@ type OrganizePageCardProps = {
   canMoveUp: boolean;
   document: PDFDocumentProxy;
   isDragging: boolean;
+  likelyBlank: boolean;
   onDelete: () => void;
   onDragEnd: () => void;
   onDragStart: () => void;
@@ -478,6 +645,7 @@ function OrganizePageCard({
   canMoveUp,
   document,
   isDragging,
+  likelyBlank,
   onDelete,
   onDragEnd,
   onDragStart,
@@ -599,7 +767,12 @@ function OrganizePageCard({
           />
           Page {page.pageNumber}
         </label>
-        <span className="text-xs font-semibold text-zinc-500">
+        <span className="flex flex-wrap items-center justify-end gap-1 text-xs font-semibold text-zinc-500">
+          {likelyBlank ? (
+            <span className="rounded-full bg-amber-100 px-2 py-1 text-amber-900">
+              Likely blank
+            </span>
+          ) : null}
           {page.rotation} deg
         </span>
       </div>

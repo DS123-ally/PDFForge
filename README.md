@@ -49,7 +49,7 @@ These 10 tools appear first on the homepage, in the directory, workspace, and to
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [Merge PDF](https://pdf.thedinesh.tech/tools/merge-pdf)                       | Combine multiple PDFs in the order you choose.                              |
 | [Split PDF](https://pdf.thedinesh.tech/tools/split-pdf)                       | Extract individual pages or page ranges into separate files.                |
-| [Organize PDF](https://pdf.thedinesh.tech/tools/organize-pdf)                 | Reorder, rotate, and remove pages visually.                                 |
+| [Organize PDF](https://pdf.thedinesh.tech/tools/organize-pdf)                 | Reorder, rotate, and review likely blank pages before removing them.        |
 | [Compress PDF](https://pdf.thedinesh.tech/tools/compress-pdf)                 | Rewrite a PDF or reduce page images, with an optional target size.          |
 | [Images to PDF](https://pdf.thedinesh.tech/tools/images-to-pdf)               | Arrange JPG/PNG images and choose page size, orientation, margins, and fit. |
 | [PDF to Images](https://pdf.thedinesh.tech/tools/pdf-to-images)               | Export selected pages as JPG or PNG at a chosen resolution.                 |

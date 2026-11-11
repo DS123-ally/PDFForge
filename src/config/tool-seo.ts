@@ -212,11 +212,12 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "organize-pdf",
     pageTitle: "Reorder, rotate, and delete PDF pages",
     metaDescription:
-      "Organize a PDF with a page grid in your browser. Reorder, rotate, or delete pages locally and save a new file.",
+      "Organize a PDF with a page grid in your browser. Find likely blank scans, review them, reorder, rotate, or delete pages locally.",
     intro:
-      "Organize PDF is a visual editor for page order. Thumbnails stay in this tab, keyboard controls match drag-and-drop, and undo covers recent edits in the session.",
+      "Organize PDF is a visual editor for page order. Check for likely blank pages, review each suggestion, then choose what to remove. Thumbnails stay in this tab, keyboard controls match drag-and-drop, and undo covers recent edits in the session.",
     steps: [
       "Open one PDF to load its page thumbnails.",
+      "Optionally find likely blank pages and review the flagged thumbnails before selecting them.",
       "Reorder, rotate, or delete pages as needed.",
       "Use undo if a recent change was a mistake.",
       "Save the organized PDF and download it locally.",
@@ -226,6 +227,11 @@ export const toolSeo: ToolSeoContent[] = [
         question: "Can I restore a deleted page?",
         answer:
           "Yes, while this session is open. Undo reverses recent organize actions until you leave or clear the tool.",
+      },
+      {
+        question: "Will blank-page detection remove pages automatically?",
+        answer:
+          "No. It flags likely blank pages in this browser. Review the thumbnails and select only the pages you want to delete. Faint content can be missed or flagged, so check the result before saving.",
       },
       {
         question: "Do rotations stay in the saved PDF?",
