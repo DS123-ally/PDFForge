@@ -1,6 +1,10 @@
 import { degrees, rgb, StandardFonts } from "pdf-lib";
 
 import { clearPdfMetadata } from "@/lib/pdf/clear-metadata";
+import {
+  formatBatesLabel,
+  validateBatesSettings,
+} from "@/lib/pdf/bates-numbering";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { loadPdf } from "@/lib/pdf/load-pdf";
 import {
@@ -29,7 +33,9 @@ export type PdfEditOptions =
       type: "watermark";
     }
   | {
-      format: "page" | "page-of-total";
+      format: "page" | "page-of-total" | "bates";
+      prefix?: string;
+      padWidth?: number;
       position: TextPosition;
       startNumber: number;
       type: "page-numbers";
@@ -48,6 +54,13 @@ export async function editPdfBuffer(
   options: PdfEditOptions,
   sourceName = "document.pdf",
 ) {
+  if (options.type === "page-numbers") {
+    validateBatesSettings({
+      prefix: options.prefix ?? "",
+      padWidth: options.padWidth ?? 4,
+      startNumber: options.startNumber,
+    });
+  }
   const pdf = await loadPdf(bytes);
 
   switch (options.type) {
@@ -69,6 +82,8 @@ export async function editPdfBuffer(
         options.position,
         options.startNumber,
         options.format,
+        options.prefix ?? "",
+        options.padWidth ?? 4,
       );
       break;
     case "header-footer":
@@ -144,7 +159,9 @@ async function drawPageNumbers(
   pdf: Awaited<ReturnType<typeof loadPdf>>,
   position: TextPosition,
   startNumber: number,
-  format: "page" | "page-of-total",
+  format: "page" | "page-of-total" | "bates",
+  prefix: string,
+  padWidth: number,
 ) {
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const totalPages = pdf.getPageCount();
@@ -152,9 +169,11 @@ async function drawPageNumbers(
   pdf.getPages().forEach((page, index) => {
     const pageNumber = startNumber + index;
     const text =
-      format === "page-of-total"
-        ? `${pageNumber} of ${startNumber + totalPages - 1}`
-        : String(pageNumber);
+      format === "bates"
+        ? formatBatesLabel({ prefix, padWidth, startNumber }, index)
+        : format === "page-of-total"
+          ? `${pageNumber} of ${startNumber + totalPages - 1}`
+          : String(pageNumber);
     const fontSize = 10;
     const placement = getTextPlacement(
       page,

@@ -54,7 +54,7 @@ These 10 tools appear first on the homepage, in the directory, workspace, and to
 | [Images to PDF](https://pdf.thedinesh.tech/tools/images-to-pdf)               | Arrange JPG/PNG images and choose page size, orientation, margins, and fit. |
 | [PDF to Images](https://pdf.thedinesh.tech/tools/pdf-to-images)               | Export selected pages as JPG or PNG at a chosen resolution.                 |
 | [Add Watermark](https://pdf.thedinesh.tech/tools/add-watermark)               | Add a text watermark with position, opacity, and rotation controls.         |
-| [Add Page Numbers](https://pdf.thedinesh.tech/tools/add-page-numbers)         | Number pages with configurable placement, starting number, and format.      |
+| [Add Page Numbers](https://pdf.thedinesh.tech/tools/add-page-numbers)         | Number pages or apply continuous Bates labels across an ordered PDF batch.  |
 | [Remove Metadata](https://pdf.thedinesh.tech/tools/remove-metadata)           | Clear supported document properties; visible page content is not removed.   |
 | [Password Protect PDF](https://pdf.thedinesh.tech/tools/password-protect-pdf) | Create an AES-256 password-protected copy locally.                          |
 

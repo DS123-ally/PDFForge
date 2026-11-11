@@ -721,14 +721,14 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "add-page-numbers",
     pageTitle: "Number PDF pages in your browser",
     metaDescription:
-      "Add page numbers to a PDF locally. Choose position, starting number, and format without uploading the document.",
+      "Add page numbers or continuous Bates labels across multiple PDFs locally, without uploading documents.",
     intro:
-      "Add Page Numbers is for packets that need a printed index. Numbers are drawn on each page you include, with a preview before you save.",
+      "Add page numbers to one PDF or Bates labels across a batch. Review the sequence before saving; processing stays in your browser.",
     steps: [
-      "Select a PDF.",
-      "Choose position, starting number, and number format.",
-      "Preview how the numbers sit on the page.",
-      "Apply numbering locally and download the file.",
+      "Select one PDF or an ordered batch.",
+      "Choose position, starting number, and number format. Bates mode adds a prefix and minimum digit width.",
+      "Review the Bates sequence for each file.",
+      "Apply numbering locally and download the PDF or ZIP of numbered PDFs.",
     ],
     faqs: [
       {

@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { ErrorState } from "@/components/ui/error-state";
 import type { ToolDefinition } from "@/config/tools";
 import { createDownload } from "@/lib/files/create-download";
+import {
+  formatBatesLabel,
+  validateBatesSettings,
+} from "@/lib/pdf/bates-numbering";
 import type {
   PdfEditOptions,
   PdfPageSelection,
@@ -29,6 +33,7 @@ import { readPdfMetadata, type PdfMetadata } from "@/lib/pdf/metadata";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
 
 type LocalStatus = "idle" | "processing" | "success" | "error";
+type NumberFormat = "page" | "page-of-total" | "bates";
 
 export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
@@ -41,9 +46,9 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
   const [watermarkRotation, setWatermarkRotation] = useState(-35);
   const [position, setPosition] = useState<TextPosition>("center");
   const [startNumber, setStartNumber] = useState(1);
-  const [numberFormat, setNumberFormat] = useState<"page" | "page-of-total">(
-    "page",
-  );
+  const [numberFormat, setNumberFormat] = useState<NumberFormat>("page");
+  const [batesPrefix, setBatesPrefix] = useState("CASE-");
+  const [batesWidth, setBatesWidth] = useState(4);
   const [headerText, setHeaderText] = useState("");
   const [footerText, setFooterText] = useState("");
   const [ocrEmptyPages, setOcrEmptyPages] = useState(true);
@@ -55,18 +60,31 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
   const selectedFile = files[0];
   const job = useLocalOperation(selectedFile);
   const isBusy = state.status === "processing" || localStatus === "processing";
-  const canRun = Boolean(selectedFile && !isBusy);
+  const numberError =
+    tool.slug === "add-page-numbers"
+      ? getNumberError(
+          startNumber,
+          numberFormat,
+          batesPrefix,
+          batesWidth,
+          files,
+        )
+      : null;
+  const canRun = Boolean(selectedFile && !isBusy && !numberError);
 
   const handleFilesChange = useCallback(
     (nextFiles: LocalUploadedFile[]) => {
       setFiles(nextFiles);
+      if (tool.slug === "add-page-numbers" && nextFiles.length > 1) {
+        setNumberFormat("bates");
+      }
       setMetadata(null);
       setExtractedText("");
       setLocalStatus("idle");
       setLocalMessage("Ready");
       reset();
     },
-    [reset],
+    [reset, tool.slug],
   );
 
   async function runTool() {
@@ -90,7 +108,11 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       return;
     }
 
-    void start([selectedFile], "edit-pdf", { editPdf: editOptions });
+    void start(
+      tool.slug === "add-page-numbers" ? files : [selectedFile],
+      "edit-pdf",
+      { editPdf: editOptions },
+    );
   }
 
   async function viewMetadata(file: LocalUploadedFile) {
@@ -164,7 +186,9 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       case "add-page-numbers":
         return {
           format: numberFormat,
+          padWidth: numberFormat === "bates" ? batesWidth : undefined,
           position,
+          prefix: numberFormat === "bates" ? batesPrefix : undefined,
           startNumber,
           type: "page-numbers",
         };
@@ -189,7 +213,9 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
     }
 
     createDownload(
-      new Blob([state.result.outputBytes], { type: "application/pdf" }),
+      new Blob([state.result.outputBytes], {
+        type: state.result.outputMimeType ?? "application/pdf",
+      }),
       {
         filename: state.result.filename,
       },
@@ -220,16 +246,26 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       <LocalJobControls job={job} onRetry={() => void runTool()} />
       <FileUploader
         acceptedTypes={["pdf"]}
+        allowReorder={tool.slug === "add-page-numbers"}
         clearSignal={clearSignal}
-        multiple={false}
+        multiple={tool.slug === "add-page-numbers"}
         onFilesChange={handleFilesChange}
       />
+
+      {tool.slug === "add-page-numbers" && files.length > 1 ? (
+        <p className="mt-3 text-sm text-zinc-600">
+          PDFs are numbered in the order shown above. Use the arrows to change
+          the order. Each PDF remains separate in the downloaded ZIP.
+        </p>
+      ) : null}
 
       {selectedFile ? (
         <WorkspaceOptions>
           <section className="mt-6 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
             <h2 className="text-lg font-black">Tool settings</h2>
             <PhaseNineSettings
+              batesPrefix={batesPrefix}
+              batesWidth={batesWidth}
               footerText={footerText}
               headerText={headerText}
               numberFormat={numberFormat}
@@ -240,6 +276,8 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
               rotation={rotation}
               selectionMode={selectionMode}
               setFooterText={setFooterText}
+              setBatesPrefix={setBatesPrefix}
+              setBatesWidth={setBatesWidth}
               setHeaderText={setHeaderText}
               setNumberFormat={setNumberFormat}
               setOcrEmptyPages={setOcrEmptyPages}
@@ -256,6 +294,24 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
               watermarkRotation={watermarkRotation}
               watermarkText={watermarkText}
             />
+            {numberError ? (
+              <p
+                className="mt-3 text-sm font-semibold text-red-700"
+                role="alert"
+              >
+                {numberError}
+              </p>
+            ) : null}
+            {tool.slug === "add-page-numbers" &&
+            numberFormat === "bates" &&
+            !numberError ? (
+              <BatesPreview
+                files={files}
+                prefix={batesPrefix}
+                width={batesWidth}
+                startNumber={startNumber}
+              />
+            ) : null}
             <div className="mt-5 hidden justify-end md:flex">
               <Button disabled={!canRun} onClick={runTool} type="button">
                 {getActionLabel(tool.slug)}
@@ -279,8 +335,16 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
-            description={`${state.result.totalPages} pages processed locally.`}
-            downloadLabel="Download PDF"
+            description={
+              tool.slug === "add-page-numbers"
+                ? `${state.result.totalPages} pages numbered across ${state.result.fileCount} ${state.result.fileCount === 1 ? "PDF" : "PDFs"} locally.`
+                : `${state.result.totalPages} pages processed locally.`
+            }
+            downloadLabel={
+              state.result.outputMimeType === "application/zip"
+                ? "Download numbered PDFs (ZIP)"
+                : "Download PDF"
+            }
             onDownload={downloadEditedPdf}
             onProcessAnother={processAnother}
             title="Your PDF is ready"
@@ -345,18 +409,22 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
 }
 
 type SettingsProps = {
+  batesPrefix: string;
+  batesWidth: number;
   footerText: string;
   headerText: string;
-  numberFormat: "page" | "page-of-total";
+  numberFormat: NumberFormat;
   ocrEmptyPages: boolean;
   opacity: number;
   position: TextPosition;
   ranges: string;
   rotation: number;
   selectionMode: "all" | "custom";
+  setBatesPrefix: (value: string) => void;
+  setBatesWidth: (value: number) => void;
   setFooterText: (value: string) => void;
   setHeaderText: (value: string) => void;
-  setNumberFormat: (value: "page" | "page-of-total") => void;
+  setNumberFormat: (value: NumberFormat) => void;
   setOcrEmptyPages: (value: boolean) => void;
   setOpacity: (value: number) => void;
   setPosition: (value: TextPosition) => void;
@@ -480,6 +548,20 @@ function PhaseNineSettings(props: SettingsProps) {
         <>
           <PositionSelect onChange={props.setPosition} value={props.position} />
           <label className="block text-sm font-bold text-zinc-950">
+            Format
+            <select
+              className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
+              onChange={(event) =>
+                props.setNumberFormat(event.target.value as NumberFormat)
+              }
+              value={props.numberFormat}
+            >
+              <option value="page">Page number only</option>
+              <option value="page-of-total">Page of total</option>
+              <option value="bates">Continuous Bates numbering</option>
+            </select>
+          </label>
+          <label className="block text-sm font-bold text-zinc-950">
             Starting number
             <input
               className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
@@ -491,21 +573,34 @@ function PhaseNineSettings(props: SettingsProps) {
               value={props.startNumber}
             />
           </label>
-          <label className="block text-sm font-bold text-zinc-950">
-            Format
-            <select
-              className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
-              onChange={(event) =>
-                props.setNumberFormat(
-                  event.target.value as "page" | "page-of-total",
-                )
-              }
-              value={props.numberFormat}
-            >
-              <option value="page">Page number only</option>
-              <option value="page-of-total">Page of total</option>
-            </select>
-          </label>
+          {props.numberFormat === "bates" ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-bold text-zinc-950">
+                Prefix
+                <input
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
+                  maxLength={24}
+                  onChange={(event) => props.setBatesPrefix(event.target.value)}
+                  placeholder="CASE-"
+                  type="text"
+                  value={props.batesPrefix}
+                />
+              </label>
+              <label className="block text-sm font-bold text-zinc-950">
+                Minimum digits
+                <input
+                  className="mt-2 min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
+                  max={12}
+                  min={1}
+                  onChange={(event) =>
+                    props.setBatesWidth(Number(event.target.value))
+                  }
+                  type="number"
+                  value={props.batesWidth}
+                />
+              </label>
+            </div>
+          ) : null}
         </>
       ) : null}
 
@@ -524,6 +619,106 @@ function PhaseNineSettings(props: SettingsProps) {
         </>
       ) : null}
     </div>
+  );
+}
+
+function getNumberError(
+  startNumber: number,
+  format: NumberFormat,
+  prefix: string,
+  width: number,
+  files: LocalUploadedFile[],
+) {
+  if (files.length > 1 && format !== "bates") {
+    return "Choose continuous Bates numbering for multiple PDFs.";
+  }
+  try {
+    validateBatesSettings({
+      prefix: format === "bates" ? prefix : "",
+      padWidth: format === "bates" ? width : 4,
+      startNumber,
+    });
+    const totalPages = files.reduce(
+      (sum, file) => sum + (file.pageCount ?? 0),
+      0,
+    );
+    if (totalPages > 0) {
+      formatBatesLabel(
+        { prefix: "", padWidth: 1, startNumber },
+        totalPages - 1,
+      );
+    }
+  } catch (error) {
+    return error instanceof Error
+      ? error.message
+      : "Check the numbering settings.";
+  }
+  return null;
+}
+
+function BatesPreview({
+  files,
+  prefix,
+  startNumber,
+  width,
+}: {
+  files: LocalUploadedFile[];
+  prefix: string;
+  startNumber: number;
+  width: number;
+}) {
+  const pageCountsKnown = files.every(
+    (entry) => typeof entry.pageCount === "number" && entry.pageCount > 0,
+  );
+  const rows = files.map((entry, index) => {
+    if (!pageCountsKnown)
+      return {
+        id: entry.id,
+        name: entry.file.name,
+        range: "Sequence calculated when processing",
+      };
+    const pageOffset = files
+      .slice(0, index)
+      .reduce((sum, file) => sum + file.pageCount!, 0);
+    const first = formatBatesLabel(
+      { prefix, padWidth: width, startNumber },
+      pageOffset,
+    );
+    const count = entry.pageCount!;
+    const last = formatBatesLabel(
+      { prefix, padWidth: width, startNumber },
+      pageOffset + count - 1,
+    );
+    return {
+      id: entry.id,
+      name: entry.file.name,
+      range: count === 1 ? first : `${first} – ${last}`,
+    };
+  });
+
+  return (
+    <section
+      aria-label="Bates sequence preview"
+      className="mt-5 rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm"
+    >
+      <h3 className="font-bold text-zinc-950">Sequence preview</h3>
+      <p className="mt-1 text-zinc-600">
+        Numbers continue across PDFs in the order shown above.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {rows.map((row) => (
+          <li
+            className="flex flex-wrap justify-between gap-x-4 gap-y-1"
+            key={row.id}
+          >
+            <span className="min-w-0 break-all text-zinc-700">{row.name}</span>
+            <span className="font-mono font-semibold text-zinc-950">
+              {row.range}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

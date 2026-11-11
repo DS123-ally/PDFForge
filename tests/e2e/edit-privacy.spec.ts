@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./local-test";
 import { PDFDocument } from "pdf-lib";
+import JSZip from "jszip";
 
 import { createPdfBytes, createTextPdfBytes } from "../fixtures/pdf";
 
@@ -38,6 +39,52 @@ test("rotates selected PDF pages locally", async ({ page }) => {
     output.getPages().map((pdfPage) => pdfPage.getRotation().angle),
   ).toEqual([0, 90]);
   expect(leakedRequests).toEqual([]);
+});
+
+test("numbers an ordered PDF batch continuously with Bates labels", async ({
+  page,
+}) => {
+  const firstPdf = await createPdfBytes({ pageCount: 2 });
+  const secondPdf = await createPdfBytes({ pageCount: 1 });
+
+  await page.goto("/workspace#add-page-numbers");
+  await page.locator("input[type='file']").setInputFiles([
+    {
+      buffer: Buffer.from(firstPdf),
+      mimeType: "application/pdf",
+      name: "first.pdf",
+    },
+    {
+      buffer: Buffer.from(secondPdf),
+      mimeType: "application/pdf",
+      name: "second.pdf",
+    },
+  ]);
+  await expect(page.getByText("2 files ready")).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByLabel("Format")).toHaveValue("bates");
+  await page.getByLabel("Prefix").fill("CASE-");
+  await page.getByLabel("Minimum digits").fill("4");
+  await page.getByLabel("Starting number").fill("7");
+  await expect(page.getByLabel("Bates sequence preview")).toContainText(
+    "CASE-0007 – CASE-0008",
+  );
+  await expect(page.getByLabel("Bates sequence preview")).toContainText(
+    "CASE-0009",
+  );
+
+  await page.getByRole("button", { name: "Add page numbers" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Your PDF is ready" }),
+  ).toBeVisible();
+  const download = await downloadBytes(page, "Download numbered PDFs (ZIP)");
+  const zip = await JSZip.loadAsync(download.bytes);
+  expect(download.filename).toBe("pdfforge-bates-numbered.zip");
+  expect(Object.keys(zip.files).sort()).toEqual([
+    "001-first-numbered.pdf",
+    "002-second-numbered.pdf",
+  ]);
 });
 
 test("views metadata without creating an output file", async ({ page }) => {
