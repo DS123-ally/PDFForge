@@ -4,6 +4,7 @@ import {
   createEveryPageRanges,
   getPageNumbersFromRanges,
   PageRangeError,
+  parsePageIntervals,
   parsePageRanges,
 } from "@/lib/pdf/page-ranges";
 
@@ -20,6 +21,15 @@ describe("parsePageRanges", () => {
     expect(() => parsePageRanges("1-3, 3-5", 10)).toThrow(
       "Page ranges cannot overlap.",
     );
+  });
+
+  it("checks ranges before a PDF is selected without expanding them or changing their order", () => {
+    expect(parsePageIntervals("100-9007199254740991, 2-3")).toEqual([
+      { start: 100, end: Number.MAX_SAFE_INTEGER },
+      { start: 2, end: 3 },
+    ]);
+    expect(() => parsePageIntervals("5, 2-7")).toThrow("cannot overlap");
+    expect(() => parsePageIntervals("0")).toThrow("starting at 1");
   });
 
   it("rejects invalid and out-of-bounds ranges", () => {

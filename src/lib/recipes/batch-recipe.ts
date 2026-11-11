@@ -22,13 +22,7 @@ export type BatchRecipeItem = {
 };
 
 export function validateBatchRecipe(steps: readonly RecipeStep[]) {
-  validateRecipe(steps, 1);
-
-  if (steps.some((step) => step.type === "merge-pdf")) {
-    throw new Error(
-      "Remove Merge PDFs to run this recipe on each file separately.",
-    );
-  }
+  validateRecipe(steps, 1, "batch");
 }
 
 export async function createBatchRecipeArchive(

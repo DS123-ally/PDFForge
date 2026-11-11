@@ -1,4 +1,5 @@
 import type { PdfEditOptions, TextPosition } from "@/lib/pdf/edit-pdf";
+import { PageRangeError, parsePageIntervals } from "@/lib/pdf/page-ranges";
 import { minPasswordLength } from "@/lib/pdf/password-pdf";
 import {
   defaultPrivacySanitizeOptions,
@@ -214,53 +215,98 @@ export function createSendExternallyPresetSteps(): RecipeStep[] {
   ];
 }
 
+type RecipeCheck = "single" | "batch" | "structure";
+
+type RecipeIssue = {
+  message: string;
+  stepIndex?: number;
+  field?: "password" | "ranges";
+};
+
+export function getRecipeIssues(
+  steps: readonly RecipeStep[],
+  fileCount: number,
+  check: RecipeCheck = "single",
+): RecipeIssue[] {
+  if (!steps.length) return [{ message: "Add at least one step." }];
+
+  const issues: RecipeIssue[] = [];
+  const firstMerge = steps.findIndex((step) => step.type === "merge-pdf");
+  if (check !== "batch" && fileCount > 1 && firstMerge === -1) {
+    issues.push({
+      stepIndex: 0,
+      message: "Add Merge PDFs as the first step to combine these PDFs.",
+    });
+  }
+
+  steps.forEach((step, stepIndex) => {
+    if (step.type === "merge-pdf") {
+      if (check === "batch") {
+        issues.push({
+          stepIndex,
+          message:
+            "Remove Merge PDFs to run this recipe on each file separately.",
+        });
+      } else if (stepIndex !== firstMerge) {
+        issues.push({
+          stepIndex,
+          message: "Remove this extra Merge PDFs step.",
+        });
+      } else if (stepIndex > 0) {
+        issues.push({
+          stepIndex,
+          message: "Move Merge PDFs to the first step.",
+        });
+      }
+    }
+    if (step.type === "password-protect-pdf") {
+      if (stepIndex !== steps.length - 1) {
+        issues.push({
+          stepIndex,
+          message: "Use Password protect once, as the last step.",
+        });
+      }
+      if (
+        check !== "structure" &&
+        (step.password?.length ?? 0) < minPasswordLength
+      ) {
+        issues.push({
+          stepIndex,
+          field: "password",
+          message: `Use a password of at least ${minPasswordLength} characters.`,
+        });
+      }
+    }
+    if (
+      check !== "structure" &&
+      step.type === "rotate-pdf" &&
+      step.ranges.trim()
+    ) {
+      try {
+        parsePageIntervals(step.ranges);
+      } catch (error) {
+        if (!(error instanceof PageRangeError)) throw error;
+        issues.push({ stepIndex, field: "ranges", message: error.message });
+      }
+    }
+  });
+  return issues;
+}
+
 export function validateRecipe(
   steps: readonly RecipeStep[],
   fileCount: number,
+  check: RecipeCheck = "single",
 ) {
-  validateRecipeStructure(steps, fileCount);
-
-  const protectStep = steps.find(
-    (step) => step.type === "password-protect-pdf",
-  );
-
-  if (
-    protectStep?.type === "password-protect-pdf" &&
-    (protectStep.password?.length ?? 0) < minPasswordLength
-  ) {
-    throw new Error(
-      `Use a password of at least ${minPasswordLength} characters.`,
-    );
-  }
+  const [issue] = getRecipeIssues(steps, fileCount, check);
+  if (issue) throw new Error(issue.message);
 }
 
 export function validateRecipeStructure(
   steps: readonly RecipeStep[],
   fileCount: number,
 ) {
-  if (steps.length === 0) {
-    throw new Error("Add at least one step.");
-  }
-
-  if (fileCount > 1 && steps[0]?.type !== "merge-pdf") {
-    throw new Error(
-      "Start with Merge PDFs when more than one file is selected.",
-    );
-  }
-
-  const protectIndex = steps.findIndex(
-    (step) => step.type === "password-protect-pdf",
-  );
-
-  if (protectIndex !== -1 && protectIndex !== steps.length - 1) {
-    throw new Error("Password protect must be the last step.");
-  }
-
-  const mergeLater = steps.slice(1).some((step) => step.type === "merge-pdf");
-
-  if (mergeLater) {
-    throw new Error("Merge PDFs can only be the first step.");
-  }
+  validateRecipe(steps, fileCount, "structure");
 }
 
 export function recipeHasPasswordStep(steps: readonly RecipeStep[]) {

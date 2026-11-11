@@ -26,8 +26,16 @@ export function parsePageRanges(input: string, totalPages: number) {
     );
   }
 
-  const trimmedInput = input.trim();
+  return parsePageIntervals(input, totalPages).map(({ start, end }) => ({
+    start,
+    end,
+    label: start === end ? String(start) : `${start}-${end}`,
+    pages: Array.from({ length: end - start + 1 }, (_, index) => start + index),
+  }));
+}
 
+export function parsePageIntervals(input: string, totalPages?: number) {
+  const trimmedInput = input.trim();
   if (!trimmedInput) {
     throw new PageRangeError(
       "empty_range",
@@ -35,21 +43,17 @@ export function parsePageRanges(input: string, totalPages: number) {
     );
   }
 
-  const seenPages = new Set<number>();
   const ranges = trimmedInput
     .split(",")
     .map((part) => parsePart(part, totalPages));
 
-  for (const range of ranges) {
-    for (const page of range.pages) {
-      if (seenPages.has(page)) {
-        throw new PageRangeError(
-          "overlapping_range",
-          "Page ranges cannot overlap.",
-        );
-      }
-
-      seenPages.add(page);
+  const sorted = [...ranges].sort((a, b) => a.start - b.start);
+  for (let index = 1; index < sorted.length; index++) {
+    if (sorted[index].start <= sorted[index - 1].end) {
+      throw new PageRangeError(
+        "overlapping_range",
+        "Page ranges cannot overlap.",
+      );
     }
   }
 
@@ -73,7 +77,7 @@ export function createEveryPageRanges(totalPages: number) {
   });
 }
 
-function parsePart(rawPart: string, totalPages: number): PageRange {
+function parsePart(rawPart: string, totalPages?: number) {
   const part = rawPart.trim();
 
   if (!part) {
@@ -93,29 +97,29 @@ function parsePart(rawPart: string, totalPages: number): PageRange {
   const end = Number(match.groups.end ?? match.groups.start);
 
   if (
-    !Number.isInteger(start) ||
-    !Number.isInteger(end) ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end) ||
     start < 1 ||
-    end < 1 ||
-    start > end
+    end < 1
   ) {
+    throw new PageRangeError(
+      "invalid_range",
+      "Use whole page numbers starting at 1.",
+    );
+  }
+  if (start > end) {
     throw new PageRangeError(
       "invalid_range",
       "Ranges must start before they end.",
     );
   }
 
-  if (start > totalPages || end > totalPages) {
+  if (totalPages !== undefined && end > totalPages) {
     throw new PageRangeError(
       "page_out_of_bounds",
       `Choose pages between 1 and ${totalPages}.`,
     );
   }
 
-  return {
-    end,
-    label: start === end ? String(start) : `${start}-${end}`,
-    pages: Array.from({ length: end - start + 1 }, (_, index) => start + index),
-    start,
-  };
+  return { start, end };
 }

@@ -15,9 +15,11 @@ const positions: TextPosition[] = [
 ];
 
 export function RecipeStepFields({
+  fieldErrorId,
   onChange,
   step,
 }: {
+  fieldErrorId?: string;
   onChange: (step: RecipeStep) => void;
   step: RecipeStep;
 }) {
@@ -50,6 +52,8 @@ export function RecipeStepFields({
         <label className="block min-w-0 text-sm font-medium">
           Pages
           <input
+            aria-describedby={fieldErrorId}
+            aria-invalid={fieldErrorId ? true : undefined}
             className={fieldClass}
             onChange={(event) =>
               onChange({ ...step, ranges: event.target.value })
@@ -242,6 +246,8 @@ export function RecipeStepFields({
     <label className="mt-4 block min-w-0 text-sm font-medium">
       Password (never saved)
       <input
+        aria-describedby={fieldErrorId}
+        aria-invalid={fieldErrorId ? true : undefined}
         autoComplete="new-password"
         className={fieldClass}
         minLength={minPasswordLength}
@@ -249,6 +255,7 @@ export function RecipeStepFields({
           onChange({ ...step, password: event.target.value })
         }
         placeholder={`At least ${minPasswordLength} characters`}
+        required
         type="password"
         value={step.password ?? ""}
       />

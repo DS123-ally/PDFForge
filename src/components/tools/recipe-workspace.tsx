@@ -5,6 +5,7 @@ import {
   type ChangeEvent,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -34,11 +35,11 @@ import { createDownload } from "@/lib/files/create-download";
 import { outputNeedsReview } from "@/lib/pdf/output-check-report";
 import {
   createRecipeStep,
+  getRecipeIssues,
   getRecipePreset,
   pipelineStepLabels,
   pipelineStepTypes,
   recipePresets,
-  validateRecipe,
   type PipelineStepType,
   type RecipePreset,
   type RecipeStep,
@@ -96,7 +97,14 @@ export function RecipeWorkspace() {
   const { optedIn, recipes: savedRecipes } = recipeStore;
   const { cancel, reset, retry, start, state } = usePdfWorkerProcessor();
   const isBusy = state.status === "processing";
-  const canRun = files.length > 0 && steps.length > 0 && !isBusy;
+  const editorId = useId();
+  const issues = useMemo(
+    () => getRecipeIssues(steps, files.length, mode),
+    [steps, files.length, mode],
+  );
+  const firstIssue = issues[0];
+  const readyToRun = files.length > 0 && issues.length === 0;
+  const canRun = readyToRun && !isBusy;
   const previewFile = useMemo(
     () => files.find((file) => isPdfFile(file.file))?.file ?? null,
     [files],
@@ -167,17 +175,8 @@ export function RecipeWorkspace() {
   }
 
   function runPipeline() {
+    if (!canRun) return;
     setLocalError(null);
-
-    try {
-      validateRecipe(steps, files.length);
-    } catch (error) {
-      setLocalError(
-        error instanceof Error ? error.message : "This recipe cannot run.",
-      );
-      return;
-    }
-
     void start(files, "recipe", { recipe: { steps } });
   }
 
@@ -375,11 +374,6 @@ export function RecipeWorkspace() {
             </button>
           ))}
         </div>
-        {mode === "single" && files.length > 1 ? (
-          <p className="mt-3 text-sm leading-6 text-zinc-700">
-            Start with Merge PDFs when more than one file is selected.
-          </p>
-        ) : null}
 
         <div className="mt-6 border-t border-zinc-200 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -421,66 +415,89 @@ export function RecipeWorkspace() {
             </p>
           ) : (
             <ol className="mt-5 space-y-4">
-              {steps.map((step, index) => (
-                <li
-                  className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4"
-                  key={step.id}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="min-w-0 text-base font-semibold">
-                      {index + 1}. {pipelineStepLabels[step.type]}
-                    </h3>
-                    <div className="flex max-w-full shrink-0 flex-wrap gap-1">
-                      <Button
-                        aria-label={`Move step ${index + 1} up`}
-                        className="size-11 shrink-0 p-0"
-                        disabled={index === 0}
-                        onClick={() => moveStep(index, -1)}
-                        type="button"
-                        variant="ghost"
-                        title="Move up"
+              {steps.map((step, index) => {
+                const stepId = `${editorId}-step-${index}`;
+                const stepIssues = issues.filter(
+                  (issue) => issue.stepIndex === index,
+                );
+                const fieldErrorId = stepIssues.some((issue) => issue.field)
+                  ? `${stepId}-field-error`
+                  : undefined;
+                return (
+                  <li
+                    className="min-w-0 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4"
+                    key={step.id}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3
+                        className="min-w-0 scroll-mt-28 text-base font-semibold"
+                        id={stepId}
+                        tabIndex={-1}
                       >
-                        <ArrowUp aria-hidden="true" className="size-4" />
-                      </Button>
-                      <Button
-                        aria-label={`Move step ${index + 1} down`}
-                        className="size-11 shrink-0 p-0"
-                        disabled={index === steps.length - 1}
-                        onClick={() => moveStep(index, 1)}
-                        type="button"
-                        variant="ghost"
-                        title="Move down"
-                      >
-                        <ArrowDown aria-hidden="true" className="size-4" />
-                      </Button>
-                      <Button
-                        aria-label={`Remove step ${index + 1}`}
-                        className="size-11 shrink-0 p-0 text-zinc-500 hover:bg-red-50 hover:text-red-700"
-                        onClick={() =>
-                          setSteps((current) =>
-                            current.filter((entry) => entry.id !== step.id),
-                          )
-                        }
-                        type="button"
-                        variant="ghost"
-                        title="Remove step"
-                      >
-                        <Trash2 aria-hidden="true" className="size-4" />
-                      </Button>
+                        {index + 1}. {pipelineStepLabels[step.type]}
+                      </h3>
+                      <div className="flex max-w-full shrink-0 flex-wrap gap-1">
+                        <Button
+                          aria-label={`Move step ${index + 1} up`}
+                          className="size-11 shrink-0 p-0"
+                          disabled={index === 0}
+                          onClick={() => moveStep(index, -1)}
+                          type="button"
+                          variant="ghost"
+                          title="Move up"
+                        >
+                          <ArrowUp aria-hidden="true" className="size-4" />
+                        </Button>
+                        <Button
+                          aria-label={`Move step ${index + 1} down`}
+                          className="size-11 shrink-0 p-0"
+                          disabled={index === steps.length - 1}
+                          onClick={() => moveStep(index, 1)}
+                          type="button"
+                          variant="ghost"
+                          title="Move down"
+                        >
+                          <ArrowDown aria-hidden="true" className="size-4" />
+                        </Button>
+                        <Button
+                          aria-label={`Remove step ${index + 1}`}
+                          className="size-11 shrink-0 p-0 text-zinc-500 hover:bg-red-50 hover:text-red-700"
+                          onClick={() =>
+                            setSteps((current) =>
+                              current.filter((entry) => entry.id !== step.id),
+                            )
+                          }
+                          type="button"
+                          variant="ghost"
+                          title="Remove step"
+                        >
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        </Button>
+                      </div>
                     </div>
-                  </div>
-                  <RecipeStepFields
-                    onChange={(next) =>
-                      setSteps((current) =>
-                        current.map((entry) =>
-                          entry.id === step.id ? next : entry,
-                        ),
-                      )
-                    }
-                    step={step}
-                  />
-                </li>
-              ))}
+                    <RecipeStepFields
+                      onChange={(next) =>
+                        setSteps((current) =>
+                          current.map((entry) =>
+                            entry.id === step.id ? next : entry,
+                          ),
+                        )
+                      }
+                      fieldErrorId={fieldErrorId}
+                      step={step}
+                    />
+                    {stepIssues.map((issue) => (
+                      <p
+                        className="mt-3 border-l-2 border-amber-500 pl-3 text-sm leading-6 font-medium text-amber-900"
+                        id={issue.field ? fieldErrorId : undefined}
+                        key={issue.message}
+                      >
+                        {issue.message}
+                      </p>
+                    ))}
+                  </li>
+                );
+              })}
             </ol>
           )}
         </div>
@@ -498,8 +515,24 @@ export function RecipeWorkspace() {
             ? "Add your PDFs to get started."
             : !steps.length
               ? "Choose a preset or add a step to continue."
-              : `Ready to process ${files.length} ${files.length === 1 ? "PDF" : "PDFs"} through ${steps.length} ${steps.length === 1 ? "step" : "steps"}. Review the settings above, then run your workflow.`}
+              : firstIssue?.stepIndex !== undefined
+                ? `Step ${firstIssue.stepIndex + 1}. ${firstIssue.message}`
+                : `Setup complete for ${files.length} ${files.length === 1 ? "PDF" : "PDFs"} and ${steps.length} ${steps.length === 1 ? "step" : "steps"}.`}
         </p>
+        {files.length > 0 && firstIssue?.stepIndex !== undefined ? (
+          <Button
+            className="mt-3"
+            onClick={() =>
+              document
+                .getElementById(`${editorId}-step-${firstIssue.stepIndex}`)
+                ?.focus()
+            }
+            type="button"
+            variant="secondary"
+          >
+            Review step {firstIssue.stepIndex + 1}
+          </Button>
+        ) : null}
         {mode === "single" ? (
           <div className="mt-4 hidden md:block">
             <Button disabled={!canRun} onClick={runPipeline} type="button">
@@ -508,7 +541,11 @@ export function RecipeWorkspace() {
           </div>
         ) : null}
         {mode === "batch" ? (
-          <BatchRecipeWorkspace files={files} steps={steps} />
+          <BatchRecipeWorkspace
+            files={files}
+            readyToRun={readyToRun}
+            steps={steps}
+          />
         ) : null}
       </section>
 

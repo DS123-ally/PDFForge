@@ -9,6 +9,7 @@ import {
   createRecipeStep,
   createRedactCopyPresetSteps,
   createSendExternallyPresetSteps,
+  getRecipeIssues,
   pipelineStepLabels,
   recipePresets,
   stripRecipeSecrets,
@@ -59,6 +60,26 @@ class MemoryStorage implements Storage {
 }
 
 describe("validateRecipe", () => {
+  it("identifies each blocking step and keeps entered passwords out of the issues", () => {
+    const steps = [
+      { id: "p", type: "password-protect-pdf" as const, password: "secret" },
+      createRecipeStep("merge-pdf"),
+      { id: "r", type: "rotate-pdf" as const, degrees: 90, ranges: "1-x" },
+    ];
+    const issues = getRecipeIssues(steps, 2);
+    expect(issues).toMatchObject([
+      { stepIndex: 0, message: expect.stringMatching(/last step/) },
+      { stepIndex: 0, field: "password" },
+      { stepIndex: 1, message: expect.stringMatching(/first step/) },
+      { stepIndex: 2, field: "ranges" },
+    ]);
+    expect(JSON.stringify(issues)).not.toContain("secret");
+    expect(getRecipeIssues(steps, 2, "batch")[2]).toMatchObject({
+      stepIndex: 1,
+      message: expect.stringMatching(/Remove Merge PDFs/),
+    });
+  });
+
   it("requires merge first for multiple files and protect last", () => {
     expect(() =>
       validateRecipe([createRecipeStep("add-page-numbers")], 2),

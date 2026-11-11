@@ -16,9 +16,11 @@ import type { RecipeStep } from "@/lib/recipes/recipe";
 
 export function BatchRecipeWorkspace({
   files,
+  readyToRun,
   steps,
 }: {
   files: readonly LocalUploadedFile[];
+  readyToRun: boolean;
   steps: readonly RecipeStep[];
 }) {
   const { cancel, isRunning, items, reset, start } = useBatchRecipeProcessor();
@@ -45,9 +47,10 @@ export function BatchRecipeWorkspace({
       item.status === "cancelled" ||
       item.status === "queued",
   );
-  const canStart = files.length > 0 && steps.length > 0 && !isRunning;
+  const canStart = readyToRun && !isRunning;
 
   function run(retryUnfinished = false) {
+    if (!canStart) return;
     setError(null);
     void start(files, steps, retryUnfinished).catch((cause) =>
       setError(
@@ -100,7 +103,12 @@ export function BatchRecipeWorkspace({
           </Button>
         ) : null}
         {!isRunning && unfinished.length > 0 ? (
-          <Button onClick={() => run(true)} type="button" variant="secondary">
+          <Button
+            disabled={!canStart}
+            onClick={() => run(true)}
+            type="button"
+            variant="secondary"
+          >
             Retry failed or unfinished ({unfinished.length})
           </Button>
         ) : null}
