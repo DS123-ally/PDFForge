@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 const navItems = [
   { href: "/tools#main-tools", label: "Main tools" },
   { href: "/tools#advanced-tools", label: "Advanced tools", beta: true },
+  { href: "/tools#security-privacy", label: "Security & Privacy" },
   { href: "/workspace#private-recipes", label: "Workflows" },
 ];
 

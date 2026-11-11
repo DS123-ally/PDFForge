@@ -7,9 +7,17 @@ export const directoryGroups = [
   "Business",
 ] as const;
 
-export const toolCategories = ["All", ...directoryGroups] as const;
+export const toolCategories = [
+  "All",
+  "Organize",
+  "Edit",
+  "Convert",
+  "Security & Privacy",
+  "Business",
+] as const;
 
-export type ToolCategory = Exclude<(typeof toolCategories)[number], "All">;
+export type ToolCategory = (typeof directoryGroups)[number];
+export type ToolFilterCategory = (typeof toolCategories)[number];
 
 export type ToolDefinition = {
   slug: string;
@@ -387,7 +395,7 @@ export const tools: ToolDefinition[] = [
   },
   {
     slug: "document-integrity",
-    title: "Document Integrity",
+    title: "Document Integrity Verifier",
     shortDescription: "Fingerprint, compare, or verify a file hash locally.",
     description:
       "Hash any file in this tab with SHA-256 or SHA-512. Compare two copies for tamper detection, or check a file against a hash you already have. Nothing is uploaded.",
@@ -399,6 +407,18 @@ export const tools: ToolDefinition[] = [
 
 export function getTool(slug: string) {
   return tools.find((tool) => tool.slug === slug);
+}
+
+export function matchesToolCategory(
+  tool: ToolDefinition,
+  category: ToolFilterCategory,
+) {
+  return (
+    category === "All" ||
+    tool.category === category ||
+    (category === "Security & Privacy" &&
+      (tool.category === "Security" || tool.category === "Privacy"))
+  );
 }
 
 // Presentation only: every tool remains registered and available at its existing URL.

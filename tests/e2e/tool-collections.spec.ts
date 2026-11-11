@@ -31,7 +31,10 @@ test("collection navigation resets filters and legacy category links still work"
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/tools#Security");
-  const security = page.getByRole("button", { name: "Security", exact: true });
+  const security = page.getByRole("button", {
+    name: "Security & Privacy",
+    exact: true,
+  });
   await expect(security).toHaveAttribute("aria-pressed", "true");
   await page.evaluate(() => {
     document.documentElement.dataset.navigationProbe = "kept";
