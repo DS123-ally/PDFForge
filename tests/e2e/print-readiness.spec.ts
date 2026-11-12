@@ -14,13 +14,11 @@ test("reviews sheet size, rotation, and image resolution on the correct page", a
   scan.setRotation(degrees(90));
   scan.drawImage(image, { x: 0, y: 0, width: 420, height: 595 });
   await page.goto("/workspace#print-readiness");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "packet.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(await pdf.save()),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "packet.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await pdf.save()),
+  });
   await page.getByRole("button", { name: "Check print readiness" }).click();
   await expect(
     page.getByText("1 of 3 pages flagged for review."),
