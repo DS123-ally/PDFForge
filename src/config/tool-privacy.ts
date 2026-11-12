@@ -6,6 +6,11 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "bookmark-editor",
+    reads: "One PDF, its bookmarks, and the titles and pages you choose.",
+    writes: "A local PDF copy with the edited bookmark outline.",
+  },
+  {
     slug: "compare-pdf",
     reads:
       "Two PDFs, their rendered pages, and selectable text. Comparison results stay in this tab.",

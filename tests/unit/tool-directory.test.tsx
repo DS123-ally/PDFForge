@@ -2,25 +2,31 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
+import { advancedTools, tools } from "@/config/tools";
 import { ToolDirectory } from "@/components/tools/tool-directory";
 
 describe("ToolDirectory", () => {
   beforeEach(() => window.history.replaceState(null, "", "/tools"));
   afterEach(cleanup);
 
-  it("keeps all 37 tools available in separate main and advanced collections", () => {
+  it("keeps all registered tools available in separate main and advanced collections", () => {
     render(<ToolDirectory />);
     const main = screen.getByRole("region", { name: "Main tools" });
     const advanced = screen.getByRole("region", { name: "Advanced tools" });
+    expect(
+      within(advanced).getByRole("link", { name: /Bookmark Editor/ }),
+    ).toHaveAttribute("href", "/tools/bookmark-editor");
     const links = [
       ...within(main).getAllByRole("link"),
       ...within(advanced).getAllByRole("link"),
     ];
 
     expect(within(main).getAllByRole("link")).toHaveLength(10);
-    expect(within(advanced).getAllByRole("link")).toHaveLength(27);
+    expect(within(advanced).getAllByRole("link")).toHaveLength(
+      advancedTools.length,
+    );
     expect(new Set(links.map((link) => link.getAttribute("href"))).size).toBe(
-      37,
+      tools.length,
     );
     expect(within(main).getAllByRole("link")[0]).toHaveAttribute(
       "href",
@@ -67,7 +73,7 @@ describe("ToolDirectory", () => {
       within(
         screen.getByRole("region", { name: "Advanced tools" }),
       ).getAllByRole("link"),
-    ).toHaveLength(27);
+    ).toHaveLength(advancedTools.length);
   });
 
   it("filters tools by search text", async () => {

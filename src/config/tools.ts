@@ -25,6 +25,16 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "bookmark-editor",
+    title: "Bookmark Editor",
+    shortDescription: "Create and arrange a PDF’s navigation outline.",
+    description:
+      "Add page bookmarks, rename sections, and nest chapters before downloading your PDF.",
+    category: "Organize",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "compare-pdf",
     title: "Compare PDF",
     shortDescription: "Review two PDFs side by side with a local text diff.",
