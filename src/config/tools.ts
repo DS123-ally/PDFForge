@@ -25,6 +25,17 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "print-readiness",
+    title: "Print Readiness Check",
+    shortDescription:
+      "Review paper sizes, page rotations, and low-resolution images.",
+    description:
+      "Check a PDF before printing and inspect flagged pages in your browser.",
+    category: "Organize",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "bookmark-editor",
     title: "Bookmark Editor",
     shortDescription: "Create and arrange a PDF’s navigation outline.",
