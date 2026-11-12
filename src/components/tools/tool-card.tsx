@@ -1,4 +1,5 @@
 import {
+  Printer,
   ArrowUpRight,
   Eye,
   FileCode2,
@@ -31,6 +32,7 @@ import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
 const icons = {
+  "print-readiness": Printer,
   "bookmark-editor": ListTree,
   "merge-pdf": FileStack,
   "compress-pdf": Shrink,

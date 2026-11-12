@@ -17,6 +17,37 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "print-readiness",
+    pageTitle: "Check PDF print readiness locally",
+    metaDescription:
+      "Review mixed paper sizes, unusual page rotations, and large low-resolution images page by page before printing your PDF.",
+    intro:
+      "Inspect paper dimensions and preview pages that may need attention before you print.",
+    steps: [
+      "Choose a PDF from your device.",
+      "Run the print readiness check.",
+      "Select a page to see its measurements, findings, and preview.",
+    ],
+    faqs: [
+      {
+        question: "How are paper sizes compared?",
+        answer:
+          "The check compares visible sheet dimensions with the most common size, allowing about one millimetre of variation. In a tie, the first matching size is the reference.",
+      },
+      {
+        question: "Which images are flagged?",
+        answer:
+          "The check looks for images drawn over at least a quarter of the page with an estimated resolution below 150 pixels per inch at actual size.",
+      },
+      {
+        question: "How do I review a rotation?",
+        answer:
+          "Select the flagged page and check the preview. A rotation can be intentional, especially for a chart or landscape insert.",
+      },
+    ],
+    relatedSlugs: ["organize-pdf", "rotate-pdf", "crop-pdf"],
+  },
+  {
     slug: "bookmark-editor",
     pageTitle: "Edit PDF bookmarks in your browser",
     metaDescription:
