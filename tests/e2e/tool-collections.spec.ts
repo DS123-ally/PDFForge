@@ -1,3 +1,4 @@
+import { advancedTools, tools } from "../../src/config/tools";
 import { expect, test } from "./local-test";
 
 test("keeps both collections searchable and preserves advanced tool URLs", async ({
@@ -7,7 +8,7 @@ test("keeps both collections searchable and preserves advanced tool URLs", async
   const main = page.getByRole("region", { name: "Main tools" });
   const advanced = page.getByRole("region", { name: "Advanced tools" });
   await expect(main.getByRole("link")).toHaveCount(10);
-  await expect(advanced.getByRole("link")).toHaveCount(27);
+  await expect(advanced.getByRole("link")).toHaveCount(advancedTools.length);
 
   await page.getByRole("button", { name: "Convert", exact: true }).click();
   await expect(main.getByRole("link", { name: /Images to PDF/ })).toBeVisible();
@@ -44,7 +45,7 @@ test("collection navigation resets filters and legacy category links still work"
     .getByRole("link", { name: "Advanced tools Beta", exact: true })
     .click();
   const advanced = page.getByRole("region", { name: "Advanced tools" });
-  await expect(advanced.getByRole("link")).toHaveCount(27);
+  await expect(advanced.getByRole("link")).toHaveCount(advancedTools.length);
   await expect(
     page.getByRole("searchbox", { name: "Search PDF tools" }),
   ).toHaveValue("");
@@ -65,7 +66,7 @@ test("collection navigation resets filters and legacy category links still work"
       .getByRole("link", { name: "All tools", exact: true }),
     page
       .getByRole("navigation", { name: "Footer" })
-      .getByRole("link", { name: "All tools (37)", exact: true }),
+      .getByRole("link", { name: `All tools (${tools.length})`, exact: true }),
   ]) {
     await page
       .getByRole("searchbox", { name: "Search PDF tools" })
@@ -74,7 +75,7 @@ test("collection navigation resets filters and legacy category links still work"
     await expect(
       page.getByRole("region", { name: "Main tools" }).getByRole("link"),
     ).toHaveCount(10);
-    await expect(advanced.getByRole("link")).toHaveCount(27);
+    await expect(advanced.getByRole("link")).toHaveCount(advancedTools.length);
     await expect(page.locator("html")).toHaveAttribute(
       "data-navigation-probe",
       "kept",
@@ -110,7 +111,7 @@ test("workspace search and the command palette still open advanced tools", async
   ).toHaveCount(10);
   await expect(
     page.getByRole("region", { name: "Advanced tools" }).getByRole("link"),
-  ).toHaveCount(27);
+  ).toHaveCount(advancedTools.length);
   await page
     .getByRole("searchbox", { name: "Filter workspace tools" })
     .fill("recipe");
@@ -120,7 +121,7 @@ test("workspace search and the command palette still open advanced tools", async
   ).toBeVisible();
   await page.getByRole("button", { name: "Find a tool", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Find a tool" });
-  await expect(dialog.getByRole("option")).toHaveCount(37);
+  await expect(dialog.getByRole("option")).toHaveCount(tools.length);
   await expect(dialog.getByRole("option").first()).toContainText("Merge PDF");
   const search = dialog.getByRole("combobox", {
     name: "Search workspace tools",
@@ -133,7 +134,7 @@ test("workspace search and the command palette still open advanced tools", async
   const rail = page.getByRole("navigation", {
     name: "Choose a workspace tool",
   });
-  await expect(rail.getByRole("link")).toHaveCount(37);
+  await expect(rail.getByRole("link")).toHaveCount(tools.length);
   await expect(
     rail.getByRole("link", { name: "Compare PDF", exact: true }),
   ).toHaveAttribute("aria-current", "page");
