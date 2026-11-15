@@ -25,6 +25,17 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "document-packet",
+    title: "Document Packet Builder",
+    shortDescription:
+      "Combine PDFs with a cover, contents, bookmarks, and Bates labels.",
+    description:
+      "Arrange documents into one navigable PDF packet and preview the finished copy locally.",
+    category: "Organize",
+    acceptsMultiple: true,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "print-readiness",
     title: "Print Readiness Check",
     shortDescription:

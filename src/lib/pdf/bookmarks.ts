@@ -124,10 +124,15 @@ export async function readBookmarks(file: Blob) {
 
 export async function writeBookmarks(file: Blob, rows: Bookmark[]) {
   const pdf = await loadPdf(file);
+  applyBookmarks(pdf, rows);
+  return savePdf(pdf);
+}
+
+export function applyBookmarks(pdf: PDFDocument, rows: Bookmark[]) {
   const { originals, root: oldRoot } = inspect(pdf);
   if (!rows.length) {
     pdf.catalog.delete(key("Outlines"));
-    return savePdf(pdf);
+    return;
   }
   const root = oldRoot ?? pdf.context.obj({ Type: "Outlines" });
   const refs = new Map(
@@ -201,5 +206,4 @@ export async function writeBookmarks(file: Blob, rows: Bookmark[]) {
     if (branch.parent)
       branch.parent.visible += 1 + (branch.closed ? 0 : branch.visible);
   }
-  return savePdf(pdf);
 }

@@ -32,6 +32,7 @@ import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
 const icons = {
+  "document-packet": FileStack,
   "print-readiness": Printer,
   "bookmark-editor": ListTree,
   "merge-pdf": FileStack,

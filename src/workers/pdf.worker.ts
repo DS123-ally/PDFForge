@@ -1,6 +1,7 @@
 import { ResourceLimitError } from "@/lib/performance/resource-limits";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { editPdfBuffer } from "@/lib/pdf/edit-pdf";
+import { buildDocumentPacket } from "@/lib/pdf/document-packet";
 import {
   numberPdfBatch,
   PdfBatchCancelledError,
@@ -97,6 +98,20 @@ async function runOperation(
   request: Extract<PdfWorkerRequest, { type: "prepare" }>,
 ) {
   switch (request.operation) {
+    case "document-packet": {
+      if (!request.options?.packet)
+        throw new Error("Packet settings are required.");
+      const packet = await buildDocumentPacket(
+        request.files,
+        request.options.packet,
+        (progress, message) => postProgress(request.id, progress, message),
+        () => cancelledJobs.has(request.id),
+      );
+      return {
+        ...packet,
+        totalBytes: request.files.reduce((sum, file) => sum + file.size, 0),
+      };
+    }
     case "merge":
       return mergeJob(request);
     case "split":

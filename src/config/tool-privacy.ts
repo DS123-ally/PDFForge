@@ -6,6 +6,13 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "document-packet",
+    reads:
+      "The PDFs in your chosen order, cover text, section titles, and Bates settings.",
+    writes:
+      "One PDF packet with generated cover and contents pages, section bookmarks, and Bates labels. Filled form fields become static page content.",
+  },
+  {
     slug: "print-readiness",
     reads:
       "Page dimensions, rotations, and image placements in the PDF you choose.",

@@ -17,6 +17,37 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "document-packet",
+    pageTitle: "Build a navigable PDF document packet locally",
+    metaDescription:
+      "Combine PDFs into a packet with a cover sheet, clickable contents, section bookmarks, and continuous Bates numbers. Preview and download locally.",
+    intro:
+      "Prepare a numbered document packet with navigation to each source document.",
+    steps: [
+      "Select PDFs and arrange them in order.",
+      "Edit the cover, section titles, and Bates settings.",
+      "Build and preview the packet, then download it.",
+    ],
+    faqs: [
+      {
+        question: "Which pages get Bates numbers?",
+        answer:
+          "Every page receives a label, including the cover and all contents pages.",
+      },
+      {
+        question: "How does the contents page work?",
+        answer:
+          "Each entry links to the first page of its document and shows its page range and starting Bates label. Long lists continue onto additional contents pages.",
+      },
+      {
+        question: "What happens to form fields?",
+        answer:
+          "Filled form fields become static page content when added to the packet. A section bookmark is created for each source PDF.",
+      },
+    ],
+    relatedSlugs: ["merge-pdf", "bookmark-editor", "add-page-numbers"],
+  },
+  {
     slug: "print-readiness",
     pageTitle: "Check PDF print readiness locally",
     metaDescription:

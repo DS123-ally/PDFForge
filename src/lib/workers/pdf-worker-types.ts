@@ -1,4 +1,5 @@
 import type { PdfEditOptions } from "@/lib/pdf/edit-pdf";
+import type { PacketOptions } from "@/lib/pdf/document-packet";
 import type { RecipeIntegrityTrail } from "@/lib/recipes/recipe-integrity";
 import type {
   ImageFitMode,
@@ -19,6 +20,7 @@ export type PdfWorkerFile = {
 export type PdfWorkerOperation =
   | "prepare"
   | "merge"
+  | "document-packet"
   | "split"
   | "organize"
   | "images-to-pdf"
@@ -41,6 +43,7 @@ export type PdfWorkerOrganizePage = {
 };
 
 export type PdfWorkerOptions = {
+  packet?: PacketOptions;
   editPdf?: PdfEditOptions;
   flattenPdf?: Record<string, never>;
   passwordPdf?: {
