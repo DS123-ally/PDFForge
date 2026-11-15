@@ -32,7 +32,7 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "Can I fill a scanned form?",
         answer:
-          "This tool needs existing AcroForm fields. Use Annotate and Sign PDF to place text on a scanned or flat form. XFA forms are not supported.",
+          "Yes. Choose Fill flat or scanned form to place text, marks, and signatures directly on the pages. Placed additions become page content; existing form fields stay editable.",
       },
       {
         question: "Will the fields remain editable?",
@@ -42,7 +42,7 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "Which field types and languages work?",
         answer:
-          "Text fields, checkboxes, and dropdowns are supported, with Western European text. Password fields, radio buttons, and list boxes are kept unchanged. CSV batch filling is not part of this version.",
+          "Text and masked password fields, checkboxes, radio buttons, dropdowns, and list boxes are supported. Embedded fonts cover Latin, Greek, Cyrillic, and Hindi; choose a local font for other languages. XFA forms open in a separate editor, with some script and layout limitations. CSV batch filling is not part of this version.",
       },
     ],
     relatedSlugs: ["annotate-pdf", "flatten-pdf", "document-packet"],

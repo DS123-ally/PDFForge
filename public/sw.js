@@ -119,9 +119,12 @@ self.addEventListener("fetch", (event) => {
 
 function isStaticPath(path) {
   return (
-    path.startsWith("/_next/static/") &&
-    !path.includes("..") &&
-    !/\.(pdf|zip)$/i.test(path)
+    /^\/(?:form-fonts\/NotoSans(?:Devanagari)?-Regular\.ttf|pdf-standard-fonts\/[a-zA-Z0-9_-]+\.(?:ttf|pfb))$/.test(
+      path,
+    ) ||
+    (path.startsWith("/_next/static/") &&
+      !path.includes("..") &&
+      !/\.(pdf|zip)$/i.test(path))
   );
 }
 

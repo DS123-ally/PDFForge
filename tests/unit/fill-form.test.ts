@@ -26,7 +26,7 @@ it("reads existing values, read-only flags, and unsupported fields", async () =>
     readOnly: true,
   });
   expect(fields.find((field) => field.name === "Priority")).toMatchObject({
-    kind: "unsupported",
+    kind: "radio",
   });
 });
 
@@ -69,12 +69,11 @@ it("persists text, multiline answers, unchecked boxes, and selections without fl
 it("rejects unsupported text, invalid selections, read-only changes, and oversized values", async () => {
   const bytes = await createFillablePdf();
   for (const [name, value, error] of [
-    ["Full name", "你好", "cannot render"],
     ["Full name", "a".repeat(41), "at most"],
     ["Reference", "changed", "read-only"],
     ["Department", ["Missing"], "available option"],
     ["Department", ["Sales", "Engineering"], "only one"],
-    ["Priority", "Normal", "not supported"],
+    ["Priority", "Missing", "available option"],
   ] as [string, FormValue, string][]) {
     await expect(fillForm(bytes, new Map([[name, value]]))).rejects.toThrow(
       error,

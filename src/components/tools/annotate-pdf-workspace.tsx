@@ -1,6 +1,7 @@
 "use client";
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { LocalJobControls } from "@/components/tools/local-job-controls";
+import { FormFontPicker } from "./form-font-picker";
 
 import type {
   PDFDocumentLoadingTask,
@@ -57,13 +58,16 @@ function subscribeHydration() {
   return () => {};
 }
 
-export function AnnotatePdfWorkspace() {
+export function AnnotatePdfWorkspace({
+  initialFile,
+}: { initialFile?: File } = {}) {
   const hydrated = useSyncExternalStore(
     subscribeHydration,
     () => true,
     () => false,
   );
-  const [source, setSource] = useState<File | null>(null);
+  const [source, setSource] = useState<File | null>(initialFile ?? null);
+  const [customFont, setCustomFont] = useState<Uint8Array>();
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
   const [items, setItems] = useState<PdfAnnotation[]>([]);
@@ -86,13 +90,14 @@ export function AnnotatePdfWorkspace() {
   const exportController = useRef<AbortController | null>(null);
   const assetGeneration = useRef(0);
   const active = useRef(true);
-  const sourceRef = useRef<File | null>(null);
+  const sourceRef = useRef<File | null>(initialFile ?? null);
 
   const clear = useCallback(() => {
     exportController.current?.abort();
     assetGeneration.current += 1;
     sourceRef.current = null;
     setSource(null);
+    setCustomFont(undefined);
     setPdf(null);
     setItems([]);
     setHistory([]);
@@ -274,6 +279,7 @@ export function AnnotatePdfWorkspace() {
           return annotatePdf(new Uint8Array(buffer), items, {
             sourceName: source.name,
             signal: controller.signal,
+            customFont,
           });
         },
         controller,
@@ -304,18 +310,28 @@ export function AnnotatePdfWorkspace() {
   return (
     <div className="space-y-5">
       <LocalJobControls job={job} onRetry={() => void exportPdf()} />
-      <FileUploader
-        acceptedTypes={["pdf"]}
-        clearSignal={clearSignal}
-        maxFileSizeBytes={annotationLimits.fileBytes}
-        onFilesChange={handleFiles}
-      />
+      {!initialFile && (
+        <FileUploader
+          acceptedTypes={["pdf"]}
+          clearSignal={clearSignal}
+          maxFileSizeBytes={annotationLimits.fileBytes}
+          onFilesChange={handleFiles}
+        />
+      )}
       <WorkspaceOptions>
         <section
           className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4"
           aria-label="Annotation options"
         >
           <h2 className="text-lg font-semibold">Annotate and sign</h2>
+          <FormFontPicker
+            key={clearSignal}
+            disabled={busy}
+            onChange={(font) => {
+              setCustomFont(font);
+              setOutput(null);
+            }}
+          />
           <p className="text-sm leading-6 text-zinc-700">
             Highlights and text boxes do not remove original content. Use Redact
             PDF to remove sensitive information. Visual signatures do not verify

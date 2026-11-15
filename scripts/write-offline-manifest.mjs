@@ -59,6 +59,17 @@ const ocr = await Promise.all(
       ),
     ),
 );
+for (const directory of ["form-fonts", "pdf-standard-fonts"]) {
+  for (const path of (await filesIn(join(publicRoot, directory))).sort()) {
+    if (/\.(ttf|otf|pfb)$/.test(path))
+      app.push(
+        await asset(
+          path,
+          "/" + relative(publicRoot, path).split(sep).join("/"),
+        ),
+      );
+  }
+}
 if (
   ocr.length !== 6 ||
   !ocr.some(({ url }) => url === "/ocr/eng.traineddata.gz")

@@ -29,7 +29,12 @@ export function classifyObservedUrl(value: string, origin: string) {
     const sameOrigin = url.origin === origin;
     let label = "Request details hidden";
     if (sameOrigin && !url.search && !url.hash) {
-      if (url.pathname.startsWith("/_next/static/"))
+      if (
+        url.pathname.startsWith("/_next/static/") ||
+        /^\/(?:form-fonts\/NotoSans(?:Devanagari)?-Regular\.ttf|pdf-standard-fonts\/[a-zA-Z0-9_-]+\.(?:ttf|pfb))$/.test(
+          url.pathname,
+        )
+      )
         label = "App script, style, font or worker";
       else if (
         /^\/ocr\/(worker\.min\.js|eng\.traineddata\.gz|tesseract-core-(simd-)?lstm\.wasm(\.js)?)$/.test(

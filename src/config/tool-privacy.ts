@@ -9,7 +9,7 @@ export const toolPrivacy: readonly ToolPrivacy[] = [
     slug: "fill-pdf-forms",
     reads: "One PDF, its existing form fields, and the values you enter.",
     writes:
-      "A local PDF copy with filled, editable fields. Unsupported fields stay unchanged. Saving edits may invalidate existing digital signatures.",
+      "A local PDF copy with filled, editable fields or visible additions on flat forms. XFA data stays in the PDF. Password fields are masked but their values are stored, not encrypted. Saving edits may invalidate existing digital signatures.",
   },
   {
     slug: "document-packet",

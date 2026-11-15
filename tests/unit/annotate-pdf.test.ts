@@ -99,9 +99,6 @@ describe("local PDF annotations", () => {
         { ...text, rect: { ...text.rect, left: Number.NaN } },
       ]),
     ).rejects.toThrow(/inside the page/);
-    await expect(
-      annotatePdf(source, [{ ...text, text: "हस्ताक्षर" }]),
-    ).rejects.toThrow(/other scripts/);
     await expect(annotatePdf(source, [])).rejects.toThrow(/1 and 200/);
   });
 

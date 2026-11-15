@@ -3,7 +3,6 @@ import {
   popGraphicsState,
   pushGraphicsState,
   rgb,
-  StandardFonts,
   type PDFFont,
   type PDFPage,
 } from "pdf-lib";
@@ -12,6 +11,7 @@ import { createOutputName } from "@/lib/files/create-output-name";
 import { loadPdf } from "@/lib/pdf/load-pdf";
 import { PdfPasswordProtectedError } from "@/lib/pdf/pdf-errors";
 import { savePdf } from "@/lib/pdf/save-pdf";
+import { createFormFontResolver, type FormFontOptions } from "./form-font";
 
 export type AnnotationRect = {
   left: number;
@@ -109,7 +109,7 @@ export function annotationPageGeometry(page: PDFPage) {
 export async function annotatePdf(
   bytes: Uint8Array,
   annotations: readonly PdfAnnotation[],
-  options: { sourceName?: string; signal?: AbortSignal } = {},
+  options: { sourceName?: string; signal?: AbortSignal } & FormFontOptions = {},
 ) {
   if (!bytes.length || bytes.length > annotationLimits.fileBytes) {
     throw new AnnotatePdfError("Choose a PDF smaller than 100 MB.");
@@ -139,7 +139,7 @@ export async function annotatePdf(
         "Annotation supports PDFs with 1 to 300 pages.",
       );
     }
-    const font = await pdf.embedFont(StandardFonts.Helvetica);
+    const resolveFont = createFormFontResolver(pdf, options);
     for (const item of annotations) {
       assertActive(options.signal);
       validateAnnotation(item, pdf.getPageCount());
@@ -164,6 +164,13 @@ export async function annotatePdf(
           opacity: item.opacity,
         });
       } else if (item.kind === "text") {
+        const font = await resolveFont(item.text).catch((error: unknown) => {
+          throw new AnnotatePdfError(
+            error instanceof Error
+              ? error.message
+              : "The language font could not be loaded.",
+          );
+        });
         const layout = fitText(item.text, font, width, height, item.fontSize);
         layout.lines.forEach((line, index) => {
           page.drawText(line, {
@@ -332,7 +339,7 @@ function fitText(
     font.encodeText(text.replace(/[\r\n\t]/g, " "));
   } catch {
     throw new AnnotatePdfError(
-      "Text overlays support Latin characters. For other scripts, upload an image of the text.",
+      "The selected font could not encode this text. Choose a font that supports the language.",
     );
   }
   for (let size = desired; size >= 4; size -= 0.5) {

@@ -13,6 +13,9 @@ import { createDownload } from "@/lib/files/create-download";
 import { type FormField, type FormValue } from "@/lib/pdf/fill-form";
 import { WorkspaceOptions } from "./workspace-panels";
 import { LocalJobControls } from "./local-job-controls";
+import { FormFontPicker } from "./form-font-picker";
+import { AnnotatePdfWorkspace } from "./annotate-pdf-workspace";
+import { XfaFormWorkspace } from "./xfa-form-workspace";
 
 const inputClass =
   "mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base disabled:bg-zinc-100";
@@ -32,6 +35,9 @@ function Editor({ file }: { file: File }) {
   const [changes, setChanges] = useState<Map<string, FormValue>>(new Map());
   const [output, setOutput] = useState<File | null>(null);
   const [error, setError] = useState("");
+  const [customFont, setCustomFont] = useState<Uint8Array>();
+  const [placementMode, setPlacementMode] = useState(false);
+  const [xfa, setXfa] = useState(false);
   const job = useLocalOperation(file);
   useEffect(() => {
     let active = true;
@@ -41,6 +47,10 @@ function Editor({ file }: { file: File }) {
         if (active) setFields(result);
       })
       .catch((e: unknown) => {
+        if (active && e instanceof Error && e.message === "XFA_FORM") {
+          setXfa(true);
+          return;
+        }
         if (active)
           setError(
             e instanceof Error
@@ -70,7 +80,7 @@ function Editor({ file }: { file: File }) {
     try {
       const result = await job.run([file], "pdf", async ({ checkpoint }) => {
         const { fillForm } = await import("@/lib/pdf/fill-form");
-        return fillForm(file, changes, checkpoint);
+        return fillForm(file, changes, checkpoint, { customFont });
       });
       if (result)
         setOutput(
@@ -89,6 +99,18 @@ function Editor({ file }: { file: File }) {
   const editable =
     fields?.filter((field) => field.kind !== "unsupported" && !field.readOnly)
       .length ?? 0;
+  if (xfa) return <XfaFormWorkspace file={file} />;
+  if (placementMode)
+    return (
+      <>
+        <WorkspaceOptions>
+          <Button variant="secondary" onClick={() => setPlacementMode(false)}>
+            Back to form fields
+          </Button>
+        </WorkspaceOptions>
+        <AnnotatePdfWorkspace initialFile={file} />
+      </>
+    );
   return (
     <>
       <WorkspaceOptions>
@@ -100,8 +122,7 @@ function Editor({ file }: { file: File }) {
             you can save a partially filled form.
           </p>
           <p className="text-sm text-zinc-600">
-            This version supports Western European text. Scanned forms, XFA
-            forms, password fields, radio buttons, and list boxes are not
+            Text, checkboxes, radio buttons, dropdowns, and list boxes are
             supported.
           </p>
           {error && (
@@ -112,14 +133,38 @@ function Editor({ file }: { file: File }) {
           {!fields && !error && <p role="status">Reading form fields…</p>}
           {fields?.length === 0 && (
             <p>
-              This PDF has no fillable fields. Use Annotate and Sign PDF to
-              place text on a flat or scanned form.
+              This PDF has no fillable fields. Place text, marks, or a signature
+              on the page to fill a flat or scanned form. These additions are
+              saved as page content.
             </p>
+          )}
+          {fields?.length === 0 && (
+            <Button onClick={() => setPlacementMode(true)}>
+              Fill flat or scanned form
+            </Button>
           )}
           {fields && fields.length > 0 && !editable && (
             <p>This PDF has no supported editable fields.</p>
           )}
           <fieldset disabled={job.busy} className="min-w-0 space-y-4">
+            {editable > 0 && (
+              <FormFontPicker
+                disabled={job.busy}
+                onChange={(font) => {
+                  setCustomFont(font);
+                  setOutput(null);
+                }}
+              />
+            )}
+            {fields?.some(
+              (field) => field.kind === "text" && field.password,
+            ) && (
+              <p className="text-sm text-zinc-600">
+                Password fields are masked on screen and in the preview. Their
+                values remain stored in the PDF; masking does not encrypt the
+                file.
+              </p>
+            )}
             {fields?.map((field, index) => {
               const id = "form-field-" + index;
               const value = changes.get(field.name) ?? field.value;
@@ -143,6 +188,36 @@ function Editor({ file }: { file: File }) {
                       />
                       {label}
                     </label>
+                  ) : field.kind === "radio" ? (
+                    <fieldset
+                      disabled={field.readOnly}
+                      className="space-y-2 rounded border border-zinc-200 p-3"
+                    >
+                      <legend className="text-sm font-semibold">{label}</legend>
+                      {field.options.map((option) => (
+                        <label
+                          key={option}
+                          className="flex min-h-9 items-center gap-2"
+                        >
+                          <input
+                            type="radio"
+                            name={id}
+                            value={option}
+                            checked={value === option}
+                            onChange={() => update(field, option)}
+                          />
+                          {option}
+                        </label>
+                      ))}
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        disabled={field.readOnly}
+                        onClick={() => update(field, "")}
+                      >
+                        Clear {field.name}
+                      </Button>
+                    </fieldset>
                   ) : (
                     <>
                       <label
@@ -152,7 +227,7 @@ function Editor({ file }: { file: File }) {
                         {label}
                       </label>
                       {field.kind === "text" ? (
-                        field.multiline ? (
+                        field.multiline && !field.password ? (
                           <textarea
                             id={id}
                             className={inputClass}
@@ -166,14 +241,16 @@ function Editor({ file }: { file: File }) {
                           <input
                             id={id}
                             className={inputClass}
-                            type="text"
+                            type={field.password ? "password" : "text"}
                             value={value as string}
                             maxLength={field.maxLength}
                             disabled={field.readOnly}
                             onChange={(e) => update(field, e.target.value)}
                           />
                         )
-                      ) : field.editable && !field.multiple ? (
+                      ) : field.kind === "dropdown" &&
+                        field.editable &&
+                        !field.multiple ? (
                         <>
                           <input
                             id={id}
@@ -214,6 +291,11 @@ function Editor({ file }: { file: File }) {
                             id={id}
                             className={inputClass}
                             multiple={field.multiple}
+                            size={
+                              field.kind === "list"
+                                ? Math.min(8, Math.max(3, field.options.length))
+                                : undefined
+                            }
                             value={
                               field.multiple
                                 ? (value as string[]).map((entry) =>
