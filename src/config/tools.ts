@@ -25,6 +25,16 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "fill-pdf-forms",
+    title: "Fill PDF Forms",
+    shortDescription: "Complete text fields, checkboxes, and dropdowns.",
+    description:
+      "Fill existing PDF form fields locally, preview the saved copy, and download an editable PDF.",
+    category: "Edit",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "document-packet",
     title: "Document Packet Builder",
     shortDescription:

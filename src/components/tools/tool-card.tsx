@@ -32,6 +32,7 @@ import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
 const icons = {
+  "fill-pdf-forms": FileText,
   "document-packet": FileStack,
   "print-readiness": Printer,
   "bookmark-editor": ListTree,

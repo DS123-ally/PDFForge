@@ -6,6 +6,12 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "fill-pdf-forms",
+    reads: "One PDF, its existing form fields, and the values you enter.",
+    writes:
+      "A local PDF copy with filled, editable fields. Unsupported fields stay unchanged. Saving edits may invalidate existing digital signatures.",
+  },
+  {
     slug: "document-packet",
     reads:
       "The PDFs in your chosen order, cover text, section titles, and Bates settings.",

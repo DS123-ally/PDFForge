@@ -17,6 +17,37 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "fill-pdf-forms",
+    pageTitle: "Fill PDF form fields locally in your browser",
+    metaDescription:
+      "Complete existing PDF text fields, checkboxes, and dropdowns on your device. Preview the saved form and download a filled PDF with editable fields.",
+    intro:
+      "Fill an existing AcroForm PDF without uploading the document or your answers.",
+    steps: [
+      "Choose a PDF containing existing fillable fields.",
+      "Enter text, tick checkboxes, and choose dropdown options.",
+      "Save the filled PDF, review its preview, and download your copy.",
+    ],
+    faqs: [
+      {
+        question: "Can I fill a scanned form?",
+        answer:
+          "This tool needs existing AcroForm fields. Use Annotate and Sign PDF to place text on a scanned or flat form. XFA forms are not supported.",
+      },
+      {
+        question: "Will the fields remain editable?",
+        answer:
+          "Yes. The downloaded PDF retains its form fields. Read-only fields and unsupported field types are kept unchanged; saving may invalidate existing digital signatures.",
+      },
+      {
+        question: "Which field types and languages work?",
+        answer:
+          "Text fields, checkboxes, and dropdowns are supported, with Western European text. Password fields, radio buttons, and list boxes are kept unchanged. CSV batch filling is not part of this version.",
+      },
+    ],
+    relatedSlugs: ["annotate-pdf", "flatten-pdf", "document-packet"],
+  },
+  {
     slug: "document-packet",
     pageTitle: "Build a navigable PDF document packet locally",
     metaDescription:

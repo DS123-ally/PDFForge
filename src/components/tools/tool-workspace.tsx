@@ -19,6 +19,7 @@ import { ImagesToPdfWorkspace } from "@/components/tools/images-to-pdf-workspace
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
 import { OrganizePdfWorkspace } from "@/components/tools/organize-pdf-workspace";
 import { BookmarkWorkspace } from "@/components/tools/bookmark-workspace";
+import { FillFormWorkspace } from "@/components/tools/fill-form-workspace";
 import { DocumentPacketWorkspace } from "@/components/tools/document-packet-workspace";
 import { PrintReadinessWorkspace } from "@/components/tools/print-readiness-workspace";
 import { CompressPdfWorkspace } from "@/components/tools/compress-pdf-workspace";
@@ -53,6 +54,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 }
 
 function ToolContent({ tool }: { tool: ToolDefinition }) {
+  if (tool.slug === "fill-pdf-forms") return <FillFormWorkspace />;
   if (tool.slug === "document-packet") return <DocumentPacketWorkspace />;
   if (tool.slug === "print-readiness") return <PrintReadinessWorkspace />;
   if (tool.slug === "bookmark-editor") return <BookmarkWorkspace />;
