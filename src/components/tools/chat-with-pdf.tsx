@@ -22,6 +22,8 @@ import {
   splitExtractedPages,
   type PdfPageText,
 } from "@/lib/ai/pdf-context";
+import { readGeminiTextStream } from "@/lib/ai/gemini-stream";
+import { requestPdfChat } from "@/lib/ai/chat-request";
 
 const KEY_STORAGE = "pdfforge:gemini-api-key";
 const MAX_FILES = 10;
@@ -40,8 +42,12 @@ export function ChatWithPdf() {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [chatStatus, setChatStatus] = useState("");
+  const activeRequest = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
+
+  useEffect(() => () => activeRequest.current?.abort(), []);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -154,45 +160,68 @@ export function ChatWithPdf() {
   async function sendQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const prompt = question.trim();
-    if (!prompt || !apiKey || asking || reading) return;
+    if (!prompt || !apiKey || asking || reading || activeRequest.current)
+      return;
     const pages = documents.flatMap((document) => document.pages);
     if (!pages.length) return;
     const context = selectPdfContext(pages, prompt);
-    const prior = messages.slice(-6);
-    setMessages((current) => [...current, { role: "user", text: prompt }]);
+    const prior = messages.slice(-6).map((message) => ({
+      ...message,
+      text: message.text.slice(0, 2000),
+    }));
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    setMessages((current) => [
+      ...current,
+      { role: "user", text: prompt },
+      { role: "model", text: "" },
+    ]);
     setQuestion("");
     setError("");
     setAsking(true);
+    setChatStatus("Asking Gemini...");
+    let receivedText = false;
     try {
-      const response = await fetch("/api/chat-with-pdf", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
+      const response = await requestPdfChat(
+        {
           apiKey,
           context,
           history: prior,
           question: prompt,
-        }),
-        cache: "no-store",
-      });
-      const result = await response.json();
-      if (!response.ok || typeof result.answer !== "string") {
-        throw new Error(
-          typeof result.error === "string"
-            ? result.error
-            : "Could not get an answer.",
+        },
+        setChatStatus,
+        AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
+      );
+      await readGeminiTextStream(response, (chunk) => {
+        receivedText = true;
+        setChatStatus("Receiving answer...");
+        setMessages((current) =>
+          current.map((message, index) =>
+            index === current.length - 1
+              ? { ...message, text: message.text + chunk }
+              : message,
+          ),
         );
-      }
-      setMessages((current) => [
-        ...current,
-        { role: "model", text: result.answer },
-      ]);
+      });
     } catch (cause) {
+      if (controller.signal.aborted) return;
+      if (!receivedText) {
+        setMessages((current) => current.slice(0, -2));
+        setQuestion(prompt);
+      }
       setError(
-        cause instanceof Error ? cause.message : "Could not get an answer.",
+        cause instanceof Error && cause.name === "TimeoutError"
+          ? receivedText
+            ? "Gemini took too long to finish. The answer shown is incomplete."
+            : "Gemini took too long to respond. Your question is ready to try again."
+          : cause instanceof Error
+            ? cause.message
+            : "Could not get an answer.",
       );
     } finally {
+      activeRequest.current = null;
       setAsking(false);
+      setChatStatus("");
     }
   }
 
@@ -389,7 +418,11 @@ export function ChatWithPdf() {
               </p>
             </div>
           )}
-          {asking && <p className="text-sm text-zinc-500">Thinking...</p>}
+          {asking && (
+            <p className="text-sm text-zinc-500" role="status">
+              {chatStatus}
+            </p>
+          )}
           <div ref={chatEnd} />
         </div>
         <div className="border-t border-zinc-200 p-4 sm:p-5">
