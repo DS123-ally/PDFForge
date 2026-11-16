@@ -562,6 +562,8 @@ export function FileUploader({
           <ul className="mt-3 space-y-2.5">
             {files.map((file) => (
               <FileListItem
+                file={file.file}
+                isPasswordProtected={file.isPasswordProtected}
                 key={file.id}
                 isDragging={draggedFileId === file.id}
                 name={file.file.name}

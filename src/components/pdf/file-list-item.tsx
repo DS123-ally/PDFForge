@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type FileListItemProps = {
+  file?: File;
+  isPasswordProtected?: boolean;
   name: string;
   size: string;
   error?: string;
@@ -22,6 +24,8 @@ type FileListItemProps = {
 };
 
 export function FileListItem({
+  file,
+  isPasswordProtected,
   name,
   size,
   error,
@@ -72,8 +76,12 @@ export function FileListItem({
         </button>
       ) : null}
 
-      <div className="border-border/80 size-10 shrink-0 overflow-hidden rounded-lg border bg-zinc-50">
-        <PdfThumbnail className="size-full object-cover" />
+      <div className="border-border/80 h-20 w-16 shrink-0 overflow-hidden rounded-lg border bg-zinc-50 sm:h-24 sm:w-18">
+        <PdfThumbnail
+          file={file}
+          isPasswordProtected={isPasswordProtected}
+          label={name}
+        />
       </div>
 
       <div className="min-w-0 flex-1 basis-24">
