@@ -1,70 +1,10 @@
-import {
-  ContactRound,
-  Printer,
-  ArrowUpRight,
-  Eye,
-  FileCode2,
-  FileImage,
-  FileSpreadsheet,
-  FileStack,
-  FileText,
-  FileType,
-  Fingerprint,
-  Highlighter,
-  Images,
-  ListRestart,
-  ListTree,
-  Presentation,
-  Receipt,
-  RotateCw,
-  ScanLine,
-  ScanSearch,
-  Scissors,
-  ShieldAlert,
-  ShieldCheck,
-  Shrink,
-  Table,
-  Wrench,
-} from "lucide-react";
+import { ArrowUpRight, FileStack } from "lucide-react";
 import Link from "next/link";
 
+import { toolIcons } from "@/components/tools/tool-icons";
 import type { ToolDefinition } from "@/config/tools";
 import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
-
-const icons = {
-  "id-card-sheet": ContactRound,
-  "fill-pdf-forms": FileText,
-  "document-packet": FileStack,
-  "print-readiness": Printer,
-  "bookmark-editor": ListTree,
-  "merge-pdf": FileStack,
-  "compress-pdf": Shrink,
-  "repair-pdf": Wrench,
-  "split-pdf": Scissors,
-  "organize-pdf": ListRestart,
-  "document-integrity": Fingerprint,
-  "gst-invoice": Receipt,
-  "scan-document": ScanLine,
-  "images-to-pdf": Images,
-  "pdf-to-images": FileImage,
-  "pdf-to-word": FileType,
-  "pdf-to-excel": FileSpreadsheet,
-  "pdf-to-ppt": Presentation,
-  "pdf-to-html": FileCode2,
-  "word-to-pdf": FileType,
-  "excel-to-pdf": FileSpreadsheet,
-  "powerpoint-to-pdf": Presentation,
-  "markdown-to-pdf": FileText,
-  "csv-to-pdf": Table,
-  "rotate-pdf": RotateCw,
-  "find-redact-pii": Highlighter,
-  "privacy-risk-scanner": ShieldAlert,
-  "privacy-inspector": ScanSearch,
-  "private-recipes": ListTree,
-  "remove-metadata": ShieldCheck,
-  "view-metadata": Eye,
-} as const;
 
 export function ToolCard({
   className,
@@ -73,7 +13,7 @@ export function ToolCard({
   className?: string;
   tool: ToolDefinition;
 }) {
-  const Icon = icons[tool.slug as keyof typeof icons] ?? FileStack;
+  const Icon = toolIcons[tool.slug] ?? FileStack;
 
   return (
     <Link

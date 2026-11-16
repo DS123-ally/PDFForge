@@ -1,6 +1,6 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { ChevronRight, FileStack, Search } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { toolsInDisplayOrder } from "@/config/tools";
+import { toolIcons } from "@/components/tools/tool-icons";
 import { getWorkspaceHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
@@ -127,7 +128,7 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
       <dialog
         aria-describedby={`${id}-description`}
         aria-labelledby={`${id}-title`}
-        className="m-auto w-[calc(100%_-_2rem)] max-w-xl overflow-hidden rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-black/45"
+        className="m-auto w-[calc(100%_-_2rem)] max-w-2xl overflow-hidden rounded-2xl border border-stone-200 bg-[#fcfbf9] p-0 text-zinc-950 shadow-2xl backdrop:bg-black/35"
         onCancel={(event) => {
           event.preventDefault();
           close();
@@ -166,26 +167,16 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
         }}
         ref={dialogRef}
       >
-        <div className="flex items-center justify-between gap-3 px-5 pt-4">
-          <h2 className="font-bold" id={`${id}-title`}>
-            Find a tool
-          </h2>
-          <button
-            aria-label="Close tool search"
-            className="inline-flex size-10 cursor-pointer items-center justify-center rounded-full hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-red-600"
-            onClick={close}
-            type="button"
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        </div>
-        <p className="px-5 text-xs text-zinc-500" id={`${id}-description`}>
+        <h2 className="sr-only" id={`${id}-title`}>
+          Find a tool
+        </h2>
+        <p className="sr-only" id={`${id}-description`}>
           Search tools or categories. Use arrow keys and Enter to open a tool.
         </p>
-        <div className="relative mx-5 my-4">
+        <div className="flex items-center gap-3 border-b border-stone-200 px-4 py-3 focus-within:border-stone-400 sm:px-5">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute top-3.5 left-3 size-4 text-zinc-400"
+            className="pointer-events-none size-5 shrink-0 text-stone-600"
           />
           <input
             aria-activedescendant={
@@ -196,7 +187,7 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
             aria-expanded={open}
             aria-label="Search workspace tools"
             autoComplete="off"
-            className="h-11 w-full rounded-xl border border-zinc-300 bg-zinc-50 pr-3 pl-10 text-sm outline-none focus:border-red-600 focus:ring-2 focus:ring-red-600/15"
+            className="h-10 min-w-0 flex-1 border-0 bg-transparent text-base text-zinc-900 outline-none placeholder:text-stone-500 sm:text-lg"
             onChange={(event) => {
               setQuery(event.target.value);
               setActiveIndex(0);
@@ -221,54 +212,107 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
               }
             }}
             ref={inputRef}
+            placeholder="Search or describe a task"
             role="combobox"
             spellCheck={false}
             type="text"
             value={query}
           />
+          <button
+            aria-label="Close tool search"
+            className="inline-flex min-h-10 cursor-pointer items-center justify-center rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
+            onClick={close}
+            type="button"
+          >
+            <kbd className="rounded-md border border-stone-200 bg-stone-100 px-2 py-1 text-[11px] font-medium text-stone-600">
+              ESC
+            </kbd>
+          </button>
         </div>
+        <p
+          aria-hidden="true"
+          className="px-5 pt-5 pb-2 text-xs font-medium text-stone-500"
+        >
+          {query.trim() ? "Search results" : "All tools"}
+        </p>
         <div
           aria-label="Workspace tools"
-          className="max-h-[min(55dvh,25rem)] overflow-y-auto overscroll-contain px-2 pb-2"
+          className="max-h-[min(55dvh,28rem)] space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-3"
           id={`${id}-results`}
           role="listbox"
         >
-          {matches.map((tool, index) => (
-            <div
-              aria-selected={index === selectedIndex}
-              className={cn(
-                "cursor-pointer rounded-xl px-3 py-3",
-                index === selectedIndex
-                  ? "bg-zinc-900 text-white"
-                  : "text-zinc-800 hover:bg-zinc-100",
-              )}
-              id={`${id}-option-${index}`}
-              key={tool.slug}
-              onClick={() => selectTool(tool.slug)}
-              onMouseEnter={() => setActiveIndex(index)}
-              role="option"
-            >
-              <div className="flex items-center justify-between gap-3 text-sm">
-                <span className="font-semibold">{tool.title}</span>
-                <span className="text-[11px] opacity-70">{tool.category}</span>
+          {matches.map((tool, index) => {
+            const Icon = toolIcons[tool.slug] ?? FileStack;
+            return (
+              <div
+                aria-selected={index === selectedIndex}
+                className={cn(
+                  "group flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-zinc-900 transition-colors",
+                  index === selectedIndex
+                    ? "border-stone-300/70 bg-stone-200/65"
+                    : "border-transparent hover:bg-stone-100",
+                )}
+                id={`${id}-option-${index}`}
+                key={tool.slug}
+                onClick={() => selectTool(tool.slug)}
+                onMouseEnter={() => setActiveIndex(index)}
+                role="option"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "grid size-10 shrink-0 place-items-center rounded-xl border text-stone-700",
+                    index === selectedIndex
+                      ? "border-stone-400/50 bg-stone-300/60"
+                      : "border-stone-300/70 bg-stone-100/60",
+                  )}
+                >
+                  <Icon className="size-5" strokeWidth={1.7} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="text-sm font-semibold sm:text-base">
+                    {tool.title}
+                  </span>
+                  <p className="mt-0.5 text-xs leading-5 text-stone-500 sm:text-sm">
+                    {tool.shortDescription}
+                  </p>
+                </div>
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-stone-500"
+                  strokeWidth={1.8}
+                />
               </div>
-              <p className="mt-1 text-xs leading-5 opacity-75">
-                {tool.shortDescription}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
         {!matches.length ? (
           <p className="px-5 pb-6 text-sm text-zinc-600" role="status">
             No tools found. Try “redact”, “convert”, or a category.
           </p>
         ) : null}
-        <div
-          aria-live="polite"
-          className="border-t border-zinc-100 px-5 py-3 text-xs text-zinc-500"
-        >
-          {matches.length} {matches.length === 1 ? "tool" : "tools"} · Esc to
-          close · Ctrl/⌘ K to open
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-stone-200 px-5 py-3 text-[11px] text-stone-500">
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="rounded border border-stone-200 bg-stone-100 px-1.5 py-0.5">
+              ↑↓
+            </kbd>
+            Navigate
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="rounded border border-stone-200 bg-stone-100 px-1.5 py-0.5">
+              ↵
+            </kbd>
+            Open
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <kbd className="rounded border border-stone-200 bg-stone-100 px-1.5 py-0.5">
+              ESC
+            </kbd>
+            Close
+          </span>
+          <span aria-live="polite" className="ml-auto">
+            {matches.length} {matches.length === 1 ? "tool" : "tools"}
+          </span>
         </div>
       </dialog>
     </>
