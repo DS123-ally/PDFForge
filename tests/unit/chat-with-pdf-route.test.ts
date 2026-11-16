@@ -83,18 +83,16 @@ describe("Chat with PDF API", () => {
   });
 
   it("preserves overload status and Google's retry delay", async () => {
-    const fetchSpy = vi
-      .spyOn(globalThis, "fetch")
-      .mockResolvedValue(
-        Response.json(
-          {
-            error: {
-              message: "gemini-3.8-flash is currently experiencing high demand",
-            },
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        {
+          error: {
+            message: "gemini-3.8-flash is currently experiencing high demand",
           },
-          { status: 503, headers: { "Retry-After": "5" } },
-        ),
-      );
+        },
+        { status: 503, headers: { "Retry-After": "5" } },
+      ),
+    );
     const response = await POST(
       new Request("https://pdfforge.test/api/chat-with-pdf", {
         method: "POST",
