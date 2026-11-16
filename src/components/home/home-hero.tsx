@@ -9,14 +9,19 @@ import {
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
 
 import { FormatLogo, formatLogos } from "@/components/home/format-logos";
-import { FileUploader } from "@/components/pdf/file-uploader";
+import {
+  FileUploader,
+  type LocalUploadedFile,
+} from "@/components/pdf/file-uploader";
 import { InstallPwaButton } from "@/components/pwa/install-pwa-button";
 import { buttonStyles } from "@/components/ui/button";
-import { mainTools } from "@/config/tools";
-import { getToolHref } from "@/lib/privacy/tool-location";
+import { getTool, mainTools } from "@/config/tools";
+import { getWorkspaceHref } from "@/lib/privacy/tool-location";
+import { clearToolFiles, stageToolFiles } from "@/lib/files/tool-file-handoff";
 import { cn } from "@/lib/utils";
 
 const quickTools = [
@@ -72,6 +77,35 @@ const trustPillars = [
 
 export function HomeHero() {
   const [activeTab, setActiveTab] = useState("merge-pdf");
+  const [opening, setOpening] = useState(false);
+  const [navigationError, setNavigationError] = useState("");
+  const navigating = useRef(false);
+  const router = useRouter();
+  const selectedTool = getTool(activeTab) ?? mainTools[0];
+
+  const openSelectedTool = useCallback(
+    (files: LocalUploadedFile[]) => {
+      if (!files.length || navigating.current) return;
+      navigating.current = true;
+      setOpening(true);
+      setNavigationError("");
+      stageToolFiles(
+        activeTab,
+        files.map((entry) => entry.file),
+      );
+      try {
+        router.push(getWorkspaceHref(activeTab));
+      } catch {
+        clearToolFiles();
+        navigating.current = false;
+        setOpening(false);
+        setNavigationError(
+          "The workspace could not open. Select your files again to retry.",
+        );
+      }
+    },
+    [activeTab, router],
+  );
 
   return (
     <section className="bg-background relative overflow-hidden px-5 pt-12 pb-20 sm:px-8 sm:pt-16">
@@ -134,21 +168,27 @@ export function HomeHero() {
         <div className="border-border/90 relative mx-auto mt-14 max-w-4xl rounded-3xl border bg-white p-3 shadow-lg ring-1 ring-black/[0.03] sm:p-5">
           {/* Top Canvas Bar */}
           <div className="border-border/70 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-            <div className="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1">
+            <div
+              aria-label="Choose a tool for your files"
+              className="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1"
+              role="group"
+            >
               {quickTools.map((tool) => (
-                <Link
+                <button
+                  aria-pressed={activeTab === tool.slug}
                   className={cn(
-                    "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all",
+                    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all disabled:cursor-wait disabled:opacity-60",
                     activeTab === tool.slug
                       ? "bg-zinc-900 text-white shadow-2xs"
                       : "bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900",
                   )}
-                  href={getToolHref(tool.slug)}
+                  disabled={opening}
                   key={tool.slug}
                   onClick={() => setActiveTab(tool.slug)}
+                  type="button"
                 >
                   <span>{tool.label}</span>
-                </Link>
+                </button>
               ))}
             </div>
 
@@ -160,7 +200,29 @@ export function HomeHero() {
 
           {/* Center Dropzone */}
           <div className="mt-4" id="drop-files">
-            <FileUploader multiple tone="soft" />
+            <p className="mb-3 text-sm leading-6 text-zinc-600">
+              Select files to open {selectedTool.title} in the workspace.{" "}
+              {selectedTool.acceptsMultiple
+                ? "You can choose multiple files."
+                : "Choose one file for this tool."}
+            </p>
+            <FileUploader
+              acceptedTypes={selectedTool.acceptedFileTypes}
+              key={activeTab}
+              multiple={selectedTool.acceptsMultiple}
+              onReady={openSelectedTool}
+              tone="soft"
+            />
+            {opening ? (
+              <p className="mt-3 text-sm text-zinc-600" role="status">
+                Opening {selectedTool.title} with your files...
+              </p>
+            ) : null}
+            {navigationError ? (
+              <p className="mt-3 text-sm text-red-700" role="alert">
+                {navigationError}
+              </p>
+            ) : null}
           </div>
 
           {/* Canvas Footer Telemetry Strip */}

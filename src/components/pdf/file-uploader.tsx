@@ -4,6 +4,7 @@ import { ShieldCheck, UploadCloud } from "lucide-react";
 import {
   type DragEvent,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -16,6 +17,7 @@ import { FileListItem } from "@/components/pdf/file-list-item";
 import { formatFileSize } from "@/lib/files/format-file-size";
 import { ObjectUrlManager } from "@/lib/files/object-url-manager";
 import { registerTemporaryCleanup } from "@/lib/privacy/temporary-data";
+import { takeToolFiles } from "@/lib/files/tool-file-handoff";
 import {
   type AcceptedFileType,
   createFileFingerprint,
@@ -36,7 +38,9 @@ type FileUploaderProps = {
   clearSignal?: number;
   maxFileSizeBytes?: number;
   multiple?: boolean;
+  handoffTool?: string;
   onFilesChange?: (files: LocalUploadedFile[]) => void;
+  onReady?: (files: LocalUploadedFile[]) => void;
   tone?: "default" | "soft";
 };
 
@@ -70,7 +74,9 @@ export function FileUploader({
   clearSignal = 0,
   maxFileSizeBytes = defaultMaxFileSizeBytes,
   multiple = false,
+  handoffTool,
   onFilesChange,
+  onReady,
   tone = "default",
 }: FileUploaderProps) {
   const inputId = useId();
@@ -131,6 +137,23 @@ export function FileUploader({
   }, [files, onFilesChange]);
 
   useEffect(() => {
+    if (files.length && !isChecking && !rejectedFiles.length) onReady?.(files);
+  }, [files, isChecking, rejectedFiles, onReady]);
+
+  const importHandoff = useEffectEvent(() => {
+    if (!handoffTool) return;
+    const incoming = takeToolFiles(handoffTool);
+    if (incoming) void addFiles(incoming);
+  });
+
+  useEffect(() => {
+    if (!handoffTool) return;
+    // Defer the one-shot claim until Strict Mode's effect replay has finished.
+    const timer = window.setTimeout(() => importHandoff(), 0);
+    return () => window.clearTimeout(timer);
+  }, [handoffTool]);
+
+  useEffect(() => {
     if (clearSignal > 0) {
       clearFiles();
     }
@@ -153,6 +176,11 @@ export function FileUploader({
     const checkId = ++validationId.current;
     setCheckMessage("Checking files locally");
     try {
+      if (!multiple && incomingFiles.length > 1) {
+        throw new Error(
+          "This tool accepts one file at a time. Choose a single file to continue.",
+        );
+      }
       if (incomingFiles.length + (multiple ? files.length : 0) > 200)
         throw new Error("Select at most 200 files per batch.");
       const validation = await validateFiles(
@@ -619,6 +647,18 @@ export function FileUploader({
                 </li>
               ))}
             </ul>
+            {onReady && files.length > 0 ? (
+              <Button
+                className="mt-3"
+                disabled={isChecking}
+                onClick={() => onReady(files)}
+                type="button"
+                variant="secondary"
+              >
+                Continue with {files.length} accepted{" "}
+                {files.length === 1 ? "file" : "files"}
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </div>

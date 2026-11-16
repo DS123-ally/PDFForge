@@ -145,6 +145,7 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
     <div className="pb-24 md:pb-0">
       <LocalJobControls job={job} onRetry={() => void rebuildUnlockedCopy()} />
       <FileUploader
+        handoffTool={tool.slug}
         acceptedTypes={["pdf"]}
         allowPasswordProtected={isUnlock}
         clearSignal={clearSignal}

@@ -120,6 +120,7 @@ export function SplitPdfWorkspace() {
   return (
     <div className="pb-24 md:pb-0">
       <FileUploader
+        handoffTool="split-pdf"
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}
         multiple={false}

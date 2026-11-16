@@ -220,6 +220,7 @@ function GenericToolWorkspace({ tool }: { tool: ToolDefinition }) {
   return (
     <div className="pb-24 md:pb-0">
       <FileUploader
+        handoffTool={tool.slug}
         acceptedTypes={tool.acceptedFileTypes}
         allowReorder={isMergeTool}
         clearSignal={clearSignal}

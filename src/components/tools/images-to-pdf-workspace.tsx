@@ -101,6 +101,7 @@ export function ImagesToPdfWorkspace() {
   return (
     <div className="pb-24 md:pb-0">
       <FileUploader
+        handoffTool="images-to-pdf"
         acceptedTypes={["image"]}
         allowReorder
         clearSignal={clearSignal}

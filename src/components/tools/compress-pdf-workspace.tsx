@@ -205,6 +205,7 @@ export function CompressPdfWorkspace() {
     <div className="pb-24 md:pb-0">
       <LocalJobControls job={job} onRetry={() => void compress()} />
       <FileUploader
+        handoffTool="compress-pdf"
         acceptedTypes={["pdf"]}
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
