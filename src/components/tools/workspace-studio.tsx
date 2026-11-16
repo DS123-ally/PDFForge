@@ -65,7 +65,7 @@ export function WorkspaceStudio({
 
   function resize(side: "rail" | "options", width: number) {
     const maximum = side === "rail" ? 300 : 440;
-    const minimum = side === "rail" ? 164 : 248;
+    const minimum = side === "rail" ? 208 : 248;
     const available = container.current?.clientWidth ?? 1440;
     const other = side === "rail" ? optionsWidth : railWidth;
     const next = Math.max(
@@ -109,7 +109,7 @@ export function WorkspaceStudio({
         }
         aria-orientation="vertical"
         aria-valuemax={side === "rail" ? 300 : 440}
-        aria-valuemin={side === "rail" ? 164 : 248}
+        aria-valuemin={side === "rail" ? 208 : 248}
         aria-valuenow={side === "rail" ? railWidth : optionsWidth}
         className="hidden w-2 cursor-col-resize touch-none items-center justify-center bg-zinc-100 outline-none hover:bg-red-100 focus-visible:bg-red-100 xl:flex"
         onKeyDown={(event) => handleKey(event, side)}

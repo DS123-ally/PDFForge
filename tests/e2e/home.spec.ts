@@ -9,7 +9,7 @@ test("hydrates the workspace and privacy controls after navigation and reload", 
     .locator("header")
     .getByRole("link", { name: "Workspace", exact: true })
     .click();
-  await page.getByRole("link", { name: /Launch.*Merge PDF/ }).click();
+  await page.getByRole("link", { name: "Open Merge PDF", exact: true }).click();
   await expect(page.locator("input[type=file]")).toBeAttached();
   await page.getByText("Privacy and offline checks", { exact: true }).click();
   await expect(

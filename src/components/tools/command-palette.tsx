@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, FileStack, Search } from "lucide-react";
+import { ChevronRight, Search } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -11,7 +11,10 @@ import {
 } from "react";
 
 import { toolsInDisplayOrder } from "@/config/tools";
-import { toolIcons } from "@/components/tools/tool-icons";
+import {
+  selectedToolClassName,
+  ToolIconBadge,
+} from "@/components/tools/tool-icon-badge";
 import { getWorkspaceHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
@@ -242,14 +245,13 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
           role="listbox"
         >
           {matches.map((tool, index) => {
-            const Icon = toolIcons[tool.slug] ?? FileStack;
             return (
               <div
                 aria-selected={index === selectedIndex}
                 className={cn(
                   "group flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-zinc-900 transition-colors",
                   index === selectedIndex
-                    ? "border-stone-300/70 bg-stone-200/65"
+                    ? selectedToolClassName
                     : "border-transparent hover:bg-stone-100",
                 )}
                 id={`${id}-option-${index}`}
@@ -258,22 +260,15 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
                 onMouseEnter={() => setActiveIndex(index)}
                 role="option"
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "grid size-10 shrink-0 place-items-center rounded-xl border text-stone-700",
-                    index === selectedIndex
-                      ? "border-stone-400/50 bg-stone-300/60"
-                      : "border-stone-300/70 bg-stone-100/60",
-                  )}
-                >
-                  <Icon className="size-5" strokeWidth={1.7} />
-                </span>
+                <ToolIconBadge
+                  selected={index === selectedIndex}
+                  slug={tool.slug}
+                />
                 <div className="min-w-0 flex-1">
                   <span className="text-sm font-semibold sm:text-base">
                     {tool.title}
                   </span>
-                  <p className="mt-0.5 text-xs leading-5 text-stone-500 sm:text-sm">
+                  <p className="mt-0.5 text-xs leading-5 text-stone-600 sm:text-sm">
                     {tool.shortDescription}
                   </p>
                 </div>

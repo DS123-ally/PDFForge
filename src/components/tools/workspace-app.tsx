@@ -1,11 +1,15 @@
 "use client";
 
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
 import { ToolCollections } from "@/components/tools/tool-collections";
+import {
+  selectedToolClassName,
+  ToolIconBadge,
+} from "@/components/tools/tool-icon-badge";
 import { BetaBadge } from "@/components/ui/beta-badge";
 import { WorkspaceStudio } from "@/components/tools/workspace-studio";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
@@ -102,10 +106,10 @@ export function WorkspaceApp() {
               <button
                 aria-pressed={activeCategory === cat}
                 className={cn(
-                  "inline-flex min-h-10 cursor-pointer items-center rounded-full px-3 text-sm font-medium transition-colors",
+                  "inline-flex min-h-10 cursor-pointer items-center rounded-full border px-3 text-sm font-medium text-stone-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500",
                   activeCategory === cat
-                    ? "bg-zinc-900 text-white"
-                    : "bg-zinc-100 text-zinc-600 hover:bg-zinc-200 hover:text-zinc-900",
+                    ? selectedToolClassName
+                    : "border-transparent hover:border-stone-200 hover:bg-stone-100 hover:text-zinc-900",
                 )}
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
@@ -135,22 +139,23 @@ export function WorkspaceApp() {
           gridClassName="lg:grid-cols-3"
           renderTool={(t) => (
             <a
-              className="group border-border focus-visible:outline-primary flex flex-col rounded-2xl border bg-white p-5 text-left shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs focus-visible:outline-2"
+              aria-label={`Open ${t.title}`}
+              className="group flex flex-col rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-2xs transition-colors hover:border-stone-300/70 hover:bg-stone-200/65 focus-visible:border-stone-300/70 focus-visible:bg-stone-200/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
               href={`/workspace#${t.slug}`}
               key={t.slug}
             >
               <div className="flex items-center justify-between">
-                <span className="rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
-                  {t.category}
-                </span>
-                <span className="text-primary text-sm font-medium opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
-                  Launch →
-                </span>
+                <ToolIconBadge slug={t.slug} />
+                <ChevronRight
+                  aria-hidden="true"
+                  className="size-5 shrink-0 text-stone-500"
+                  strokeWidth={1.8}
+                />
               </div>
-              <h3 className="group-hover:text-primary mt-3 text-base font-semibold text-zinc-950 transition-colors">
+              <h3 className="mt-4 text-base font-semibold text-zinc-950">
                 {t.title}
               </h3>
-              <p className="mt-1 text-sm leading-6 text-zinc-700">
+              <p className="mt-1 text-sm leading-6 text-stone-600">
                 {t.shortDescription}
               </p>
             </a>
@@ -242,22 +247,34 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
           );
           return entries.length ? (
             <div key={collection.id}>
-              <h2 className="flex flex-wrap items-center gap-2 px-2 text-xs font-bold tracking-wide text-zinc-700 uppercase">
+              <h2 className="flex flex-wrap items-center gap-2 px-2 text-xs font-medium text-stone-500">
                 {collection.title} {collection.beta ? <BetaBadge /> : null}
               </h2>
               {entries.map((entry) => (
                 <a
                   aria-current={entry.slug === currentSlug ? "page" : undefined}
                   className={cn(
-                    "mt-1 block rounded-lg px-2 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-red-600",
+                    "group mt-1 flex min-h-12 items-center gap-2 rounded-xl border px-2 py-2 text-sm font-medium text-zinc-900 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-stone-500",
                     entry.slug === currentSlug
-                      ? "bg-zinc-900 text-white"
-                      : "text-zinc-700 hover:bg-zinc-200",
+                      ? selectedToolClassName
+                      : "border-transparent hover:bg-stone-100",
                   )}
                   href={`/workspace#${entry.slug}`}
                   key={entry.slug}
                 >
-                  {entry.title}
+                  <ToolIconBadge
+                    compact
+                    selected={entry.slug === currentSlug}
+                    slug={entry.slug}
+                  />
+                  <span className="min-w-0 flex-1 break-words">
+                    {entry.title}
+                  </span>
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-4 shrink-0 text-stone-500"
+                    strokeWidth={1.8}
+                  />
                 </a>
               ))}
             </div>

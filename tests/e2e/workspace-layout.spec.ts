@@ -67,7 +67,7 @@ for (const width of [375, 1024]) {
       ),
     ).toBe(true);
     await page
-      .getByRole("link", { name: /Launch.*Annotate and Sign PDF/ })
+      .getByRole("link", { name: "Open Annotate and Sign PDF", exact: true })
       .click();
     await expect(
       page.getByRole("heading", { level: 1, name: "Annotate and Sign PDF" }),

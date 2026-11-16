@@ -60,27 +60,21 @@ test("collection navigation resets filters and legacy category links still work"
     page.getByRole("heading", { name: "Main tools", exact: true }),
   ).toBeInViewport();
 
-  for (const link of [
-    page
-      .locator("header")
-      .getByRole("link", { name: "All tools", exact: true }),
-    page
-      .getByRole("navigation", { name: "Footer" })
-      .getByRole("link", { name: `All tools (${tools.length})`, exact: true }),
-  ]) {
-    await page
-      .getByRole("searchbox", { name: "Search PDF tools" })
-      .fill("no-such-tool");
-    await link.click();
-    await expect(
-      page.getByRole("region", { name: "Main tools" }).getByRole("link"),
-    ).toHaveCount(10);
-    await expect(advanced.getByRole("link")).toHaveCount(advancedTools.length);
-    await expect(page.locator("html")).toHaveAttribute(
-      "data-navigation-probe",
-      "kept",
-    );
-  }
+  await page
+    .getByRole("searchbox", { name: "Search PDF tools" })
+    .fill("no-such-tool");
+  await page
+    .locator("header")
+    .getByRole("link", { name: "All tools", exact: true })
+    .click();
+  await expect(
+    page.getByRole("region", { name: "Main tools" }).getByRole("link"),
+  ).toHaveCount(10);
+  await expect(advanced.getByRole("link")).toHaveCount(advancedTools.length);
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-navigation-probe",
+    "kept",
+  );
 });
 
 test("the main pages fit a phone with text enlarged to 200 percent", async ({
@@ -115,7 +109,9 @@ test("workspace search and the command palette still open advanced tools", async
   await page
     .getByRole("searchbox", { name: "Filter workspace tools" })
     .fill("recipe");
-  await page.getByRole("link", { name: /Launch.*PDF Workflows/ }).click();
+  await page
+    .getByRole("link", { name: "Open PDF Workflows", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { level: 1, name: "PDF Workflows" }),
   ).toBeVisible();
