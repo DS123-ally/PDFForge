@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function Home() {
   return (
-    <PageShell>
+    <PageShell footer="home">
       <main className="bg-background" id="main-content">
         <HomeHero />
         <HomeFeatures />

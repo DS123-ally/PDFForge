@@ -8,7 +8,7 @@ export function PageShell({
   footer = "full",
 }: {
   children: ReactNode;
-  footer?: "full" | "compact";
+  footer?: "full" | "compact" | "home";
 }) {
   return (
     <div

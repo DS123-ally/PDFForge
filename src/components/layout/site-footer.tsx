@@ -40,7 +40,7 @@ const footerGroups = [
 export function SiteFooter({
   variant = "full",
 }: {
-  variant?: "full" | "compact";
+  variant?: "full" | "compact" | "home";
 }) {
   if (variant === "compact") {
     return (
@@ -62,8 +62,13 @@ export function SiteFooter({
     );
   }
 
+  const isHome = variant === "home";
+
   return (
-    <footer className="border-border border-t bg-white">
+    <footer
+      className="border-border border-t bg-white"
+      data-footer={isHome ? "home" : undefined}
+    >
       <div className="mx-auto max-w-6xl px-5 pt-12 pb-6 sm:px-8 sm:pt-14">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-14">
           <div className="min-w-0">
@@ -126,6 +131,46 @@ export function SiteFooter({
           </Link>
         </div>
       </div>
+      {isHome && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none mt-8 overflow-hidden select-none sm:mt-12"
+        >
+          <svg
+            className="block h-auto w-full"
+            focusable="false"
+            viewBox="0 0 1440 250"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient
+                id="pdfforge-footer-gradient"
+                x1="0"
+                y1="0"
+                x2="0"
+                y2="1"
+              >
+                <stop offset="0" stopColor="#a1a1aa" />
+                <stop offset="0.6" stopColor="#d4d4d8" />
+                <stop offset="1" stopColor="#fafafa" />
+              </linearGradient>
+            </defs>
+            <text
+              x="720"
+              y="280"
+              fill="url(#pdfforge-footer-gradient)"
+              fontFamily="Inter, Arial, sans-serif"
+              fontSize="320"
+              fontWeight="600"
+              lengthAdjust="spacingAndGlyphs"
+              textAnchor="middle"
+              textLength="1400"
+            >
+              PDFFORGE
+            </text>
+          </svg>
+        </div>
+      )}
     </footer>
   );
 }
