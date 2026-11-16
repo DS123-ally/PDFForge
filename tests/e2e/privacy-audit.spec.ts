@@ -2,19 +2,54 @@ import { expect, test, type Page } from "./local-test";
 
 import { createPdfBytes } from "../fixtures/pdf";
 
-test("privacy policy describes local-only processing", async ({ page }) => {
+test("privacy policy distinguishes local processing from optional AI chat", async ({
+  page,
+}) => {
   await page.goto("/privacy");
 
   await expect(
-    page.getByRole("heading", { name: /your files stay on this device/i }),
+    page.getByRole("heading", {
+      level: 1,
+      name: "Your PDF files stay on this device",
+      exact: true,
+    }),
   ).toBeVisible();
-  await expect(page.getByText("What we do not collect")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "What we do not collect", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText(/indexeddb/i)).toBeVisible();
   await expect(
     page.getByText(
-      "Analytics events, advertising identifiers, or error reports",
+      "Analytics events, advertising identifiers, or error reports that contain file content.",
+      { exact: true },
     ),
   ).toBeVisible();
+
+  const aiDisclosure = page.locator("section").filter({
+    has: page.getByRole("heading", {
+      name: "Optional Chat with PDF",
+      exact: true,
+    }),
+  });
+  await expect(aiDisclosure).toBeVisible();
+  await expect(
+    aiDisclosure.getByRole("link", { name: "Chat with PDF", exact: true }),
+  ).toHaveAttribute("href", "/ai-tools/chat-with-pdf");
+  await expect(aiDisclosure).toContainText(
+    "selected text excerpts, source filenames and page numbers, your question, recent chat turns, and the Gemini API key you entered pass through a PDFForge server request to Google Gemini.",
+  );
+  await expect(aiDisclosure).toContainText(
+    "The original PDF bytes are not sent.",
+  );
+  await expect(aiDisclosure).toContainText(
+    "The application does not store or log these requests or answers.",
+  );
+  await expect(aiDisclosure).toContainText(
+    "Your key stays in this tab unless you select Remember key on this device.",
+  );
+  await expect(aiDisclosure).toContainText(
+    "That option stores the key unencrypted in browser localStorage until you remove it or clear browser data.",
+  );
 });
 
 test("sends security headers and no document bytes on the network", async ({

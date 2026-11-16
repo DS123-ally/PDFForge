@@ -18,10 +18,10 @@ const pages = [
   },
 ];
 
-test("industry pages open Send externally and a second local recipe", async ({
-  page,
-}) => {
-  for (const entry of pages) {
+for (const entry of pages) {
+  test(`industry page ${entry.path} opens Send externally and a second local recipe`, async ({
+    page,
+  }) => {
     await page.goto(entry.path);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
@@ -30,5 +30,5 @@ test("industry pages open Send externally and a second local recipe", async ({
     await expect(
       page.getByRole("link", { name: `Open ${entry.recipe}` }),
     ).toHaveAttribute("href", entry.href);
-  }
-});
+  });
+}

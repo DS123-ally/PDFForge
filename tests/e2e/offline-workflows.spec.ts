@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import JSZip from "jszip";
 
@@ -270,13 +271,24 @@ test("inspects, sanitizes, reviews native and scanned PII, redacts and checks ou
     };
   });
   expect(storage.cacheKeys).toContain("/pwa-install-capture.js");
-  expect(
-    storage.cacheKeys.filter(
-      (path) =>
-        !/^\/(?:_next\/static\/|ocr\/|icons\/|__pdfforge_offline_package__$|manifest\.webmanifest$|pwa-install-capture\.js$|$|workspace$|privacy$|offline$|tools$|about$)/.test(
-          path,
-        ),
+  const manifest: {
+    app: Array<{ url: string }>;
+    ocr: Array<{ url: string }>;
+  } = JSON.parse(await readFile("public/offline-assets.json", "utf8"));
+  const allowedCachePaths = new Set([
+    "/",
+    "/workspace",
+    "/privacy",
+    "/offline",
+    "/tools",
+    "/about",
+    "/__pdfforge_offline_package__",
+    ...[...manifest.app, ...manifest.ocr].map(
+      ({ url }) => new URL(url, "https://pdfforge.test").pathname,
     ),
+  ]);
+  expect(
+    storage.cacheKeys.filter((path) => !allowedCachePaths.has(path)),
   ).toEqual([]);
   expect(storage.local).toEqual([]);
   expect(storage.session).toEqual([]);

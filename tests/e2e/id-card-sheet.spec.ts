@@ -41,6 +41,9 @@ test("builds a printable front-and-back sheet and invalidates changed output", a
         mimeType: "image/png",
         buffer: Buffer.from(images[index], "base64"),
       });
+    await expect(
+      page.getByAltText(side + " image preview", { exact: true }),
+    ).toBeVisible();
   }
   await page
     .getByRole("button", { name: "Build ID card sheet", exact: true })
