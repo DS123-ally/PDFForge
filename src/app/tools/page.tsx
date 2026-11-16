@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function ToolsPage() {
   return (
-    <PageShell>
+    <PageShell footer="compact">
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <div className="mx-auto max-w-7xl">
           <p className="text-sm font-bold tracking-wide text-red-600 uppercase">

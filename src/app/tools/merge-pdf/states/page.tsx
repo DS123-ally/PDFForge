@@ -19,7 +19,7 @@ const processingState: ProcessingState = {
 
 export default function MergeStatesPage() {
   return (
-    <PageShell>
+    <PageShell footer="compact">
       <main
         className="bg-zinc-50 px-5 py-14 sm:px-8 sm:py-20"
         id="main-content"

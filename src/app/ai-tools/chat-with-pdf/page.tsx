@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ChatWithPdfPage() {
   return (
-    <PageShell>
+    <PageShell footer="compact">
       <main
         className="mx-auto max-w-7xl px-5 py-6 sm:px-8 sm:py-8"
         id="main-content"

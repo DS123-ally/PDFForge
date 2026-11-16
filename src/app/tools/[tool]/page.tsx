@@ -62,7 +62,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
   }
 
   return (
-    <PageShell>
+    <PageShell footer="compact">
       <main
         className="relative overflow-hidden px-5 py-8 sm:px-8 sm:py-12"
         id="main-content"

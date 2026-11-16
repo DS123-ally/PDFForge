@@ -18,7 +18,7 @@ export default async function WorkspacePage() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
   return (
-    <PageShell>
+    <PageShell footer="compact">
       <Script
         dangerouslySetInnerHTML={{ __html: workspaceHashCaptureScript }}
         id="workspace-hash-capture"

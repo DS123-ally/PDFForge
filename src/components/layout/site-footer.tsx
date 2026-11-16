@@ -37,7 +37,31 @@ const footerGroups = [
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({
+  variant = "full",
+}: {
+  variant?: "full" | "compact";
+}) {
+  if (variant === "compact") {
+    return (
+      <footer className="border-border border-t bg-white" data-footer="compact">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 px-5 py-2 sm:px-8">
+          <p className="text-xs leading-6 text-zinc-500 sm:text-sm">
+            © {new Date().getFullYear()} PDFForge.
+          </p>
+          <nav aria-label="Footer" className="flex items-center gap-5">
+            <Link className={linkClassName} href="/about" prefetch={false}>
+              About
+            </Link>
+            <Link className={linkClassName} href="/privacy" prefetch={false}>
+              Privacy
+            </Link>
+          </nav>
+        </div>
+      </footer>
+    );
+  }
+
   return (
     <footer className="border-border border-t bg-white">
       <div className="mx-auto max-w-6xl px-5 pt-12 pb-6 sm:px-8 sm:pt-14">
