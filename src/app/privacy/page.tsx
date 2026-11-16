@@ -4,9 +4,9 @@ import Link from "next/link";
 import { ContentPage } from "@/components/layout/content-page";
 
 export const metadata: Metadata = {
-  title: "Privacy policy for local PDF processing",
+  title: "Privacy policy for PDF processing and AI chat",
   description:
-    "How PDFForge processes PDFs locally, what is never collected, and how temporary browser data is cleared.",
+    "How PDFForge processes PDFs locally, handles optional AI chat, and clears temporary browser data.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -14,8 +14,8 @@ export default function PrivacyPage() {
   return (
     <ContentPage
       eyebrow="Privacy policy"
-      intro="PDFForge processes documents locally. Document bytes, extracted text, metadata, filenames, and passwords stay on your device. This policy describes the product behaviour as of 30 October 2026."
-      title="Your files stay on this device"
+      intro="PDFForge's standard tools process documents locally. Chat with PDF is an optional Gemini feature that sends selected document text and your question through PDFForge to Google. This policy describes the product behaviour as of 16 November 2026."
+      title="Your PDF files stay on this device"
     >
       <section>
         <h2 className="text-2xl font-bold text-zinc-950">
@@ -26,7 +26,11 @@ export default function PrivacyPage() {
           <li>
             Camera frames, OCR text, or gallery photos used by Scan Document.
           </li>
-          <li>Document text, thumbnails, metadata, filenames, or passwords.</li>
+          <li>
+            Document text, thumbnails, metadata, filenames, or passwords from
+            the local PDF tools. Chat with PDF sends selected text and source
+            filenames only when you ask a question, as described below.
+          </li>
           <li>
             Accounts, profiles, cookies for tracking, or payment information.
           </li>
@@ -35,6 +39,27 @@ export default function PrivacyPage() {
             contain file content.
           </li>
         </ul>
+      </section>
+      <section>
+        <h2 className="text-2xl font-bold text-zinc-950">
+          Optional Chat with PDF
+        </h2>
+        <p className="mt-4">
+          <Link href="/ai-tools/chat-with-pdf">Chat with PDF</Link> extracts
+          selectable text in your browser. When you ask a question, selected
+          text excerpts, source filenames and page numbers, your question,
+          recent chat turns, and the Gemini API key you entered pass through a
+          PDFForge server request to Google Gemini. The original PDF bytes are
+          not sent. The application does not store or log these requests or
+          answers. Google processes this data under its own terms and privacy
+          policy. Answers may omit content outside the selected excerpts.
+        </p>
+        <p className="mt-4">
+          Your key stays in this tab unless you select Remember key on this
+          device. That option stores the key unencrypted in browser localStorage
+          until you remove it or clear browser data. Do not use it on a shared
+          device.
+        </p>
       </section>
       <section>
         <h2 className="text-2xl font-bold text-zinc-950">
@@ -60,8 +85,9 @@ export default function PrivacyPage() {
         <p className="mt-4">
           Tools run inside this browser tab and a same-origin Web Worker. Files
           are read with the browser File API, processed in memory, and saved
-          through a local download. There is no document upload API and no
-          server-side document store.
+          through a local download. There is no PDF upload API and no
+          server-side document store. Chat with PDF uses the separate text-only
+          request described above.
         </p>
       </section>
       <section>
@@ -74,8 +100,9 @@ export default function PrivacyPage() {
           a job, leave the page, or close the tab. IndexedDB, localStorage, and
           sessionStorage are not used for documents. If you opt in on PDF
           Workflows, this browser may store step settings only (never PDFs,
-          filenames, or passwords) under a non-document localStorage key. The
-          service worker may cache the public app shell, build-verified app
+          filenames, or passwords) under a non-document localStorage key. Chat
+          with PDF can store your Gemini API key when you choose Remember key.
+          The service worker may cache the public app shell, build-verified app
           assets and explicitly selected English OCR assets only.
         </p>
       </section>
@@ -102,7 +129,8 @@ export default function PrivacyPage() {
           uploaded. Use `/workspace#merge-pdf` when you want the tool name to
           stay in the URL hash, which browsers do not send to the host. PDFForge
           application code does not log filenames, document text, metadata, or
-          passwords.
+          passwords. The Chat with PDF request passes through the host but is
+          not logged by PDFForge application code.
         </p>
       </section>
       <section>

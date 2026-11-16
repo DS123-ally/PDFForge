@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { MessageSquareText } from "lucide-react";
+import Link from "next/link";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { ToolDirectory } from "@/components/tools/tool-directory";
@@ -30,6 +32,37 @@ export default function ToolsPage() {
           <div className="mt-10">
             <ToolDirectory />
           </div>
+          <section
+            aria-labelledby="ai-tools-title"
+            className="mt-12 scroll-mt-28"
+            id="ai-tools"
+          >
+            <h2
+              className="text-2xl font-semibold tracking-tight"
+              id="ai-tools-title"
+            >
+              AI Tools
+            </h2>
+            <p className="mt-2 text-zinc-600">
+              Ask questions about PDF text with your own Gemini API key. AI
+              requests send selected excerpts to Google.
+            </p>
+            <Link
+              className="mt-6 flex max-w-sm items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs transition-colors hover:border-red-300 hover:text-red-700"
+              href="/ai-tools/chat-with-pdf"
+            >
+              <MessageSquareText
+                aria-hidden="true"
+                className="size-8 shrink-0"
+              />
+              <span>
+                <strong className="block">Chat with PDF</strong>
+                <span className="text-sm text-zinc-600">
+                  Upload PDFs and ask questions about them.
+                </span>
+              </span>
+            </Link>
+          </section>
         </div>
       </main>
     </PageShell>
