@@ -17,6 +17,37 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "id-card-sheet",
+    pageTitle: "Arrange ID card images on an A4 PDF sheet locally",
+    metaDescription:
+      "Place front and back card images on one A4 page. Adjust size, spacing, rotation, and alignment, then preview and download your PDF without uploading files.",
+    intro:
+      "Create a printable ID card sheet from JPG or PNG images on your device.",
+    steps: [
+      "Choose a front image and, optionally, a back image.",
+      "Set the card size, arrangement, spacing, and labels.",
+      "Build the sheet, review the A4 preview, and download the PDF.",
+    ],
+    faqs: [
+      {
+        question: "Can I use just the front of a card?",
+        answer:
+          "Yes. The back image is optional. The tool creates one A4 portrait page with either one or two images.",
+      },
+      {
+        question: "Will the images be cropped or stretched?",
+        answer:
+          "No. Each image keeps its proportions and fits inside the chosen width and height. Rotate sideways photos before building; trim unwanted photo backgrounds before choosing the images.",
+      },
+      {
+        question: "How do I print at the chosen size?",
+        answer:
+          "Choose A4 paper and Actual size or 100% in your PDF reader's print dialog. Disable Fit to page. The dimensions describe each image's available box, so images with different proportions may leave space inside it.",
+      },
+    ],
+    relatedSlugs: ["images-to-pdf", "scan-document", "print-readiness"],
+  },
+  {
     slug: "fill-pdf-forms",
     pageTitle: "Fill PDF form fields locally in your browser",
     metaDescription:

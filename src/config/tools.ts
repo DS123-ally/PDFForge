@@ -25,6 +25,16 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "id-card-sheet",
+    title: "ID Card Sheet",
+    shortDescription: "Place front and back images together on one A4 sheet.",
+    description:
+      "Size and align card images, review an A4 preview, and download a printable PDF locally.",
+    category: "Organize",
+    acceptsMultiple: true,
+    acceptedFileTypes: ["image"],
+  },
+  {
     slug: "fill-pdf-forms",
     title: "Fill PDF Forms",
     shortDescription: "Fill form fields or place answers on scanned forms.",

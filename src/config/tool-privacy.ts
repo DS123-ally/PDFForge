@@ -6,6 +6,13 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "id-card-sheet",
+    reads:
+      "One or two card images and the size, rotation, spacing, and layout you choose.",
+    writes:
+      "A one-page A4 PDF containing the visible images and optional side labels. Images are decoded locally and may be resized to the device's canvas limits. Source image metadata is not copied.",
+  },
+  {
     slug: "fill-pdf-forms",
     reads: "One PDF, its existing form fields, and the values you enter.",
     writes:

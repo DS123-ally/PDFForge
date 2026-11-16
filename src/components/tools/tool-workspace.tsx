@@ -20,6 +20,7 @@ import { MobileActionBar } from "@/components/tools/mobile-action-bar";
 import { OrganizePdfWorkspace } from "@/components/tools/organize-pdf-workspace";
 import { BookmarkWorkspace } from "@/components/tools/bookmark-workspace";
 import { FillFormWorkspace } from "@/components/tools/fill-form-workspace";
+import { IdCardSheetWorkspace } from "@/components/tools/id-card-sheet-workspace";
 import { DocumentPacketWorkspace } from "@/components/tools/document-packet-workspace";
 import { PrintReadinessWorkspace } from "@/components/tools/print-readiness-workspace";
 import { CompressPdfWorkspace } from "@/components/tools/compress-pdf-workspace";
@@ -54,6 +55,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 }
 
 function ToolContent({ tool }: { tool: ToolDefinition }) {
+  if (tool.slug === "id-card-sheet") return <IdCardSheetWorkspace />;
   if (tool.slug === "fill-pdf-forms") return <FillFormWorkspace />;
   if (tool.slug === "document-packet") return <DocumentPacketWorkspace />;
   if (tool.slug === "print-readiness") return <PrintReadinessWorkspace />;

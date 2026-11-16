@@ -1,4 +1,5 @@
 import {
+  ContactRound,
   Printer,
   ArrowUpRight,
   Eye,
@@ -32,6 +33,7 @@ import { getToolHref } from "@/lib/privacy/tool-location";
 import { cn } from "@/lib/utils";
 
 const icons = {
+  "id-card-sheet": ContactRound,
   "fill-pdf-forms": FileText,
   "document-packet": FileStack,
   "print-readiness": Printer,
