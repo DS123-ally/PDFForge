@@ -1,6 +1,6 @@
 "use client";
 
-import { ShieldCheck, UploadCloud } from "lucide-react";
+import { ChevronDown, ShieldCheck, UploadCloud } from "lucide-react";
 import {
   type DragEvent,
   useEffect,
@@ -105,6 +105,7 @@ export function FileUploader({
     [files],
   );
   const selectedCount = files.length;
+  const pageCountSummary = getPageCountSummary(files);
   const pdfOnly = acceptedTypes.length === 1 && acceptedTypes[0] === "pdf";
   const preflight = useMemo(
     () => assessWorkload(files.map((entry) => entry.file)),
@@ -488,7 +489,7 @@ export function FileUploader({
               type="button"
             >
               {isChecking
-                ? "Analyzing..."
+                ? "Checking files…"
                 : multiple
                   ? pdfOnly
                     ? "Choose PDF files"
@@ -543,19 +544,40 @@ export function FileUploader({
           </Button>
         ) : null}
         {selectedCount > 0 ? (
-          <div className="flex items-center justify-between gap-3 px-1">
-            <p className="text-sm font-bold text-zinc-950">
-              {selectedCount} {selectedCount === 1 ? "file" : "files"} ready
-            </p>
-            <Button
-              className="h-7 px-2.5 text-xs text-zinc-500 hover:text-zinc-950"
-              onClick={clearFiles}
-              type="button"
-              variant="ghost"
-            >
-              Clear all
-            </Button>
-          </div>
+          <section
+            aria-label="Selected file summary"
+            className="rounded-xl border border-zinc-200 bg-white px-4 py-3"
+            data-testid="file-preflight"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-zinc-950">
+                  {isChecking
+                    ? "Checking files…"
+                    : preflight.blocked
+                      ? "Selection needs attention"
+                      : `${selectedCount} ${selectedCount === 1 ? "file" : "files"} ready`}
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600">
+                  <span>{formatFileSize(preflight.inputBytes)} total</span>
+                  {pageCountSummary ? (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>{pageCountSummary}</span>
+                    </>
+                  ) : null}
+                </p>
+              </div>
+              <Button
+                className="h-7 shrink-0 px-2.5 text-xs text-zinc-500 hover:text-zinc-950"
+                onClick={clearFiles}
+                type="button"
+                variant="ghost"
+              >
+                Clear all
+              </Button>
+            </div>
+          </section>
         ) : null}
 
         {files.length > 0 ? (
@@ -594,46 +616,55 @@ export function FileUploader({
           </ul>
         ) : null}
 
-        {memoryWarning ? (
+        {selectedCount > 0 && (preflight.blocked || memoryWarning) ? (
           <p
             className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs leading-5 text-amber-900"
             role="status"
           >
-            {memoryWarning}
+            {preflight.blocked
+              ? "Select fewer files or split this job before processing."
+              : "If processing slows down, try fewer files at a time or close unused tabs."}
           </p>
         ) : null}
         {selectedCount > 0 ? (
-          <section
-            aria-label="File preflight"
-            className="mt-4 rounded-xl border border-zinc-200 bg-zinc-50 p-3 text-xs leading-5 text-zinc-600"
-            data-testid="file-preflight"
-          >
-            <p className="font-semibold text-zinc-900">
-              Local preflight: {preflight.pages || "unknown"} pages ·{" "}
-              {formatFileSize(preflight.inputBytes)} input
-            </p>
-            <p>
-              Estimated working memory for basic PDF work:{" "}
-              {formatFileSize(preflight.estimateBytes)} · job budget{" "}
-              {formatFileSize(preflight.budgetBytes)}
-            </p>
-            {preflight.largestImagePixels > 0 ? (
+          <details className="group/details mt-4 rounded-xl border border-zinc-200 bg-white text-sm text-zinc-600">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-4 py-3 font-medium text-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500 [&::-webkit-details-marker]:hidden">
+              Processing details
+              <ChevronDown
+                aria-hidden="true"
+                className="size-4 shrink-0 transition-transform group-open/details:rotate-180"
+              />
+            </summary>
+            <div className="space-y-3 border-t border-zinc-200 px-4 py-3 leading-6">
+              <dl className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <dt>Estimated memory use</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {formatFileSize(preflight.estimateBytes)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Processing memory limit</dt>
+                  <dd className="font-medium text-zinc-900">
+                    {formatFileSize(preflight.budgetBytes)}
+                  </dd>
+                </div>
+              </dl>
+              {preflight.largestImagePixels > 0 ? (
+                <p>
+                  Largest declared image:{" "}
+                  {(preflight.largestImagePixels / 1_000_000).toFixed(1)}{" "}
+                  megapixels
+                </p>
+              ) : null}
               <p>
-                Largest declared image:{" "}
-                {(preflight.largestImagePixels / 1_000_000).toFixed(1)}{" "}
-                megapixels
+                Estimates are based on file information and vary by tool. Actual
+                memory use can differ; this is not a measurement of available
+                memory.
               </p>
-            ) : null}
-            {preflight.blocked ? (
-              <p className="font-semibold text-amber-900">
-                Select fewer files or split this job before processing.
-              </p>
-            ) : null}
-            <p>
-              Estimates use declared sizes and vary by tool. They are not a
-              measurement or guarantee of available memory.
-            </p>
-          </section>
+              {memoryWarning ? <p>{memoryWarning}</p> : null}
+            </div>
+          </details>
         ) : null}
 
         {rejectedFiles.length > 0 ? (
@@ -666,6 +697,19 @@ export function FileUploader({
       </div>
     </div>
   );
+}
+
+function getPageCountSummary(files: LocalUploadedFile[]) {
+  const pages = files.reduce((sum, entry) => sum + (entry.pageCount ?? 0), 0);
+  if (files.every((entry) => entry.pageCount !== undefined)) {
+    return `${pages} ${pages === 1 ? "page" : "pages"}`;
+  }
+  if (pages > 0) return `${pages} ${pages === 1 ? "page" : "pages"} counted`;
+  return files.some(
+    ({ file }) => file.type === "application/pdf" || /\.pdf$/i.test(file.name),
+  )
+    ? "Page count unavailable"
+    : null;
 }
 
 function createLocalFileId(file: File) {
