@@ -27,17 +27,31 @@ import {
 
 type PdfViewerProps = {
   file: File;
+  initialPage?: number;
+  compact?: boolean;
 };
 
-export function PdfViewer({ file }: PdfViewerProps) {
+export function PdfViewer({
+  file,
+  initialPage = 1,
+  compact = false,
+}: PdfViewerProps) {
   return (
     <WorkspacePreview>
-      <InlinePdfViewer file={file} />
+      <InlinePdfViewer
+        file={file}
+        initialPage={initialPage}
+        compact={compact}
+      />
     </WorkspacePreview>
   );
 }
 
-function InlinePdfViewer({ file }: PdfViewerProps) {
+function InlinePdfViewer({
+  file,
+  initialPage = 1,
+  compact = false,
+}: PdfViewerProps) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -58,7 +72,7 @@ function InlinePdfViewer({ file }: PdfViewerProps) {
       setIsLoading(true);
       setError(null);
       setDocument(null);
-      setSelectedPage(1);
+      setSelectedPage(initialPage);
       setZoom(1);
 
       try {
@@ -69,6 +83,7 @@ function InlinePdfViewer({ file }: PdfViewerProps) {
           disableAutoFetch: true,
           disableStream: true,
           useWorkerFetch: false,
+          standardFontDataUrl: "/pdf-standard-fonts/",
         });
         loadedDocument = await loadingTask.promise;
 
@@ -77,6 +92,9 @@ function InlinePdfViewer({ file }: PdfViewerProps) {
           return;
         }
 
+        setSelectedPage(
+          Math.min(loadedDocument.numPages, Math.max(1, initialPage)),
+        );
         setDocument(loadedDocument);
       } catch (loadError) {
         if (!cancelled) {
@@ -94,9 +112,9 @@ function InlinePdfViewer({ file }: PdfViewerProps) {
     return () => {
       cancelled = true;
       destroyLoadingTask(loadingTask);
-      void loadedDocument?.cleanup();
+      void loadedDocument?.cleanup().catch(() => undefined);
     };
-  }, [file]);
+  }, [file, initialPage]);
 
   function changePage(nextPage: number) {
     if (!document) {
@@ -109,10 +127,10 @@ function InlinePdfViewer({ file }: PdfViewerProps) {
   return (
     <section
       aria-labelledby="pdf-viewer-title"
-      className="mt-8 border-t border-zinc-200 pt-8"
+      className={compact ? "" : "mt-8 border-t border-zinc-200 pt-8"}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="min-w-0">
+        <div className={compact ? "sr-only" : "min-w-0"}>
           <p className="text-xs font-bold tracking-wide text-red-600 uppercase">
             Preview
           </p>
@@ -207,20 +225,28 @@ function InlinePdfViewer({ file }: PdfViewerProps) {
       ) : null}
 
       {document ? (
-        <div className="mt-6 grid gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]">
-          <aside aria-label="PDF pages" className="min-w-0">
-            <ol className="flex snap-x gap-3 overflow-x-auto pb-2 lg:max-h-[38rem] lg:snap-y lg:flex-col lg:overflow-y-auto lg:pr-2">
-              {pageNumbers.map((pageNumber) => (
-                <PdfPageThumbnail
-                  document={document}
-                  isSelected={selectedPage === pageNumber}
-                  key={pageNumber}
-                  onSelect={() => setSelectedPage(pageNumber)}
-                  pageNumber={pageNumber}
-                />
-              ))}
-            </ol>
-          </aside>
+        <div
+          className={
+            compact
+              ? "mt-4"
+              : "mt-6 grid gap-5 lg:grid-cols-[11rem_minmax(0,1fr)]"
+          }
+        >
+          {!compact ? (
+            <aside aria-label="PDF pages" className="min-w-0">
+              <ol className="flex snap-x gap-3 overflow-x-auto pb-2 lg:max-h-[38rem] lg:snap-y lg:flex-col lg:overflow-y-auto lg:pr-2">
+                {pageNumbers.map((pageNumber) => (
+                  <PdfPageThumbnail
+                    document={document}
+                    isSelected={selectedPage === pageNumber}
+                    key={pageNumber}
+                    onSelect={() => setSelectedPage(pageNumber)}
+                    pageNumber={pageNumber}
+                  />
+                ))}
+              </ol>
+            </aside>
+          ) : null}
           <PdfPageCanvas
             document={document}
             pageNumber={selectedPage}

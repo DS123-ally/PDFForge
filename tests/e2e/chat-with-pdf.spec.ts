@@ -1,0 +1,293 @@
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+
+import { expect, test, type Page } from "./local-test";
+
+type ChatMock = {
+  mode: "complete" | "stream" | "waiting" | "busy";
+  answer: string;
+  requests: Array<{ context: string; question: string }>;
+  copied: string[];
+  cancelled: number;
+  emit: (text: string) => void;
+  finish: () => void;
+};
+declare global {
+  interface Window {
+    __pdfChatTest: ChatMock;
+  }
+}
+
+test.use({ serviceWorkers: "block" });
+test.beforeEach(async ({ page }) => {
+  // Never contact the real Gemini service, even if the client mock is bypassed.
+  await page.route("**/api/chat-with-pdf", (route) => route.abort());
+  await page.addInitScript(() => {
+    const state: ChatMock = (window.__pdfChatTest = {
+      mode: "complete",
+      answer: "Revenue was 42. [report.pdf, page 3]",
+      requests: [],
+      copied: [],
+      cancelled: 0,
+      emit() {},
+      finish() {},
+    });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          state.copied.push(text);
+        },
+      },
+    });
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async (input, options) => {
+      if (input !== "/api/chat-with-pdf") return nativeFetch(input, options);
+      state.requests.push(JSON.parse(String(options?.body)));
+      if (state.mode === "busy")
+        return Response.json({ error: "Gemini is busy" }, { status: 503 });
+      if (state.mode === "waiting")
+        return new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener(
+            "abort",
+            () => reject(options.signal?.reason),
+            { once: true },
+          );
+        });
+      let open = true;
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            const encoder = new TextEncoder();
+            const frame = (event: object) =>
+              controller.enqueue(
+                encoder.encode(`data: ${JSON.stringify(event)}\n\n`),
+              );
+            state.emit = (text) => {
+              if (open)
+                frame({
+                  event_type: "step.delta",
+                  delta: { type: "text", text },
+                });
+            };
+            state.finish = () => {
+              if (!open) return;
+              frame({
+                event_type: "interaction.completed",
+                interaction: { status: "completed" },
+              });
+              open = false;
+              controller.close();
+            };
+            state.emit(state.answer);
+            if (state.mode === "complete") state.finish();
+          },
+          cancel() {
+            open = false;
+            state.cancelled += 1;
+          },
+        }),
+        { headers: { "Content-Type": "text/event-stream" } },
+      );
+    };
+  });
+});
+
+async function sourcePdf(green = false) {
+  const pdf = await PDFDocument.create();
+  const font = await pdf.embedFont(StandardFonts.Helvetica);
+  for (let pageNumber = 1; pageNumber <= 3; pageNumber++) {
+    const page = pdf.addPage([320, 420]);
+    page.drawRectangle({
+      x: 0,
+      y: 340,
+      width: 320,
+      height: 80,
+      color:
+        pageNumber === 3
+          ? green
+            ? rgb(0.1, 0.8, 0.1)
+            : rgb(0.1, 0.1, 0.8)
+          : rgb(0.8, 0.1, 0.1),
+    });
+    page.drawText(
+      pageNumber === 3 ? "Revenue was 42." : `Introduction ${pageNumber}`,
+      { x: 20, y: 300, size: 20, font },
+    );
+  }
+  return Buffer.from(await pdf.save());
+}
+
+async function setupChat(page: Page, duplicate = false) {
+  await page.goto("/ai-tools/chat-with-pdf");
+  await expect(
+    page.getByRole("button", { name: "Find a tool", exact: true }),
+  ).toBeEnabled();
+  await page
+    .getByLabel("Gemini API key", { exact: true })
+    .fill("fake-key-for-browser-test");
+  await page.getByRole("button", { name: "Save Key", exact: true }).click();
+  const files = [
+    {
+      name: "report.pdf",
+      mimeType: "application/pdf",
+      buffer: await sourcePdf(),
+    },
+  ];
+  if (duplicate)
+    files.push({
+      name: "report.pdf",
+      mimeType: "application/pdf",
+      buffer: await sourcePdf(true),
+    });
+  await page.locator("#chat-pdf-files").setInputFiles(files);
+  await expect(
+    page.getByText(duplicate ? "2 PDFs ready" : "1 PDF ready", { exact: true }),
+  ).toBeVisible();
+}
+
+async function ask(page: Page, question = "What was the revenue?") {
+  await page
+    .getByRole("textbox", { name: "Ask a question", exact: true })
+    .fill(question);
+  await page
+    .getByRole("button", { name: "Send question", exact: true })
+    .click();
+}
+
+test("copies an answer and opens the cited page of the correct duplicate PDF on desktop and mobile", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await setupChat(page, true);
+  await page.evaluate(() => {
+    window.__pdfChatTest.answer =
+      "Revenue was 42. [report (2).pdf, page 3] Unknown: [missing.pdf, page 1].";
+  });
+  await ask(page);
+  await page.getByRole("button", { name: "Copy answer", exact: true }).click();
+  expect(await page.evaluate(() => window.__pdfChatTest.copied)).toEqual([
+    "Revenue was 42. [report (2).pdf, page 3] Unknown: [missing.pdf, page 1].",
+  ]);
+  const citation = page.getByRole("button", {
+    name: "Open report (2).pdf, page 3",
+    exact: true,
+  });
+  await expect(
+    page.getByRole("button", { name: "Open missing.pdf, page 1" }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("region", { name: "Chat with PDF", exact: true })
+    .screenshot({ path: testInfo.outputPath("chat-controls.png") });
+  await citation.click();
+  const dialog = page.getByRole("dialog", {
+    name: "report (2).pdf · Page 3",
+    exact: true,
+  });
+  await expect(dialog).toBeVisible();
+  const canvas = dialog.getByLabel("Rendered PDF page 3", { exact: true });
+  await expect(canvas).toBeVisible();
+  await expect(dialog.getByText("Rendering page", { exact: true })).toHaveCount(
+    0,
+  );
+  const pixel = await canvas.evaluate((element: HTMLCanvasElement) => [
+    ...element.getContext("2d")!.getImageData(10, 10, 1, 1).data,
+  ]);
+  expect(pixel[1]).toBeGreaterThan(150);
+  expect(pixel[0]).toBeLessThan(100);
+  await dialog.screenshot({ path: testInfo.outputPath("citation-page.png") });
+  await page.keyboard.press("Escape");
+  await expect(dialog).not.toBeVisible();
+  await expect(citation).toBeFocused();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await citation.click();
+  await expect(canvas).toBeVisible();
+  expect(
+    await dialog.evaluate(
+      (element) => element.scrollWidth <= element.clientWidth,
+    ),
+  ).toBe(true);
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await dialog.screenshot({ path: testInfo.outputPath("citation-mobile.png") });
+  await dialog
+    .getByRole("button", { name: "Close dialog", exact: true })
+    .click();
+});
+
+test("Stop retains a partial answer, cancels the stream, and allows another question", async ({
+  page,
+}) => {
+  await setupChat(page);
+  await page.evaluate(() => {
+    window.__pdfChatTest.mode = "stream";
+    window.__pdfChatTest.answer = "First part of the answer.";
+  });
+  await ask(page);
+  await expect(
+    page.getByText("First part of the answer.", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Stop generating", exact: true })
+    .click();
+  await expect(
+    page.getByText("Stopped · partial answer", { exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__pdfChatTest.cancelled)).toBe(1);
+  await page.evaluate(() =>
+    window.__pdfChatTest.emit("This late text must not appear."),
+  );
+  await expect(page.getByText(/This late text/)).toHaveCount(0);
+  await page.getByRole("button", { name: "Copy answer", exact: true }).click();
+  expect(await page.evaluate(() => window.__pdfChatTest.copied)).toEqual([
+    "First part of the answer.",
+  ]);
+  await page.evaluate(() => {
+    window.__pdfChatTest.mode = "complete";
+    window.__pdfChatTest.answer = "Second answer. [report.pdf, page 3]";
+  });
+  await ask(page, "Try a summary instead");
+  await expect(
+    page.getByRole("button", { name: "Copy answer", exact: true }),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: "Open report.pdf, page 3", exact: true }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => window.__pdfChatTest.requests.length)).toBe(
+    2,
+  );
+});
+
+test("Stop cancels an overload retry and restores a question with no answer", async ({
+  page,
+}) => {
+  await setupChat(page);
+  await page.evaluate(() => {
+    window.__pdfChatTest.mode = "busy";
+  });
+  await ask(page);
+  await expect(page.getByText(/Gemini is busy. Retrying in/)).toBeVisible();
+  await page
+    .getByRole("button", { name: "Stop generating", exact: true })
+    .click();
+  await expect(
+    page.getByRole("textbox", { name: "Ask a question", exact: true }),
+  ).toHaveValue("What was the revenue?");
+  await expect(
+    page.getByRole("button", { name: "Send question", exact: true }),
+  ).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Copy answer", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("region", { name: "Chat with PDF", exact: true })
+      .getByRole("alert"),
+  ).toHaveCount(0);
+  await page.waitForTimeout(3100);
+  expect(await page.evaluate(() => window.__pdfChatTest.requests.length)).toBe(
+    1,
+  );
+});

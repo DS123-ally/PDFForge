@@ -8,6 +8,7 @@ type GeminiEvent = {
 export async function readGeminiTextStream(
   response: Response,
   onText: (text: string) => void,
+  signal?: AbortSignal,
 ) {
   if (!response.body) throw new Error("Gemini returned no response stream.");
 
@@ -17,6 +18,10 @@ export async function readGeminiTextStream(
   let answer = "";
   let doneSignal = false;
   let completed = false;
+  const cancel = () => {
+    void reader.cancel(signal?.reason).catch(() => undefined);
+  };
+  signal?.addEventListener("abort", cancel, { once: true });
 
   function handleFrame(frame: string) {
     const data = frame
@@ -57,13 +62,16 @@ export async function readGeminiTextStream(
   }
 
   try {
+    signal?.throwIfAborted();
     while (!doneSignal) {
       const { done, value } = await reader.read();
+      signal?.throwIfAborted();
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       buffer = buffer.replace(/\r\n/g, "\n");
       let boundary = buffer.indexOf("\n\n");
       while (boundary >= 0) {
+        signal?.throwIfAborted();
         handleFrame(buffer.slice(0, boundary));
         buffer = buffer.slice(boundary + 2);
         if (doneSignal) break;
@@ -79,6 +87,8 @@ export async function readGeminiTextStream(
     }
     return answer;
   } finally {
+    signal?.removeEventListener("abort", cancel);
+    cancel();
     reader.releaseLock();
   }
 }

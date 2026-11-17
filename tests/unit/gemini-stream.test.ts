@@ -46,4 +46,55 @@ describe("Gemini event stream", () => {
       /interrupted/,
     );
   });
+
+  it("cancels a pending reader when generation is stopped before any text arrives", async () => {
+    let cancelled = false;
+    const response = new Response(
+      new ReadableStream({
+        cancel() {
+          cancelled = true;
+        },
+      }),
+    );
+    const controller = new AbortController();
+    const pending = readGeminiTextStream(response, () => {}, controller.signal);
+    const stopped = expect(pending).rejects.toMatchObject({
+      name: "AbortError",
+    });
+    controller.abort();
+    await stopped;
+    expect(cancelled).toBe(true);
+    expect(response.body?.locked).toBe(false);
+  });
+
+  it("does not deliver buffered text after Stop, even in the same network chunk", async () => {
+    const response = chunkedResponse([
+      'data: {"event_type":"step.delta","delta":{"type":"text","text":"First"}}\n\ndata: {"event_type":"step.delta","delta":{"type":"text","text":"Late"}}\n\n',
+    ]);
+    const chunks: string[] = [];
+    const controller = new AbortController();
+    await expect(
+      readGeminiTextStream(
+        response,
+        (text) => {
+          chunks.push(text);
+          controller.abort();
+        },
+        controller.signal,
+      ),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(chunks).toEqual(["First"]);
+  });
+
+  it("preserves timeout reasons while releasing an unfinished stream", async () => {
+    const controller = new AbortController();
+    const response = new Response(new ReadableStream());
+    const pending = readGeminiTextStream(response, () => {}, controller.signal);
+    const timedOut = expect(pending).rejects.toMatchObject({
+      name: "TimeoutError",
+    });
+    controller.abort(new DOMException("Timed out", "TimeoutError"));
+    await timedOut;
+    expect(response.body?.locked).toBe(false);
+  });
 });

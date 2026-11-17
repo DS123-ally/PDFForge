@@ -1,10 +1,13 @@
 "use client";
 
 import {
+  Check,
+  Copy,
   FileText,
   KeyRound,
   MessageSquareText,
   Send,
+  Square,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -24,13 +27,21 @@ import {
 } from "@/lib/ai/pdf-context";
 import { readGeminiTextStream } from "@/lib/ai/gemini-stream";
 import { requestPdfChat } from "@/lib/ai/chat-request";
+import { availablePdfName, parsePdfCitations } from "@/lib/ai/pdf-citations";
+import { PdfViewer } from "@/components/pdf/pdf-viewer";
+import { Modal } from "@/components/ui/modal";
 
 const KEY_STORAGE = "pdfforge:gemini-api-key";
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-type Document = { id: string; name: string; pages: PdfPageText[] };
-type Message = { role: "user" | "model"; text: string };
+type Document = { id: string; name: string; file: File; pages: PdfPageText[] };
+type Message = {
+  id: string;
+  role: "user" | "model";
+  text: string;
+  status?: "streaming" | "complete" | "stopped" | "interrupted";
+};
 
 export function ChatWithPdf() {
   const [keyInput, setKeyInput] = useState("");
@@ -43,11 +54,21 @@ export function ChatWithPdf() {
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
   const [chatStatus, setChatStatus] = useState("");
+  const [citation, setCitation] = useState<{
+    documentId: string;
+    pageNumber: number;
+  } | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const chatEnd = useRef<HTMLDivElement>(null);
 
-  useEffect(() => () => activeRequest.current?.abort(), []);
+  useEffect(
+    () => () => {
+      activeRequest.current?.abort();
+      activeRequest.current = null;
+    },
+    [],
+  );
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -120,6 +141,7 @@ export function ChatWithPdf() {
     setReading(true);
     const added: Document[] = [];
     const failures: string[] = [];
+    const usedNames = new Set(documents.map(({ name }) => name));
     try {
       for (const file of files) {
         if (
@@ -133,14 +155,16 @@ export function ChatWithPdf() {
           const extracted = await extractTextFromPdf(file, {
             ocrEmptyPages: false,
           });
-          const pages = splitExtractedPages(file.name, extracted);
+          const name = availablePdfName(file.name, usedNames);
+          const pages = splitExtractedPages(name, extracted);
           if (!pages.length) {
             failures.push(
               `${file.name}: no selectable text found. Scanned PDFs need OCR first.`,
             );
             continue;
           }
-          added.push({ id: crypto.randomUUID(), name: file.name, pages });
+          usedNames.add(name);
+          added.push({ id: crypto.randomUUID(), name, file, pages });
         } catch {
           failures.push(
             `${file.name}: could not read this PDF. Check whether it is damaged or password protected.`,
@@ -150,6 +174,7 @@ export function ChatWithPdf() {
       if (added.length) {
         setDocuments((current) => [...current, ...added]);
         setMessages([]);
+        setCitation(null);
       }
       if (failures.length) setError(failures.join(" "));
     } finally {
@@ -165,22 +190,38 @@ export function ChatWithPdf() {
     const pages = documents.flatMap((document) => document.pages);
     if (!pages.length) return;
     const context = selectPdfContext(pages, prompt);
-    const prior = messages.slice(-6).map((message) => ({
-      ...message,
-      text: message.text.slice(0, 2000),
-    }));
+    const prior = messages
+      .filter((message) => message.text.trim())
+      .slice(-6)
+      .map((message) => ({
+        role: message.role,
+        text: message.text.slice(0, 2000),
+      }));
     const controller = new AbortController();
+    const signal = AbortSignal.any([
+      controller.signal,
+      AbortSignal.timeout(120_000),
+    ]);
+    const questionId = crypto.randomUUID();
+    const answerId = crypto.randomUUID();
     activeRequest.current = controller;
     setMessages((current) => [
       ...current,
-      { role: "user", text: prompt },
-      { role: "model", text: "" },
+      { id: questionId, role: "user", text: prompt },
+      { id: answerId, role: "model", text: "", status: "streaming" },
     ]);
     setQuestion("");
     setError("");
     setAsking(true);
     setChatStatus("Asking Gemini...");
     let receivedText = false;
+    const updateAnswer = (update: (message: Message) => Message) => {
+      setMessages((current) =>
+        current.map((message) =>
+          message.id === answerId ? update(message) : message,
+        ),
+      );
+    };
     try {
       const response = await requestPdfChat(
         {
@@ -190,25 +231,39 @@ export function ChatWithPdf() {
           question: prompt,
         },
         setChatStatus,
-        AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]),
+        signal,
       );
-      await readGeminiTextStream(response, (chunk) => {
-        receivedText = true;
-        setChatStatus("Receiving answer...");
+      await readGeminiTextStream(
+        response,
+        (chunk) => {
+          if (signal.aborted || activeRequest.current !== controller) return;
+          receivedText ||= Boolean(chunk.trim());
+          setChatStatus("Receiving answer...");
+          updateAnswer((message) => ({
+            ...message,
+            text: message.text + chunk,
+          }));
+        },
+        signal,
+      );
+      if (activeRequest.current === controller)
+        updateAnswer((message) => ({ ...message, status: "complete" }));
+    } catch (cause) {
+      if (activeRequest.current !== controller) return;
+      if (!receivedText) {
         setMessages((current) =>
-          current.map((message, index) =>
-            index === current.length - 1
-              ? { ...message, text: message.text + chunk }
-              : message,
+          current.filter(
+            (message) => message.id !== questionId && message.id !== answerId,
           ),
         );
-      });
-    } catch (cause) {
-      if (controller.signal.aborted) return;
-      if (!receivedText) {
-        setMessages((current) => current.slice(0, -2));
         setQuestion(prompt);
+      } else {
+        updateAnswer((message) => ({
+          ...message,
+          status: controller.signal.aborted ? "stopped" : "interrupted",
+        }));
       }
+      if (controller.signal.aborted) return;
       setError(
         cause instanceof Error && cause.name === "TimeoutError"
           ? receivedText
@@ -219,11 +274,17 @@ export function ChatWithPdf() {
             : "Could not get an answer.",
       );
     } finally {
-      activeRequest.current = null;
-      setAsking(false);
-      setChatStatus("");
+      if (activeRequest.current === controller) {
+        activeRequest.current = null;
+        setAsking(false);
+        setChatStatus(controller.signal.aborted ? "Generation stopped." : "");
+      }
     }
   }
+
+  const citedDocument = documents.find(
+    (document) => document.id === citation?.documentId,
+  );
 
   return (
     <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
@@ -351,6 +412,7 @@ export function ChatWithPdf() {
                         current.filter((entry) => entry.id !== document.id),
                       );
                       setMessages([]);
+                      setCitation(null);
                     }}
                     type="button"
                   >
@@ -394,12 +456,22 @@ export function ChatWithPdf() {
           className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6"
         >
           {messages.length ? (
-            messages.map((message, index) => (
+            messages.map((message) => (
               <div
                 className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 whitespace-pre-wrap ${message.role === "user" ? "ml-auto bg-zinc-900 text-white" : "border border-zinc-200 bg-zinc-50 text-zinc-900"}`}
-                key={index}
+                key={message.id}
               >
-                {message.text}
+                {message.role === "model" ? (
+                  <ChatAnswer
+                    message={message}
+                    documents={documents}
+                    onCitation={(documentId, pageNumber) =>
+                      setCitation({ documentId, pageNumber })
+                    }
+                  />
+                ) : (
+                  message.text
+                )}
               </div>
             ))
           ) : (
@@ -418,7 +490,7 @@ export function ChatWithPdf() {
               </p>
             </div>
           )}
-          {asking && (
+          {chatStatus && (
             <p className="text-sm text-zinc-500" role="status">
               {chatStatus}
             </p>
@@ -453,23 +525,140 @@ export function ChatWithPdf() {
               placeholder="Ask anything about your PDFs..."
               value={question}
             />
-            <button
-              aria-label="Send question"
-              className="rounded-xl bg-zinc-950 px-4 text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
-              disabled={
-                !question.trim() ||
-                !apiKey ||
-                !documents.length ||
-                reading ||
-                asking
-              }
-              type="submit"
-            >
-              <Send aria-hidden="true" className="size-5" />
-            </button>
+            {asking ? (
+              <button
+                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
+                key="stop"
+                onClick={(event) => {
+                  event.preventDefault();
+                  activeRequest.current?.abort();
+                }}
+                type="button"
+              >
+                <Square aria-hidden="true" className="size-4" />
+                Stop generating
+              </button>
+            ) : (
+              <button
+                aria-label="Send question"
+                key="send"
+                className="rounded-xl bg-zinc-950 px-4 text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
+                disabled={
+                  !question.trim() ||
+                  !apiKey ||
+                  !documents.length ||
+                  reading ||
+                  asking
+                }
+                type="submit"
+              >
+                <Send aria-hidden="true" className="size-5" />
+              </button>
+            )}
           </form>
         </div>
       </section>
+      <Modal
+        className="max-w-5xl"
+        open={Boolean(citedDocument && citation)}
+        title={
+          citedDocument && citation
+            ? `${citedDocument.name} · Page ${citation.pageNumber}`
+            : "PDF source"
+        }
+        onClose={() => setCitation(null)}
+      >
+        {citedDocument && citation ? (
+          <PdfViewer
+            compact
+            file={citedDocument.file}
+            initialPage={citation.pageNumber}
+            key={`${citedDocument.id}:${citation.pageNumber}`}
+          />
+        ) : null}
+      </Modal>
     </div>
+  );
+}
+
+function ChatAnswer({
+  message,
+  documents,
+  onCitation,
+}: {
+  message: Message;
+  documents: Document[];
+  onCitation: (documentId: string, pageNumber: number) => void;
+}) {
+  const [copyStatus, setCopyStatus] = useState<
+    "idle" | "copying" | "copied" | "error"
+  >("idle");
+  async function copyAnswer() {
+    setCopyStatus("copying");
+    try {
+      await navigator.clipboard.writeText(message.text);
+      setCopyStatus("copied");
+    } catch {
+      setCopyStatus("error");
+    }
+  }
+
+  return (
+    <>
+      <div className="break-words">
+        {parsePdfCitations(message.text, documents).map((part, index) =>
+          part.type === "citation" ? (
+            <button
+              aria-label={`Open ${part.text.slice(1, -1)}`}
+              className="inline rounded px-0.5 text-left font-medium text-red-700 underline decoration-red-300 underline-offset-2 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
+              key={index}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                onCitation(part.documentId, part.pageNumber);
+              }}
+              type="button"
+            >
+              {part.text}
+            </button>
+          ) : (
+            <span key={index}>{part.text}</span>
+          ),
+        )}
+      </div>
+      {message.text.trim() && message.status !== "streaming" ? (
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200 pt-2 text-xs text-zinc-600">
+          <button
+            aria-label="Copy answer"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-1.5 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500 disabled:opacity-50"
+            disabled={copyStatus === "copying"}
+            onClick={copyAnswer}
+            type="button"
+          >
+            {copyStatus === "copied" ? (
+              <Check aria-hidden="true" className="size-3.5" />
+            ) : (
+              <Copy aria-hidden="true" className="size-3.5" />
+            )}
+            {copyStatus === "copied" ? "Copied" : "Copy answer"}
+          </button>
+          {message.status === "stopped" ? (
+            <span>Stopped · partial answer</span>
+          ) : null}
+          {message.status === "interrupted" ? (
+            <span>Incomplete answer</span>
+          ) : null}
+          <span
+            className={copyStatus === "error" ? "text-red-700" : "sr-only"}
+            role="status"
+          >
+            {copyStatus === "copied"
+              ? "Answer copied."
+              : copyStatus === "error"
+                ? "Couldn’t copy. Select the answer text and copy it."
+                : ""}
+          </span>
+        </div>
+      ) : null}
+    </>
   );
 }
