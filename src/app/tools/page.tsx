@@ -44,8 +44,9 @@ export default function ToolsPage() {
               AI Tools
             </h2>
             <p className="mt-2 text-zinc-600">
-              Ask questions about PDF text with your own Gemini API key. AI
-              requests send selected excerpts to Google.
+              Ask questions about PDF text with your choice of AI provider,
+              model, and API key. AI requests send selected excerpts to that
+              provider.
             </p>
             <Link
               className="mt-6 flex max-w-sm items-center gap-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs transition-colors hover:border-red-300 hover:text-red-700"

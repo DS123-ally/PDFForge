@@ -6,7 +6,8 @@ import { ChatWithPdf } from "@/components/tools/chat-with-pdf";
 
 export const metadata: Metadata = {
   title: "Chat with PDF",
-  description: "Ask questions about PDF text using your own Gemini API key.",
+  description:
+    "Ask questions about PDF text with your choice of AI provider, model, and API key.",
   robots: { index: false, follow: false },
 };
 

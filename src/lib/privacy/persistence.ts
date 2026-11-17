@@ -5,5 +5,5 @@ export const persistencePolicy = {
   analytics: false,
   cookies: false,
   recipeSettings: "opt-in",
-  geminiApiKey: "opt-in",
+  aiConnections: "opt-in",
 } as const;

@@ -4,7 +4,7 @@
 
 **PDF tools that run on your device.**
 
-Merge, split, organize, convert, and prepare documents to share directly in your browser. PDFForge processes document content locally, with no document-upload API, account requirement, or server-side document database.
+Merge, split, organize, convert, and prepare documents to share directly in your browser. PDFForge's standard tools process document content locally, with no document-upload API, account requirement, or server-side document database. Optional Chat with PDF sends selected text excerpts to the AI provider you choose.
 
 [Try PDFForge](https://pdf.thedinesh.tech/) · [Open workspace](https://pdf.thedinesh.tech/workspace) · [Browse tools](https://pdf.thedinesh.tech/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
 
@@ -130,15 +130,25 @@ Camera access and installable-app features require HTTPS or a supported localhos
 
 PDFForge separates document processing from ordinary website hosting and usage measurements.
 
-| Data                                                                | Handling                                                                                                                                          |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Documents, images, extracted text, previews, OCR results, passwords | Processed in the current browser tab and local workers. No application upload API or server-side document store.                                  |
-| Generated PDFs, images, and ZIPs                                    | Created locally and saved through the browser's download mechanism.                                                                               |
-| Document recovery                                                   | No document persistence in localStorage, sessionStorage, IndexedDB, or the service-worker cache.                                                  |
-| Saved workflows                                                     | Opt-in settings only, excluding files, filenames, output bytes, and passwords.                                                                    |
-| Offline package                                                     | Public application assets and explicitly selected English OCR assets only.                                                                        |
-| Vercel measurements                                                 | Aggregate page views and browser performance measurements using sanitized public route categories. No custom file-action events or document data. |
-| Hosting requests                                                    | The host receives normal page and asset requests. Public tool paths can appear in hosting logs.                                                   |
+| Data                                                                | Handling                                                                                                                                                                                     |
+| ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Documents, images, extracted text, previews, OCR results, passwords | Processed in the current browser tab and local workers. No application upload API or server-side document store.                                                                             |
+| Generated PDFs, images, and ZIPs                                    | Created locally and saved through the browser's download mechanism.                                                                                                                          |
+| Document recovery                                                   | No document persistence in localStorage, sessionStorage, IndexedDB, or the service-worker cache.                                                                                             |
+| Saved workflows                                                     | Opt-in settings only, excluding files, filenames, output bytes, and passwords.                                                                                                               |
+| Chat with PDF                                                       | Selected text excerpts, source filenames and page numbers, questions, recent chat turns, and your API key pass through PDFForge to your selected AI provider. Original PDF bytes stay local. |
+| Saved AI connection                                                 | Opt-in provider, model, custom endpoint when applicable, and API key stored unencrypted in browser localStorage.                                                                             |
+| Offline package                                                     | Public application assets and explicitly selected English OCR assets only.                                                                                                                   |
+| Vercel measurements                                                 | Aggregate page views and browser performance measurements using sanitized public route categories. No custom file-action events or document data.                                            |
+| Hosting requests                                                    | The host receives normal page and asset requests. Public tool paths can appear in hosting logs.                                                                                              |
+
+### Optional AI chat
+
+[Chat with PDF](https://pdf.thedinesh.tech/ai-tools/chat-with-pdf) supports Google Gemini, OpenAI, Anthropic, and custom OpenAI-compatible chat-completions endpoints at public HTTPS addresses. Users supply their own API key and model ID; model access, usage charges, and limits depend on their provider account. A custom endpoint must implement the supported chat-completions protocol and be trusted with the text and key sent to it.
+
+PDF text is extracted in the browser. Each question sends selected excerpts, source filenames and page numbers, the question, recent chat turns, and the key through a text-only server relay. PDFForge application code does not store or log these requests or answers. The selected provider's terms and privacy policy apply. AI answers may be incomplete or incorrect; use the page citations to check the source. Chat needs a network connection and is separate from the local PDF tools.
+
+Connection settings and keys stay in the current tab unless the user chooses **Remember connection on this device**. That opt-in saves the connection unencrypted in localStorage until removed or browser data is cleared; avoid it on shared devices. PDF documents and chat messages are not saved with the connection.
 
 ### Usage and performance measurements
 

@@ -25,13 +25,21 @@ import {
   splitExtractedPages,
   type PdfPageText,
 } from "@/lib/ai/pdf-context";
-import { readGeminiTextStream } from "@/lib/ai/gemini-stream";
+import { readChatTextStream } from "@/lib/ai/chat-stream";
 import { requestPdfChat } from "@/lib/ai/chat-request";
+import {
+  CHAT_PROVIDERS,
+  CONNECTION_STORAGE,
+  LEGACY_KEY_STORAGE,
+  parseSavedConnection,
+  providerLabel,
+  type ChatProvider,
+  type SavedChatConnection,
+} from "@/lib/ai/chat-config";
 import { availablePdfName, parsePdfCitations } from "@/lib/ai/pdf-citations";
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { Modal } from "@/components/ui/modal";
 
-const KEY_STORAGE = "pdfforge:gemini-api-key";
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
@@ -44,9 +52,22 @@ type Message = {
 };
 
 export function ChatWithPdf() {
-  const [keyInput, setKeyInput] = useState("");
-  const [apiKey, setApiKey] = useState("");
+  const [draft, setDraft] = useState<SavedChatConnection>({
+    provider: "gemini",
+    model: "",
+    apiKey: "",
+  });
+  const [connection, setConnection] = useState<SavedChatConnection | null>(
+    null,
+  );
   const [rememberKey, setRememberKey] = useState(false);
+  const connectionReady = Boolean(
+    connection &&
+    connection.provider === draft.provider &&
+    connection.model === draft.model.trim() &&
+    connection.apiKey === draft.apiKey.trim() &&
+    (connection.baseUrl ?? "") === (draft.baseUrl ?? "").trim(),
+  );
   const [documents, setDocuments] = useState<Document[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
@@ -73,10 +94,18 @@ export function ChatWithPdf() {
   useEffect(() => {
     const timer = window.setTimeout(() => {
       try {
-        const stored = window.localStorage.getItem(KEY_STORAGE);
-        if (stored) {
-          setApiKey(stored);
+        const stored = window.localStorage.getItem(CONNECTION_STORAGE);
+        const saved = stored ? parseSavedConnection(stored) : null;
+        if (saved) {
+          setDraft(saved);
+          setConnection(saved);
           setRememberKey(true);
+        } else {
+          const legacy = window.localStorage.getItem(LEGACY_KEY_STORAGE);
+          if (legacy && legacy.length <= 2000) {
+            setDraft({ provider: "gemini", model: "", apiKey: legacy });
+            setRememberKey(true);
+          }
         }
       } catch {
         // Storage can be disabled; the key still works for this tab.
@@ -89,31 +118,63 @@ export function ChatWithPdf() {
     chatEnd.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [messages, asking]);
 
-  function saveKey(event: FormEvent<HTMLFormElement>) {
+  function saveConnection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const key = keyInput.trim();
-    if (key.length < 10) {
-      setError("Enter a valid Gemini API key.");
+    if (asking || reading) return;
+    const saved: SavedChatConnection = {
+      provider: draft.provider,
+      model: draft.model.trim(),
+      apiKey: draft.apiKey.trim(),
+      ...(draft.provider === "compatible"
+        ? { baseUrl: draft.baseUrl?.trim() }
+        : {}),
+    };
+    if (!saved.model || !saved.apiKey) {
+      setError("Enter the model ID and API key for your provider.");
       return;
     }
-    setApiKey(key);
-    setKeyInput("");
+    if (saved.provider === "compatible") {
+      try {
+        const url = new URL(saved.baseUrl ?? "");
+        if (
+          url.protocol !== "https:" ||
+          url.username ||
+          url.password ||
+          url.search ||
+          url.hash
+        )
+          throw new Error("Invalid endpoint");
+        saved.baseUrl = url.href.replace(/\/$/, "");
+      } catch {
+        setError(
+          "Enter a public HTTPS base URL without credentials, query parameters, or a fragment.",
+        );
+        return;
+      }
+    }
+    setConnection(saved);
+    setDraft(saved);
     setError("");
     try {
-      if (rememberKey) window.localStorage.setItem(KEY_STORAGE, key);
-      else window.localStorage.removeItem(KEY_STORAGE);
+      if (rememberKey)
+        window.localStorage.setItem(CONNECTION_STORAGE, JSON.stringify(saved));
+      else window.localStorage.removeItem(CONNECTION_STORAGE);
+      window.localStorage.removeItem(LEGACY_KEY_STORAGE);
     } catch {
       if (rememberKey)
-        setError("The key is active, but this browser could not remember it.");
+        setError(
+          "The connection is active, but this browser could not remember it.",
+        );
     }
   }
 
   function clearKey() {
-    setApiKey("");
-    setKeyInput("");
+    setConnection(null);
+    setDraft((current) => ({ ...current, apiKey: "" }));
     setRememberKey(false);
     try {
-      window.localStorage.removeItem(KEY_STORAGE);
+      window.localStorage.removeItem(CONNECTION_STORAGE);
+      window.localStorage.removeItem(LEGACY_KEY_STORAGE);
     } catch {
       /* storage unavailable */
     }
@@ -122,10 +183,17 @@ export function ChatWithPdf() {
   function changeRememberKey(remember: boolean) {
     setRememberKey(remember);
     try {
-      if (remember && apiKey) window.localStorage.setItem(KEY_STORAGE, apiKey);
-      if (!remember) window.localStorage.removeItem(KEY_STORAGE);
+      if (remember && connectionReady && connection)
+        window.localStorage.setItem(
+          CONNECTION_STORAGE,
+          JSON.stringify(connection),
+        );
+      if (!remember) {
+        window.localStorage.removeItem(CONNECTION_STORAGE);
+        window.localStorage.removeItem(LEGACY_KEY_STORAGE);
+      }
     } catch {
-      if (remember) setError("This browser could not remember the key.");
+      if (remember) setError("This browser could not remember the connection.");
     }
   }
 
@@ -185,7 +253,14 @@ export function ChatWithPdf() {
   async function sendQuestion(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const prompt = question.trim();
-    if (!prompt || !apiKey || asking || reading || activeRequest.current)
+    if (
+      !prompt ||
+      !connectionReady ||
+      !connection ||
+      asking ||
+      reading ||
+      activeRequest.current
+    )
       return;
     const pages = documents.flatMap((document) => document.pages);
     if (!pages.length) return;
@@ -213,7 +288,7 @@ export function ChatWithPdf() {
     setQuestion("");
     setError("");
     setAsking(true);
-    setChatStatus("Asking Gemini...");
+    setChatStatus(`Asking ${providerLabel(connection.provider)}...`);
     let receivedText = false;
     const updateAnswer = (update: (message: Message) => Message) => {
       setMessages((current) =>
@@ -225,7 +300,7 @@ export function ChatWithPdf() {
     try {
       const response = await requestPdfChat(
         {
-          apiKey,
+          ...connection,
           context,
           history: prior,
           question: prompt,
@@ -233,7 +308,7 @@ export function ChatWithPdf() {
         setChatStatus,
         signal,
       );
-      await readGeminiTextStream(
+      await readChatTextStream(
         response,
         (chunk) => {
           if (signal.aborted || activeRequest.current !== controller) return;
@@ -245,6 +320,7 @@ export function ChatWithPdf() {
           }));
         },
         signal,
+        connection.provider,
       );
       if (activeRequest.current === controller)
         updateAnswer((message) => ({ ...message, status: "complete" }));
@@ -267,8 +343,8 @@ export function ChatWithPdf() {
       setError(
         cause instanceof Error && cause.name === "TimeoutError"
           ? receivedText
-            ? "Gemini took too long to finish. The answer shown is incomplete."
-            : "Gemini took too long to respond. Your question is ready to try again."
+            ? "The provider took too long to finish. The answer shown is incomplete."
+            : "The provider took too long to respond. Your question is ready to try again."
           : cause instanceof Error
             ? cause.message
             : "Could not get an answer.",
@@ -295,55 +371,165 @@ export function ChatWithPdf() {
               <KeyRound aria-hidden="true" className="size-5" />
             </span>
             <div>
-              <h2 className="font-semibold">API Key</h2>
+              <h2 className="font-semibold">AI connection</h2>
               <p className="text-sm text-zinc-500">
-                {apiKey ? "Ready" : "Not set"}
+                {connectionReady ? "Ready" : "Save your settings to connect"}
               </p>
             </div>
           </div>
-          <form className="mt-4 space-y-3" onSubmit={saveKey}>
-            <label className="sr-only" htmlFor="gemini-key">
-              Gemini API key
-            </label>
-            <input
-              id="gemini-key"
-              autoComplete="off"
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-red-500"
-              onChange={(event) => setKeyInput(event.target.value)}
-              placeholder={
-                apiKey ? "Replace Gemini API key" : "Enter Gemini API key..."
-              }
-              type="password"
-              value={keyInput}
-            />
-            <label className="flex items-center gap-2 text-sm text-zinc-700">
-              <input
-                checked={rememberKey}
-                onChange={(event) => changeRememberKey(event.target.checked)}
-                type="checkbox"
-              />
-              Remember key on this device
-            </label>
-            <button
-              className="w-full rounded-xl bg-zinc-950 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
-              disabled={!keyInput.trim()}
-              type="submit"
-            >
-              Save Key
-            </button>
+          <form className="mt-4" onSubmit={saveConnection}>
+            <fieldset className="space-y-3" disabled={asking || reading}>
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium"
+                  htmlFor="chat-provider"
+                >
+                  Provider
+                </label>
+                <select
+                  className="w-full min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
+                  id="chat-provider"
+                  onChange={(event) => {
+                    // Credentials never carry across providers or destinations.
+                    setDraft({
+                      provider: event.target.value as ChatProvider,
+                      model: "",
+                      apiKey: "",
+                    });
+                    setConnection(null);
+                    setError("");
+                  }}
+                  value={draft.provider}
+                >
+                  {CHAT_PROVIDERS.map(({ id, label }) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {draft.provider === "compatible" && (
+                <div>
+                  <label
+                    className="mb-1.5 block text-sm font-medium"
+                    htmlFor="chat-base-url"
+                  >
+                    API base URL
+                  </label>
+                  <input
+                    autoComplete="off"
+                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
+                    id="chat-base-url"
+                    maxLength={2000}
+                    onChange={(event) => {
+                      const baseUrl = event.target.value;
+                      setDraft((current) => ({
+                        ...current,
+                        baseUrl,
+                        apiKey: "",
+                      }));
+                      setConnection(null);
+                    }}
+                    placeholder="https://api.example.com/v1"
+                    required
+                    type="url"
+                    value={draft.baseUrl ?? ""}
+                  />
+                  <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                    Public HTTPS endpoint with streaming Chat Completions
+                    support. Include its API version path; PDFForge adds
+                    /chat/completions.
+                  </p>
+                </div>
+              )}
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium"
+                  htmlFor="chat-model"
+                >
+                  Model ID
+                </label>
+                <input
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
+                  id="chat-model"
+                  maxLength={200}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      model: event.target.value,
+                    }))
+                  }
+                  placeholder="Enter a model ID from your provider"
+                  required
+                  spellCheck={false}
+                  value={draft.model}
+                />
+                <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                  Use any text model your account can access through the
+                  selected API. Availability, usage charges, and limits depend
+                  on your provider.
+                </p>
+              </div>
+              <div>
+                <label
+                  className="mb-1.5 block text-sm font-medium"
+                  htmlFor="chat-api-key"
+                >
+                  API key
+                </label>
+                <input
+                  id="chat-api-key"
+                  autoComplete="off"
+                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
+                  maxLength={2000}
+                  onChange={(event) =>
+                    setDraft((current) => ({
+                      ...current,
+                      apiKey: event.target.value,
+                    }))
+                  }
+                  placeholder="Enter this provider’s API key"
+                  required
+                  type="password"
+                  value={draft.apiKey}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-zinc-700">
+                <input
+                  checked={rememberKey}
+                  onChange={(event) => changeRememberKey(event.target.checked)}
+                  type="checkbox"
+                />
+                Remember connection on this device
+              </label>
+              <button
+                className="w-full rounded-xl bg-zinc-950 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
+                disabled={
+                  !draft.apiKey.trim() ||
+                  !draft.model.trim() ||
+                  (draft.provider === "compatible" && !draft.baseUrl?.trim())
+                }
+                type="submit"
+              >
+                Save connection
+              </button>
+            </fieldset>
           </form>
           <div className="mt-3 flex items-center justify-between text-sm">
-            <a
-              className="underline hover:text-red-700"
-              href="https://aistudio.google.com/app/apikey"
-              rel="noopener noreferrer"
-              target="_blank"
-            >
-              Get API key →
-            </a>
-            {apiKey && (
+            {connectionReady && connection && (
+              <span
+                className="min-w-0 truncate pr-2 text-zinc-500"
+                title={connection.model}
+              >
+                {providerLabel(connection.provider)} · {connection.model}
+              </span>
+            )}
+            {(connection || draft.apiKey || rememberKey) && (
               <button
                 className="text-zinc-500 underline hover:text-red-700"
+                disabled={asking || reading}
                 onClick={clearKey}
                 type="button"
               >
@@ -353,8 +539,8 @@ export function ChatWithPdf() {
           </div>
           {rememberKey && (
             <p className="mt-3 text-xs leading-5 text-zinc-500">
-              Remembered keys are stored unencrypted in this browser. Avoid this
-              option on a shared device.
+              Remembered connections include your API key and are stored
+              unencrypted in this browser. Avoid this option on a shared device.
             </p>
           )}
         </section>
@@ -370,9 +556,7 @@ export function ChatWithPdf() {
           <input
             accept=".pdf,application/pdf"
             className="sr-only"
-            disabled={
-              !apiKey || reading || asking || documents.length >= MAX_FILES
-            }
+            disabled={reading || asking || documents.length >= MAX_FILES}
             id="chat-pdf-files"
             multiple
             onChange={addFiles}
@@ -381,9 +565,7 @@ export function ChatWithPdf() {
           />
           <button
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-medium hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={
-              !apiKey || reading || asking || documents.length >= MAX_FILES
-            }
+            disabled={reading || asking || documents.length >= MAX_FILES}
             onClick={() => fileInput.current?.click()}
             type="button"
           >
@@ -482,8 +664,8 @@ export function ChatWithPdf() {
               />
               <h3 className="mt-5 text-xl font-semibold">Ready to Chat</h3>
               <p className="mt-2 text-zinc-500">
-                {!apiKey
-                  ? "Save your API key to start"
+                {!connectionReady
+                  ? "Choose a provider and save your connection to start"
                   : documents.length
                     ? "Ask a question about your PDFs"
                     : "Upload PDFs to start"}
@@ -507,10 +689,14 @@ export function ChatWithPdf() {
             </p>
           )}
           <p className="mb-3 text-xs leading-5 text-zinc-600">
-            When you ask, selected PDF text, your question, and your API key
-            pass through PDFForge to Google Gemini. The original PDF stays on
-            your device. Answers use selected excerpts and may miss information
-            elsewhere in the files.
+            When you ask, selected PDF text, source names and page numbers, your
+            question, recent chat history, and your API key pass through
+            PDFForge to{" "}
+            {connectionReady && connection
+              ? providerLabel(connection.provider)
+              : "your selected provider"}
+            . The original PDF stays on your device. Answers use selected
+            excerpts and may miss information elsewhere in the files.
           </p>
           <form className="flex gap-2" onSubmit={sendQuestion}>
             <label className="sr-only" htmlFor="pdf-question">
@@ -518,7 +704,9 @@ export function ChatWithPdf() {
             </label>
             <input
               className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-red-500 disabled:opacity-50"
-              disabled={!apiKey || !documents.length || reading || asking}
+              disabled={
+                !connectionReady || !documents.length || reading || asking
+              }
               id="pdf-question"
               maxLength={2000}
               onChange={(event) => setQuestion(event.target.value)}
@@ -545,7 +733,7 @@ export function ChatWithPdf() {
                 className="rounded-xl bg-zinc-950 px-4 text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
                 disabled={
                   !question.trim() ||
-                  !apiKey ||
+                  !connectionReady ||
                   !documents.length ||
                   reading ||
                   asking

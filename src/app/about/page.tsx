@@ -262,12 +262,13 @@ export default function AboutPage() {
                       Optional Chat with PDF
                     </h3>
                     <p className="mt-1">
-                      AI chat uses your Gemini API key. When you ask a question,
-                      selected PDF text, source filenames and page numbers, your
-                      question, recent chat turns, and your key pass through
-                      PDFForge to Google Gemini. The original PDF file stays on
-                      your device. AI answers can be incomplete or incorrect;
-                      check them against the source pages.
+                      AI chat uses your choice of provider, model, and API key.
+                      When you ask a question, selected PDF text, source
+                      filenames and page numbers, your question, recent chat
+                      turns, and your key pass through PDFForge to your selected
+                      AI provider. The original PDF file stays on your device.
+                      AI answers can be incomplete or incorrect; check them
+                      against the source pages.
                     </p>
                   </div>
                   <p className="mt-4">

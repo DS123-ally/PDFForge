@@ -55,7 +55,7 @@ describe("privacy persistence policy", () => {
     expect(persistencePolicy.analytics).toBe(false);
     expect(persistencePolicy.cookies).toBe(false);
     expect(persistencePolicy.recipeSettings).toBe("opt-in");
-    expect(persistencePolicy.geminiApiKey).toBe("opt-in");
+    expect(persistencePolicy.aiConnections).toBe("opt-in");
   });
 });
 

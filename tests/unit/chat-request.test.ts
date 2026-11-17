@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requestPdfChat } from "@/lib/ai/chat-request";
+import type { ChatProvider } from "@/lib/ai/chat-config";
 
 const body = {
+  provider: "gemini" as ChatProvider,
+  model: "user-selected-model",
   apiKey: "test-key-for-request",
   context: "[report.pdf, page 1]\nRevenue was 42.",
   history: [],

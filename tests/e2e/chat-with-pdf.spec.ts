@@ -5,7 +5,14 @@ import { expect, test, type Page } from "./local-test";
 type ChatMock = {
   mode: "complete" | "stream" | "waiting" | "busy";
   answer: string;
-  requests: Array<{ context: string; question: string }>;
+  requests: Array<{
+    context: string;
+    question: string;
+    provider: string;
+    model: string;
+    apiKey: string;
+    baseUrl?: string;
+  }>;
   copied: string[];
   cancelled: number;
   emit: (text: string) => void;
@@ -19,7 +26,7 @@ declare global {
 
 test.use({ serviceWorkers: "block" });
 test.beforeEach(async ({ page }) => {
-  // Never contact the real Gemini service, even if the client mock is bypassed.
+  // Never contact a real AI service, even if the client mock is bypassed.
   await page.route("**/api/chat-with-pdf", (route) => route.abort());
   await page.addInitScript(() => {
     const state: ChatMock = (window.__pdfChatTest = {
@@ -42,7 +49,8 @@ test.beforeEach(async ({ page }) => {
     const nativeFetch = window.fetch.bind(window);
     window.fetch = async (input, options) => {
       if (input !== "/api/chat-with-pdf") return nativeFetch(input, options);
-      state.requests.push(JSON.parse(String(options?.body)));
+      const body = JSON.parse(String(options?.body));
+      state.requests.push(body);
       if (state.mode === "busy")
         return Response.json({ error: "Gemini is busy" }, { status: 503 });
       if (state.mode === "waiting")
@@ -64,17 +72,45 @@ test.beforeEach(async ({ page }) => {
               );
             state.emit = (text) => {
               if (open)
-                frame({
-                  event_type: "step.delta",
-                  delta: { type: "text", text },
-                });
+                frame(
+                  body.provider === "anthropic"
+                    ? {
+                        type: "content_block_delta",
+                        delta: { type: "text_delta", text },
+                      }
+                    : body.provider === "openai" ||
+                        body.provider === "compatible"
+                      ? {
+                          choices: [
+                            {
+                              index: 0,
+                              delta: { content: text },
+                              finish_reason: null,
+                            },
+                          ],
+                        }
+                      : {
+                          event_type: "step.delta",
+                          delta: { type: "text", text },
+                        },
+                );
             };
             state.finish = () => {
               if (!open) return;
-              frame({
-                event_type: "interaction.completed",
-                interaction: { status: "completed" },
-              });
+              frame(
+                body.provider === "anthropic"
+                  ? { type: "message_stop" }
+                  : body.provider === "openai" || body.provider === "compatible"
+                    ? {
+                        choices: [
+                          { index: 0, delta: {}, finish_reason: "stop" },
+                        ],
+                      }
+                    : {
+                        event_type: "interaction.completed",
+                        interaction: { status: "completed" },
+                      },
+              );
               open = false;
               controller.close();
             };
@@ -117,15 +153,28 @@ async function sourcePdf(green = false) {
   return Buffer.from(await pdf.save());
 }
 
-async function setupChat(page: Page, duplicate = false) {
+async function setupChat(
+  page: Page,
+  duplicate = false,
+  provider = "gemini",
+  model = "my-own-text-model",
+) {
   await page.goto("/ai-tools/chat-with-pdf");
   await expect(
     page.getByRole("button", { name: "Find a tool", exact: true }),
   ).toBeEnabled();
+  await page.getByLabel("Provider", { exact: true }).selectOption(provider);
+  if (provider === "compatible")
+    await page
+      .getByLabel("API base URL", { exact: true })
+      .fill("https://api.example.com/v1");
+  await page.getByLabel("Model ID", { exact: true }).fill(model);
   await page
-    .getByLabel("Gemini API key", { exact: true })
+    .getByLabel("API key", { exact: true })
     .fill("fake-key-for-browser-test");
-  await page.getByRole("button", { name: "Save Key", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Save connection", exact: true })
+    .click();
   const files = [
     {
       name: "report.pdf",
@@ -268,7 +317,9 @@ test("Stop cancels an overload retry and restores a question with no answer", as
     window.__pdfChatTest.mode = "busy";
   });
   await ask(page);
-  await expect(page.getByText(/Gemini is busy. Retrying in/)).toBeVisible();
+  await expect(
+    page.getByText(/Google Gemini is busy. Retrying in/),
+  ).toBeVisible();
   await page
     .getByRole("button", { name: "Stop generating", exact: true })
     .click();
@@ -291,3 +342,39 @@ test("Stop cancels an overload retry and restores a question with no answer", as
     1,
   );
 });
+
+for (const provider of ["openai", "anthropic", "compatible"]) {
+  test(`uses the selected ${provider} model, streams text, and keeps answer controls`, async ({
+    page,
+  }) => {
+    const model = "account/my-future-model-v99";
+    await setupChat(page, false, provider, model);
+    await ask(page);
+    await expect(
+      page.getByRole("button", { name: "Copy answer", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", {
+        name: "Open report.pdf, page 3",
+        exact: true,
+      }),
+    ).toBeVisible();
+    const requests = await page.evaluate(() => window.__pdfChatTest.requests);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({
+      provider,
+      model,
+      apiKey: "fake-key-for-browser-test",
+    });
+    expect(requests[0].baseUrl).toBe(
+      provider === "compatible" ? "https://api.example.com/v1" : undefined,
+    );
+    await page
+      .getByLabel("Provider", { exact: true })
+      .selectOption(provider === "openai" ? "anthropic" : "openai");
+    await expect(page.getByLabel("API key", { exact: true })).toHaveValue("");
+    await expect(
+      page.getByRole("textbox", { name: "Ask a question", exact: true }),
+    ).toBeDisabled();
+  });
+}

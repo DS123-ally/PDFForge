@@ -36,7 +36,7 @@ test("privacy policy distinguishes local processing from optional AI chat", asyn
     aiDisclosure.getByRole("link", { name: "Chat with PDF", exact: true }),
   ).toHaveAttribute("href", "/ai-tools/chat-with-pdf");
   await expect(aiDisclosure).toContainText(
-    "selected text excerpts, source filenames and page numbers, your question, recent chat turns, and the Gemini API key you entered pass through a PDFForge server request to Google Gemini.",
+    "selected text excerpts, source filenames and page numbers, your question, recent chat turns, and the API key you entered pass through a PDFForge server request to your selected AI provider.",
   );
   await expect(aiDisclosure).toContainText(
     "The original PDF bytes are not sent.",
@@ -45,10 +45,13 @@ test("privacy policy distinguishes local processing from optional AI chat", asyn
     "The application does not store or log these requests or answers.",
   );
   await expect(aiDisclosure).toContainText(
-    "Your key stays in this tab unless you select Remember key on this device.",
+    "You can use Google Gemini, OpenAI, Anthropic, or a custom OpenAI-compatible endpoint at a public HTTPS address.",
   );
   await expect(aiDisclosure).toContainText(
-    "That option stores the key unencrypted in browser localStorage until you remove it or clear browser data.",
+    "Your connection stays in this tab unless you choose to remember this connection.",
+  );
+  await expect(aiDisclosure).toContainText(
+    "That option stores the provider, model, custom endpoint when applicable, and API key unencrypted in browser localStorage until you remove the connection or clear browser data.",
   );
 });
 

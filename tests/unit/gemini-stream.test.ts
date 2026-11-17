@@ -11,6 +11,7 @@ function chunkedResponse(chunks: string[]) {
         controller.close();
       },
     }),
+    { headers: { "Content-Type": "text/event-stream" } },
   );
 }
 
@@ -55,6 +56,7 @@ describe("Gemini event stream", () => {
           cancelled = true;
         },
       }),
+      { headers: { "Content-Type": "text/event-stream" } },
     );
     const controller = new AbortController();
     const pending = readGeminiTextStream(response, () => {}, controller.signal);
@@ -88,7 +90,9 @@ describe("Gemini event stream", () => {
 
   it("preserves timeout reasons while releasing an unfinished stream", async () => {
     const controller = new AbortController();
-    const response = new Response(new ReadableStream());
+    const response = new Response(new ReadableStream(), {
+      headers: { "Content-Type": "text/event-stream" },
+    });
     const pending = readGeminiTextStream(response, () => {}, controller.signal);
     const timedOut = expect(pending).rejects.toMatchObject({
       name: "TimeoutError",

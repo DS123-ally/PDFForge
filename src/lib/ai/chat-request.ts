@@ -1,4 +1,6 @@
-type PdfChatRequest = {
+import { providerLabel, type ChatConnection } from "@/lib/ai/chat-config";
+
+type PdfChatRequest = ChatConnection & {
   apiKey: string;
   context: string;
   history: Array<{ role: "user" | "model"; text: string }>;
@@ -34,9 +36,12 @@ export async function requestPdfChat(
   signal: AbortSignal,
 ) {
   const serialized = JSON.stringify(body);
+  const provider = providerLabel(body.provider);
   for (let attempt = 0; attempt < 3; attempt += 1) {
     signal.throwIfAborted();
-    onStatus(attempt === 0 ? "Asking Gemini..." : "Trying Gemini again...");
+    onStatus(
+      attempt === 0 ? `Asking ${provider}...` : `Trying ${provider} again...`,
+    );
     const response = await fetch("/api/chat-with-pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -50,7 +55,7 @@ export async function requestPdfChat(
     const message =
       typeof result?.error === "string"
         ? result.error
-        : "Could not get an answer from Gemini. Please try again.";
+        : `Could not get an answer from ${provider}. Please try again.`;
     const retryAfter = retryAfterMs(response.headers.get("Retry-After"));
     if (response.status !== 503 || attempt === 2 || retryAfter > 30_000) {
       throw new Error(message);
@@ -60,9 +65,9 @@ export async function requestPdfChat(
       retryAfter,
     );
     onStatus(
-      `Gemini is busy. Retrying in ${Math.ceil(delay / 1000)} seconds (${attempt + 1} of 2)...`,
+      `${provider} is busy. Retrying in ${Math.ceil(delay / 1000)} seconds (${attempt + 1} of 2)...`,
     );
     await waitForRetry(delay, signal);
   }
-  throw new Error("Gemini is still busy. Please try again in a minute.");
+  throw new Error(`${provider} is still busy. Please try again in a minute.`);
 }

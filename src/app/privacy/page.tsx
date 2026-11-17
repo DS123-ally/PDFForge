@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <ContentPage
       eyebrow="Privacy policy"
-      intro="PDFForge's standard tools process documents locally. Chat with PDF is an optional Gemini feature that sends selected document text and your question through PDFForge to Google. This policy describes the product behaviour as of 16 November 2026."
+      intro="PDFForge's standard tools process documents locally. Optional Chat with PDF sends selected document text and your question through PDFForge to the AI provider you choose. This policy describes the product behaviour as of 17 November 2026."
       title="Your PDF files stay on this device"
     >
       <section>
@@ -48,17 +48,26 @@ export default function PrivacyPage() {
           <Link href="/ai-tools/chat-with-pdf">Chat with PDF</Link> extracts
           selectable text in your browser. When you ask a question, selected
           text excerpts, source filenames and page numbers, your question,
-          recent chat turns, and the Gemini API key you entered pass through a
-          PDFForge server request to Google Gemini. The original PDF bytes are
-          not sent. The application does not store or log these requests or
-          answers. Google processes this data under its own terms and privacy
-          policy. Answers may omit content outside the selected excerpts.
+          recent chat turns, and the API key you entered pass through a PDFForge
+          server request to your selected AI provider. The original PDF bytes
+          are not sent. The application does not store or log these requests or
+          answers. Your selected provider processes this data under its own
+          terms and privacy policy. Answers may omit content outside the
+          selected excerpts.
         </p>
         <p className="mt-4">
-          Your key stays in this tab unless you select Remember key on this
-          device. That option stores the key unencrypted in browser localStorage
-          until you remove it or clear browser data. Do not use it on a shared
-          device.
+          You can use Google Gemini, OpenAI, Anthropic, or a custom
+          OpenAI-compatible endpoint at a public HTTPS address. You choose the
+          model ID; availability, usage charges, and limits depend on your
+          provider account. Only use a custom endpoint you trust with the text
+          and key you send.
+        </p>
+        <p className="mt-4">
+          Your connection stays in this tab unless you choose to remember this
+          connection. That option stores the provider, model, custom endpoint
+          when applicable, and API key unencrypted in browser localStorage until
+          you remove the connection or clear browser data. Do not use it on a
+          shared device.
         </p>
       </section>
       <section>
@@ -101,9 +110,10 @@ export default function PrivacyPage() {
           sessionStorage are not used for documents. If you opt in on PDF
           Workflows, this browser may store step settings only (never PDFs,
           filenames, or passwords) under a non-document localStorage key. Chat
-          with PDF can store your Gemini API key when you choose Remember key.
-          The service worker may cache the public app shell, build-verified app
-          assets and explicitly selected English OCR assets only.
+          with PDF can store your AI connection settings and API key when you
+          choose to remember the connection. The service worker may cache the
+          public app shell, build-verified app assets and explicitly selected
+          English OCR assets only.
         </p>
       </section>
       <section>
