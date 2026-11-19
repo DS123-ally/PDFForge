@@ -142,3 +142,85 @@ test("workspace search and the command palette still open advanced tools", async
     ),
   ).toBe(true);
 });
+
+test("every tool search understands the same everyday tasks", async ({
+  page,
+}) => {
+  await page.goto("/tools");
+  await page
+    .getByRole("searchbox", { name: "Search PDF tools" })
+    .fill("JPG to PDF");
+  await expect(
+    page.getByRole("region", { name: "Main tools" }).getByRole("link"),
+  ).toHaveCount(1);
+  await expect(page.getByRole("link", { name: /Images to PDF/ })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(
+    page.getByRole("region", { name: "Main tools" }).getByRole("link"),
+  ).toHaveCount(10);
+
+  await page.goto("/workspace");
+  const hubSearch = page.getByRole("searchbox", {
+    name: "Filter workspace tools",
+  });
+  await hubSearch.fill("join PDFs");
+  await expect(
+    page.getByRole("link", { name: "Open Merge PDF", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Security", exact: true }).click();
+  await expect(
+    page.getByText("No tools match your search.", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(hubSearch).toHaveValue("");
+  await expect(
+    page.getByRole("button", { name: "All", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+
+  await page
+    .getByRole("link", { name: "Combine PDFs with Merge PDF", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/workspace#merge-pdf$/);
+  const rail = page.getByRole("navigation", {
+    name: "Choose a workspace tool",
+  });
+  await rail
+    .getByRole("searchbox", { name: "Filter tools" })
+    .fill("JPG to PDF");
+  await expect(rail.getByRole("link")).toHaveCount(1);
+  await expect(
+    rail.getByRole("link", { name: "Images to PDF", exact: true }),
+  ).toBeVisible();
+  await rail.getByRole("button", { name: "Clear tool search" }).click();
+  await expect(rail.getByRole("link")).toHaveCount(tools.length);
+
+  await page.getByRole("button", { name: "Find a tool", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Find a tool" });
+  await dialog.getByRole("combobox").fill("reduce size");
+  await expect(dialog.getByRole("option")).toHaveCount(1);
+  await expect(dialog.getByRole("option")).toContainText("Compress PDF");
+  await dialog.getByRole("combobox").press("Enter");
+  await expect(page).toHaveURL(/\/workspace#compress-pdf$/);
+});
+
+test("quick tasks open the intended tools on a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/workspace");
+  const quickStart = page.getByRole("region", {
+    name: "What would you like to do?",
+  });
+  await expect(quickStart.getByRole("link")).toHaveCount(4);
+  await quickStart
+    .getByRole("link", { name: "Sign a document with Annotate and Sign PDF" })
+    .click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Annotate and Sign PDF" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+});

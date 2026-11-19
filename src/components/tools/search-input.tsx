@@ -17,7 +17,7 @@ export function SearchInput({ value, onChange }: SearchInputProps) {
       <input
         className="min-h-12 w-full rounded-xl border border-zinc-300 bg-white pr-4 pl-12 text-base focus-visible:outline-2 focus-visible:outline-red-600"
         onChange={onChange}
-        placeholder="Search PDF tools"
+        placeholder="Try “join PDFs”, “reduce size”, or a tool name"
         type="search"
         value={value}
       />

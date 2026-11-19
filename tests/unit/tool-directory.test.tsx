@@ -107,4 +107,39 @@ describe("ToolDirectory", () => {
       "/tools/private-recipes",
     );
   });
+
+  it("finds everyday tasks and clears both the category and query in one action", async () => {
+    const user = userEvent.setup();
+    render(<ToolDirectory />);
+    const search = screen.getByRole("searchbox", { name: "Search PDF tools" });
+    await user.type(search, "join PDFs");
+    expect(screen.getByRole("link", { name: /Merge PDF/ })).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `1 of ${tools.length} tools match`,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Security" }));
+    expect(
+      screen.getByRole("heading", { name: "No tools match" }),
+    ).toBeInTheDocument();
+    expect(window.location.hash).toBe("#Security");
+    await user.click(screen.getByRole("button", { name: "Clear filters" }));
+    expect(search).toHaveValue("");
+    expect(window.location.hash).toBe("");
+    expect(screen.getByRole("button", { name: "All" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("status")).toHaveTextContent(
+      `${tools.length} tools available`,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Clear filters" }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole("region", { name: "Main tools" })).getAllByRole(
+        "link",
+      ),
+    ).toHaveLength(10);
+  });
 });

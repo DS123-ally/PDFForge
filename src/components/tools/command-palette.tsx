@@ -10,12 +10,12 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { toolsInDisplayOrder } from "@/config/tools";
 import {
   selectedToolClassName,
   ToolIconBadge,
 } from "@/components/tools/tool-icon-badge";
 import { getWorkspaceHref } from "@/lib/privacy/tool-location";
+import { searchTools } from "@/lib/tools/search-tools";
 import { cn } from "@/lib/utils";
 
 type CommandPaletteProps = {
@@ -41,12 +41,9 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const id = useId();
-  const searchTerms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
-  const matches = toolsInDisplayOrder.filter((tool) => {
-    const text =
-      `${tool.title} ${tool.slug} ${tool.category} ${tool.shortDescription} ${tool.description}`.toLowerCase();
-    return searchTerms.every((term) => text.includes(term));
-  });
+  const matches = searchTools(query);
+  const shortcut =
+    hydrated && /Mac|iPhone|iPad/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
   const selectedIndex = Math.min(activeIndex, Math.max(0, matches.length - 1));
 
   const close = useCallback(() => {
@@ -125,7 +122,7 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
         <Search aria-hidden="true" className="size-4" />
         <span className="hidden sm:inline">Find a tool</span>
         <kbd className="hidden rounded border border-zinc-200 px-1.5 py-0.5 text-[10px] text-zinc-500 sm:inline">
-          Ctrl K
+          {shortcut}
         </kbd>
       </button>
       <dialog
@@ -174,7 +171,8 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
           Find a tool
         </h2>
         <p className="sr-only" id={`${id}-description`}>
-          Search tools or categories. Use arrow keys and Enter to open a tool.
+          Search tools, categories, or tasks such as join PDFs or reduce size.
+          Use arrow keys and Enter to open a tool.
         </p>
         <div className="flex items-center gap-3 border-b border-stone-200 px-4 py-3 focus-within:border-stone-400 sm:px-5">
           <Search

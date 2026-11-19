@@ -5,18 +5,19 @@ import { useEffect, useMemo, useState } from "react";
 import { CategoryFilters } from "@/components/tools/category-filters";
 import { SearchInput } from "@/components/tools/search-input";
 import { ToolCollections } from "@/components/tools/tool-collections";
+import { ToolSearchFeedback } from "@/components/tools/tool-search-feedback";
 import { BetaBadge } from "@/components/ui/beta-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   toolCategories,
   toolCollections,
-  tools,
   type ToolCategory,
 } from "@/config/tools";
 import {
   getToolsCategoryHref,
   readToolsCategory,
 } from "@/lib/privacy/tool-location";
+import { searchTools } from "@/lib/tools/search-tools";
 
 type Category = "All" | ToolCategory;
 
@@ -66,18 +67,10 @@ export function ToolDirectory({
   }, [category, query]);
 
   const filteredTools = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
-
-    return tools.filter((tool) => {
-      const categoryMatches = category === "All" || tool.category === category;
-      const searchMatches =
-        !normalized ||
-        `${tool.title} ${tool.shortDescription} ${tool.category}`
-          .toLocaleLowerCase()
-          .includes(normalized);
-
-      return categoryMatches && searchMatches;
-    });
+    const matches = searchTools(query);
+    return matches.filter(
+      (tool) => category === "All" || tool.category === category,
+    );
   }, [category, query]);
 
   return (
@@ -109,7 +102,7 @@ export function ToolDirectory({
           </a>
         ))}
       </nav>
-      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:items-center">
+      <div className="grid gap-4 xl:grid-cols-[minmax(16rem,1fr)_auto] xl:items-center">
         <SearchInput
           onChange={(event) => setQuery(event.target.value)}
           value={query}
@@ -126,6 +119,15 @@ export function ToolDirectory({
           }}
         />
       </div>
+      <ToolSearchFeedback
+        count={filteredTools.length}
+        filtered={category !== "All" || Boolean(query.trim())}
+        onClear={() => {
+          setCategory("All");
+          setQuery("");
+          window.history.replaceState(null, "", getToolsCategoryHref("All"));
+        }}
+      />
       {filteredTools.length ? (
         <div className="mt-10">
           <ToolCollections tools={filteredTools} />

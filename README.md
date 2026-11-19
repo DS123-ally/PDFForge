@@ -37,6 +37,8 @@ The workspace includes a searchable tool list, a document and results area, tool
 
 Use **Find a tool**, **Ctrl+K**, or **⌘K** to search by name, category, or description. Use arrow keys to select a result, **Enter** to open it, and **Escape** to close the search.
 
+Search also understands tasks such as **join PDFs**, **reduce size**, **JPG to PDF**, and **sign PDF** across the directory, workspace, sidebar, and tool picker. The workspace offers four quick task shortcuts. Filtered lists show a result count and a **Clear filters** action. Search text stays in memory and is never saved or added to the URL.
+
 Selected documents are temporary. Reloading the page or switching tools does not restore your files or unfinished work.
 
 ## V1 tool catalog
