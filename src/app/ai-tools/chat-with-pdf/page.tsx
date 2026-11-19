@@ -4,11 +4,22 @@ import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 import { ChatWithPdf } from "@/components/tools/chat-with-pdf";
 
+const path = "/ai-tools/chat-with-pdf";
+const title = "Chat with PDF using your own AI model";
+const description =
+  "Ask questions about up to 10 PDFs, copy answers, and open cited pages. Use your own AI provider, model, and API key.";
+
 export const metadata: Metadata = {
-  title: "Chat with PDF",
-  description:
-    "Ask questions about PDF text with your choice of AI provider, model, and API key.",
-  robots: { index: false, follow: false },
+  title,
+  description,
+  alternates: { canonical: path },
+  openGraph: {
+    title,
+    description,
+    url: path,
+    siteName: "PDFForge",
+    type: "website",
+  },
 };
 
 export default function ChatWithPdfPage() {
@@ -35,7 +46,9 @@ export default function ChatWithPdfPage() {
           Chat with PDF
         </h1>
         <p className="mt-2 max-w-3xl text-zinc-600">
-          Upload up to 10 PDFs, then ask questions about their selectable text.
+          Choose up to 10 PDFs with selectable text. When you ask a question,
+          your AI provider receives your question and text from the documents.
+          Click a citation to open the source page.
         </p>
         <ChatWithPdf />
       </main>

@@ -37,6 +37,7 @@ describe("indexable routes", () => {
     expect(indexablePaths).toContain("/");
     expect(indexablePaths).toContain("/tools");
     expect(indexablePaths).toContain("/privacy");
+    expect(indexablePaths).toContain("/ai-tools/chat-with-pdf");
     expect(indexablePaths).toContain("/about");
     expect(indexablePaths).toContain("/compare/ilovepdf");
     expect(indexablePaths).toContain("/compare/smallpdf");

@@ -22,6 +22,7 @@ export const indexablePaths = [
   "/",
   "/tools",
   "/privacy",
+  "/ai-tools/chat-with-pdf",
   "/about",
   ...comparisons.map((page) => `/compare/${page.slug}`),
   ...industries.map((page) => `/for/${page.slug}`),
