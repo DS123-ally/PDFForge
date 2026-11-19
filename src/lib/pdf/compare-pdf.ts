@@ -1,4 +1,9 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
+import { throwIfAborted, yieldToBrowser } from "@/lib/performance/job-queue";
+import {
+  alignComparisonPages,
+  type ComparisonPagePair,
+} from "./align-comparison-pages";
 
 export const comparisonLimits = {
   maxPages: 200,
@@ -12,8 +17,7 @@ export type TextDiffPart = {
   text: string;
 };
 
-export type ComparedPage = {
-  pageNumber: number;
+export type ComparedPage = ComparisonPagePair & {
   status:
     "text-unchanged" | "text-changed" | "added" | "removed" | "not-checked";
   dimensionsChanged: boolean;
@@ -40,7 +44,11 @@ export async function comparePdfDocuments(
   right: PDFDocumentProxy,
   options: {
     signal?: AbortSignal;
-    onProgress?: (completed: number, total: number) => void;
+    onProgress?: (
+      completed: number,
+      total: number,
+      phase: "reading" | "comparing",
+    ) => void;
   } = {},
 ): Promise<PdfComparison> {
   const total = Math.max(left.numPages, right.numPages);
@@ -50,21 +58,50 @@ export async function comparePdfDocuments(
     );
   }
   let characters = 0;
-  const pages: ComparedPage[] = [];
-  for (let pageNumber = 1; pageNumber <= total; pageNumber += 1) {
-    checkCancelled(options.signal);
-    const a =
-      pageNumber <= left.numPages ? await readPage(left, pageNumber) : null;
-    checkCancelled(options.signal);
-    const b =
-      pageNumber <= right.numPages ? await readPage(right, pageNumber) : null;
-    checkCancelled(options.signal);
-    characters += (a?.text.length ?? 0) + (b?.text.length ?? 0);
+  const leftPages: PageContent[] = [];
+  const rightPages: PageContent[] = [];
+  async function collect(
+    document: PDFDocumentProxy,
+    number: number,
+    into: PageContent[],
+  ) {
+    if (number > document.numPages) return;
+    throwIfAborted(options.signal);
+    const page = await readPage(document, number);
+    throwIfAborted(options.signal);
+    characters += page.text.length;
     if (characters > comparisonLimits.maxCharacters) {
       throw new PdfComparisonError(
         "These documents contain too much text for a local comparison. Split them into smaller PDFs.",
       );
     }
+    into.push(page);
+  }
+  for (let n = 1; n <= total; n++) {
+    await collect(left, n, leftPages);
+    await collect(right, n, rightPages);
+    options.onProgress?.(
+      leftPages.length + rightPages.length,
+      left.numPages + right.numPages,
+      "reading",
+    );
+    await yieldToBrowser(options.signal);
+  }
+
+  const pairs = await alignComparisonPages(
+    leftPages,
+    rightPages,
+    options.signal,
+  );
+  const pages: ComparedPage[] = [];
+  for (const pair of pairs) {
+    throwIfAborted(options.signal);
+    const a =
+      pair.leftPageNumber === null ? null : leftPages[pair.leftPageNumber - 1];
+    const b =
+      pair.rightPageNumber === null
+        ? null
+        : rightPages[pair.rightPageNumber - 1];
     const status: ComparedPage["status"] = !a
       ? "added"
       : !b
@@ -74,9 +111,12 @@ export async function comparePdfDocuments(
           : a.text === b.text
             ? "text-unchanged"
             : "text-changed";
-    const { parts, limited } = diffPageText(a?.text ?? "", b?.text ?? "");
+    const { parts, limited } =
+      status === "not-checked"
+        ? { parts: [], limited: false }
+        : diffPageText(a?.text ?? "", b?.text ?? "");
     pages.push({
-      pageNumber,
+      ...pair,
       status,
       dimensionsChanged: Boolean(
         a &&
@@ -87,11 +127,10 @@ export async function comparePdfDocuments(
       diff: parts,
       limited,
     });
-    options.onProgress?.(pageNumber, total);
-    // Yield to paint and allow cancellation between pages.
-    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    options.onProgress?.(pages.length, pairs.length, "comparing");
+    await yieldToBrowser(options.signal);
   }
-  checkCancelled(options.signal);
+  throwIfAborted(options.signal);
   return {
     leftPageCount: left.numPages,
     rightPageCount: right.numPages,
@@ -99,7 +138,12 @@ export async function comparePdfDocuments(
   };
 }
 
-async function readPage(document: PDFDocumentProxy, pageNumber: number) {
+type PageContent = { text: string; width: number; height: number };
+
+async function readPage(
+  document: PDFDocumentProxy,
+  pageNumber: number,
+): Promise<PageContent> {
   const page = await document.getPage(pageNumber);
   try {
     const viewport = page.getViewport({ scale: 1 });
@@ -181,9 +225,4 @@ export function diffPageText(
     }
   }
   return { parts, limited: false };
-}
-
-function checkCancelled(signal?: AbortSignal) {
-  if (signal?.aborted)
-    throw new DOMException("Comparison cancelled.", "AbortError");
 }

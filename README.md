@@ -62,7 +62,7 @@ These 10 tools appear first on the homepage, in the directory, workspace, and to
 
 ### Advanced tools
 
-Check the guide in each workspace before processing. For example, Compare PDF pairs pages by position, and OCR results and converted layouts need review.
+Check the guide in each workspace before processing. For example, Compare PDF uses selectable text to line up pages after insertions and deletions. Scans and repeated pages may need visual review.
 
 | Category     | Tools                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -178,7 +178,7 @@ The fragment in `/workspace#merge-pdf` is not sent in the HTTP request; public p
 | OCR and scanning             | The bundled OCR language is **English**. Scan Document supports local image capture/import and perspective correction. OCR can miss text or produce incorrect matches.                                                                                                                             |
 | Redaction and privacy review | Pattern detection can produce false positives and miss sensitive information. Accepted redactions rasterize affected pages and lose their original searchable text and interactive structure. Review the downloaded output.                                                                        |
 | Cropping                     | A page-box crop can leave hidden content outside the visible box. Picture cropping reconstructs the chosen area. Cropping and ordinary annotation overlays are not redaction.                                                                                                                      |
-| PDF comparison               | Compares matching page numbers and selectable text; it does not align inserted/reordered pages or run OCR. Textless pages are **Text not checked**. Equal text does not establish visual equality. Limit: 200 pages and 50 MB per PDF.                                                             |
+| PDF comparison               | Aligns pages in order using matching text and shows insertions and deletions separately. Ambiguous sections fall back to page order. Paired scans are **Text not checked**; no OCR or move detection runs. Equal text does not establish visual equality. Limit: 200 pages and 50 MB per PDF.      |
 | Annotations and signatures   | Text, highlights, images, and drawn/typed/uploaded signatures are visual overlays. They are not certificate-based digital signatures and may invalidate existing signatures. Text overlays support Latin characters; use an image for other scripts. Limits: 300 pages and 200 overlays.           |
 | Passwords and flattening     | Protection creates an AES-256 copy. Unlock requires a supplied password and a supported format. Flattening applies to AcroForm fields.                                                                                                                                                             |
 | Repair and integrity         | Repair recovers only pages that can be parsed or rendered. SHA-256/SHA-512 comparisons identify matching bytes; they do not establish authorship or intent.                                                                                                                                        |

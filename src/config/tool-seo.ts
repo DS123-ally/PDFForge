@@ -181,11 +181,11 @@ export const toolSeo: ToolSeoContent[] = [
     metaDescription:
       "Review two PDFs on this device with synchronized page previews and a selectable-text diff. No document uploads or accounts required.",
     intro:
-      "Compare PDF pairs pages by page number and shows additions and removals in selectable text. Synchronized scrolling helps you inspect the rendered pages alongside those changes.",
+      "Compare PDF uses selectable text to line up corresponding pages. See where pages were inserted or removed, then review word changes alongside the original and revised previews.",
     steps: [
       "Select the original and revised PDF.",
       "Compare the documents locally.",
-      "Use shared page navigation and synchronized scrolling to inspect each pair.",
+      "Choose a comparison to see its original and revised page numbers. An added or removed page has a preview on just one side.",
       "Review text changes and visually check scanned pages, images, and layout.",
     ],
     faqs: [
@@ -202,7 +202,7 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "How are inserted pages handled?",
         answer:
-          "Pages are paired by number. Extra pages at the end are marked added or removed. Inserting a page in the middle can shift later comparisons; review neighboring page pairs.",
+          "After a cover is inserted, original page 1 can line up with revised page 2. Small edits remain visible. If only a printed label such as “Page 2” changed, the result says Page label changed. Repeated text, scans, and major rewrites can make matches ambiguous. Check the previews; moved pages are not identified as moves.",
       },
     ],
     relatedSlugs: ["document-integrity", "annotate-pdf", "privacy-inspector"],

@@ -45,6 +45,19 @@ const statusLabels: Record<ComparedPage["status"], string> = {
   "not-checked": "Text not checked",
 };
 
+function pagePairLabel({ leftPageNumber, rightPageNumber }: ComparedPage) {
+  if (leftPageNumber === null) return `Revised page ${rightPageNumber}`;
+  if (rightPageNumber === null) return `Original page ${leftPageNumber}`;
+  if (leftPageNumber === rightPageNumber) return `Page ${leftPageNumber}`;
+  return `Original page ${leftPageNumber} · Revised page ${rightPageNumber}`;
+}
+
+function differenceLabel(page: ComparedPage) {
+  return page.matchedBy === "body-text"
+    ? "Page label changed"
+    : statusLabels[page.status];
+}
+
 export function ComparePdfWorkspace() {
   const [left, setLeft] = useState<File | null>(null);
   const [right, setRight] = useState<File | null>(null);
@@ -53,7 +66,7 @@ export function ComparePdfWorkspace() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [pageNumber, setPageNumber] = useState(1);
+  const [rowNumber, setRowNumber] = useState(1);
   const [zoom, setZoom] = useState(1);
   const [syncScroll, setSyncScroll] = useState(true);
   const [clearSignal, setClearSignal] = useState(0);
@@ -62,11 +75,21 @@ export function ComparePdfWorkspace() {
   const rightScroll = useRef<HTMLDivElement>(null);
   const leftPdf = useLocalPdf(left);
   const rightPdf = useLocalPdf(right);
-  const totalPages = Math.max(
-    leftPdf.document?.numPages ?? 0,
-    rightPdf.document?.numPages ?? 0,
-  );
-  const selectedPage = Math.min(pageNumber, Math.max(1, totalPages));
+  const leftCount = leftPdf.document?.numPages ?? 0;
+  const rightCount = rightPdf.document?.numPages ?? 0;
+  const rowCount = result?.pages.length ?? Math.max(leftCount, rightCount);
+  const row = Math.min(rowNumber, Math.max(1, rowCount));
+  const currentDiff = result?.pages[row - 1];
+  const leftPreviewPage = currentDiff
+    ? currentDiff.leftPageNumber
+    : row <= leftCount
+      ? row
+      : null;
+  const rightPreviewPage = currentDiff
+    ? currentDiff.rightPageNumber
+    : row <= rightCount
+      ? row
+      : null;
 
   const resetResult = useCallback(() => {
     controller.current?.abort();
@@ -75,7 +98,7 @@ export function ComparePdfWorkspace() {
     setResult(null);
     setError("");
     setMessage("");
-    setPageNumber(1);
+    setRowNumber(1);
   }, []);
   const onLeft = useCallback(
     (files: LocalUploadedFile[]) => {
@@ -121,23 +144,28 @@ export function ComparePdfWorkspace() {
     setBusy(true);
     setResult(null);
     setError("");
-    setMessage("Reading document text locally…");
+    setMessage("");
     try {
       const comparison = await job.run(
         [left, right],
         "compare",
-        () =>
+        ({ signal, report }) =>
           comparePdfDocuments(leftPdf.document!, rightPdf.document!, {
-            signal: active.signal,
-            onProgress: (completed, total) => {
-              if (!active.signal.aborted)
-                setMessage(`Compared ${completed} of ${total} pages`);
-            },
+            signal,
+            onProgress: (completed, total, phase) =>
+              report(
+                completed,
+                total,
+                phase === "reading"
+                  ? `Reading document text: ${completed} of ${total} pages`
+                  : `Comparing aligned pages: ${completed} of ${total}`,
+              ),
           }),
         active,
       );
       if (!comparison) return;
       if (!active.signal.aborted) {
+        setRowNumber(1);
         setResult(comparison);
         setMessage(
           "Comparison complete. Review both rendered pages for visual changes.",
@@ -178,16 +206,18 @@ export function ComparePdfWorkspace() {
       target.scrollLeft = leftOffset;
   }
 
-  const currentDiff = result?.pages[selectedPage - 1];
-  const changed =
-    result?.pages.filter(
-      (entry) =>
-        entry.status === "text-changed" ||
-        entry.status === "added" ||
-        entry.status === "removed",
-    ).length ?? 0;
-  const unchecked =
-    result?.pages.filter((entry) => entry.status === "not-checked").length ?? 0;
+  const counts = {
+    added: 0,
+    removed: 0,
+    "text-changed": 0,
+    "text-unchanged": 0,
+    "not-checked": 0,
+  };
+  let labelChanges = 0;
+  for (const entry of result?.pages ?? []) {
+    counts[entry.status]++;
+    if (entry.matchedBy === "body-text") labelChanges++;
+  }
 
   return (
     <div className="space-y-5">
@@ -217,12 +247,14 @@ export function ComparePdfWorkspace() {
         <div className="space-y-4">
           <h2 className="font-semibold">Comparison options</h2>
           <p className="text-sm leading-6 text-zinc-600">
-            Compare matching page numbers using selectable text. Pages are not
-            automatically aligned when pages are inserted or reordered. Up to
-            200 pages and 50 MB per PDF.
+            Pages with matching text line up even when a page is inserted or
+            removed. Pages without a reliable text match are paired in order. Up
+            to 200 pages and 50 MB per PDF.
           </p>
           <Button
-            disabled={!leftPdf.document || !rightPdf.document || busy}
+            disabled={
+              !leftPdf.document || !rightPdf.document || busy || job.busy
+            }
             onClick={() => void compare()}
             type="button"
           >
@@ -263,21 +295,20 @@ export function ComparePdfWorkspace() {
               <option value={2}>200%</option>
             </select>
           </label>
-          {totalPages > 0 ? (
+          {rowCount > 0 ? (
             <label className="block text-sm font-medium">
               Compare page
               <select
                 aria-label="Compare page"
                 className={fieldClass}
-                onChange={(event) => setPageNumber(Number(event.target.value))}
-                value={selectedPage}
+                onChange={(event) => setRowNumber(Number(event.target.value))}
+                value={row}
               >
-                {Array.from({ length: totalPages }, (_, index) => (
+                {Array.from({ length: rowCount }, (_, index) => (
                   <option key={index + 1} value={index + 1}>
-                    Page {index + 1}
                     {result
-                      ? ` — ${statusLabels[result.pages[index].status]}`
-                      : ""}
+                      ? `${pagePairLabel(result.pages[index])} — ${differenceLabel(result.pages[index])}`
+                      : `Page ${index + 1}`}
                   </option>
                 ))}
               </select>
@@ -309,23 +340,23 @@ export function ComparePdfWorkspace() {
               {message}
             </p>
           ) : null}
-          {totalPages > 0 ? (
+          {rowCount > 0 ? (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Button
-                  disabled={selectedPage <= 1}
-                  onClick={() => setPageNumber(selectedPage - 1)}
+                  disabled={row <= 1}
+                  onClick={() => setRowNumber(row - 1)}
                   type="button"
                   variant="secondary"
                 >
                   Previous page
                 </Button>
                 <span className="text-sm font-medium">
-                  Page {selectedPage} of {totalPages}
+                  {result ? "Comparison" : "Page"} {row} of {rowCount}
                 </span>
                 <Button
-                  disabled={selectedPage >= totalPages}
-                  onClick={() => setPageNumber(selectedPage + 1)}
+                  disabled={row >= rowCount}
+                  onClick={() => setRowNumber(row + 1)}
                   type="button"
                   variant="secondary"
                 >
@@ -337,7 +368,7 @@ export function ComparePdfWorkspace() {
                   document={leftPdf.document}
                   label="Original"
                   onScroll={(event) => synchronize(event, rightScroll)}
-                  pageNumber={selectedPage}
+                  pageNumber={leftPreviewPage}
                   scrollRef={leftScroll}
                   zoom={zoom}
                 />
@@ -345,7 +376,7 @@ export function ComparePdfWorkspace() {
                   document={rightPdf.document}
                   label="Revised"
                   onScroll={(event) => synchronize(event, leftScroll)}
-                  pageNumber={selectedPage}
+                  pageNumber={rightPreviewPage}
                   scrollRef={rightScroll}
                   zoom={zoom}
                 />
@@ -364,13 +395,21 @@ export function ComparePdfWorkspace() {
             >
               <h2 className="text-lg font-semibold">Text comparison results</h2>
               <p className="mt-2 text-sm leading-6">
-                {changed} pages with text changes or added/removed pages.{" "}
-                {unchecked} pages with text not checked.
+                {counts.added} added · {counts.removed} removed ·{" "}
+                {counts["text-changed"]} with changed text ·{" "}
+                {counts["text-unchanged"]} with unchanged text ·{" "}
+                {counts["not-checked"]} not checked
               </p>
+              {labelChanges > 0 ? (
+                <p className="text-sm leading-6">
+                  Only the page label changed in the extracted text on{" "}
+                  {labelChanges} {labelChanges === 1 ? "page" : "pages"}.
+                </p>
+              ) : null}
               {currentDiff ? (
                 <>
                   <h3 className="mt-4 text-sm font-semibold">
-                    Page {selectedPage}: {statusLabels[currentDiff.status]}
+                    {pagePairLabel(currentDiff)}: {differenceLabel(currentDiff)}
                     {currentDiff.dimensionsChanged
                       ? " · Page dimensions changed"
                       : ""}
@@ -378,8 +417,16 @@ export function ComparePdfWorkspace() {
                   {currentDiff.status === "not-checked" ? (
                     <p className="mt-2 text-sm text-amber-900">
                       One or both pages have no selectable text. This may be a
-                      scan or blank page. Compare the rendered pages; no text
-                      equality conclusion is available.
+                      scan or blank page. These pages are paired by order.
+                      Compare the rendered pages; no text equality conclusion is
+                      available.
+                    </p>
+                  ) : null}
+                  {currentDiff.matchedBy === "order" &&
+                  currentDiff.status === "text-changed" ? (
+                    <p className="mt-2 text-sm text-zinc-700">
+                      These pages are paired by order. Check the previews to
+                      confirm they correspond.
                     </p>
                   ) : null}
                   {currentDiff.status === "text-unchanged" ? (
@@ -394,31 +441,41 @@ export function ComparePdfWorkspace() {
                       text is shown instead of a word-level diff.
                     </p>
                   ) : null}
-                  <p className="mt-3 text-sm text-zinc-700">
-                    Removed text is struck through. Added text is underlined.
-                  </p>
-                  <div
-                    className="mt-3 max-h-80 overflow-auto rounded-lg bg-zinc-50 p-4 text-sm leading-7 break-words whitespace-pre-wrap"
-                    data-testid="comparison-text-diff"
-                  >
-                    {currentDiff.diff.map((part, index) =>
-                      part.kind === "removed" ? (
-                        <del className="bg-red-100 text-red-900" key={index}>
-                          {part.text}
-                        </del>
-                      ) : part.kind === "added" ? (
-                        <ins
-                          className="bg-emerald-100 text-emerald-900"
-                          key={index}
-                        >
-                          {part.text}
-                        </ins>
-                      ) : (
-                        <span key={index}>{part.text}</span>
-                      ),
-                    )}
-                    {!currentDiff.diff.length ? "No selectable text." : null}
-                  </div>
+                  {currentDiff.status !== "not-checked" && (
+                    <>
+                      <p className="mt-3 text-sm text-zinc-700">
+                        Removed text is struck through. Added text is
+                        underlined.
+                      </p>
+                      <div
+                        className="mt-3 max-h-80 overflow-auto rounded-lg bg-zinc-50 p-4 text-sm leading-7 break-words whitespace-pre-wrap"
+                        data-testid="comparison-text-diff"
+                      >
+                        {currentDiff.diff.map((part, index) =>
+                          part.kind === "removed" ? (
+                            <del
+                              className="bg-red-100 text-red-900"
+                              key={index}
+                            >
+                              {part.text}
+                            </del>
+                          ) : part.kind === "added" ? (
+                            <ins
+                              className="bg-emerald-100 text-emerald-900"
+                              key={index}
+                            >
+                              {part.text}
+                            </ins>
+                          ) : (
+                            <span key={index}>{part.text}</span>
+                          ),
+                        )}
+                        {!currentDiff.diff.length
+                          ? "No selectable text."
+                          : null}
+                      </div>
+                    </>
+                  )}
                 </>
               ) : null}
             </section>
@@ -502,16 +559,23 @@ function ComparisonPreview({
   document: PDFDocumentProxy | null;
   label: string;
   onScroll: (event: UIEvent<HTMLDivElement>) => void;
-  pageNumber: number;
+  pageNumber: number | null;
   scrollRef: RefObject<HTMLDivElement | null>;
   zoom: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [state, setState] = useState("Rendering page…");
-  const available = document && pageNumber <= document.numPages;
+  const available =
+    document && pageNumber !== null && pageNumber <= document.numPages;
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || !document || pageNumber > document.numPages) return;
+    if (
+      !canvas ||
+      !document ||
+      pageNumber === null ||
+      pageNumber > document.numPages
+    )
+      return;
     let cancelled = false;
     let task: RenderTask | null = null;
     void (async () => {
@@ -565,7 +629,8 @@ function ComparisonPreview({
   return (
     <section className="min-w-0" aria-label={`${label} page preview`}>
       <h3 className="mb-2 text-sm font-semibold">
-        {label} · Page {pageNumber}
+        {label}
+        {available ? ` · Page ${pageNumber}` : ""}
       </h3>
       <div
         aria-label={`${label} scrollable preview`}
@@ -589,7 +654,9 @@ function ComparisonPreview({
           </>
         ) : (
           <p className="p-4 text-sm text-zinc-600">
-            No {label.toLowerCase()} page {pageNumber}.
+            {document
+              ? `No corresponding ${label.toLowerCase()} page.`
+              : `Choose the ${label.toLowerCase()} PDF to preview it.`}
           </p>
         )}
       </div>
