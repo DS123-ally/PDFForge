@@ -8,14 +8,13 @@ import { BrandMark } from "@/components/layout/brand-mark";
 import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
 import { CommandPalette } from "@/components/tools/command-palette";
 import { ToolDirectoryLink } from "@/components/tools/tool-directory-link";
-import { BetaBadge } from "@/components/ui/beta-badge";
 import { buttonStyles } from "@/components/ui/button";
 import { tools } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
 const navItems = [
   { href: "/tools#main-tools", label: "Main tools" },
-  { href: "/tools#advanced-tools", label: "Advanced tools", beta: true },
+  { href: "/tools#advanced-tools", label: "Advanced tools" },
   { href: "/ai-tools/chat-with-pdf", label: "AI Tools" },
   { href: "/workspace#private-recipes", label: "Workflows" },
 ];
@@ -75,7 +74,7 @@ export function SiteHeader() {
               key={item.href}
               onClick={() => setOpen(false)}
             >
-              {item.label} {item.beta ? <BetaBadge /> : null}
+              {item.label}
             </ToolDirectoryLink>
           ))}
           <ToolDirectoryLink
@@ -134,7 +133,7 @@ export function SiteHeader() {
                 key={item.href}
                 onClick={() => setOpen(false)}
               >
-                {item.label} {item.beta ? <BetaBadge /> : null}
+                {item.label}
               </ToolDirectoryLink>
             ))}
             <ToolDirectoryLink

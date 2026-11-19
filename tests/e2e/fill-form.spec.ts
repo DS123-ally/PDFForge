@@ -1,7 +1,67 @@
 import { test, expect } from "./local-test";
 import { PDFDocument } from "pdf-lib";
 import { readFile } from "node:fs/promises";
+import JSZip from "jszip";
 import { createFillablePdf } from "../fixtures/fillable-pdf";
+
+test("opens the form guide and downloads a CSV batch in the workspace", async ({
+  page,
+}) => {
+  await page.goto("/workspace#fill-pdf-forms");
+  await page
+    .getByText("How to use this tool and what to check", { exact: true })
+    .click();
+  await expect(
+    page.getByText("Can I fill multiple copies from a spreadsheet?", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({
+      name: "application.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from(await createFillablePdf()),
+    });
+  await page
+    .getByText("Fill multiple copies from CSV", { exact: true })
+    .click();
+  await page
+    .getByLabel("CSV answers")
+    .setInputFiles({
+      name: "answers.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Full name,Consent\nAlice,false\nBob,true"),
+    });
+  await page.getByRole("button", { name: "Build filled PDFs" }).click();
+  const event = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Download 2 filled PDFs as ZIP" })
+    .click();
+  const download = await event;
+  const zip = await JSZip.loadAsync(await readFile((await download.path())!));
+  const second = (
+    await PDFDocument.load(
+      await zip.file("filled-002.pdf")!.async("uint8array"),
+    )
+  ).getForm();
+  expect(second.getTextField("Full name").getText()).toBe("Bob");
+  await page
+    .getByLabel("CSV answers")
+    .setInputFiles({
+      name: "invalid.csv",
+      mimeType: "text/csv",
+      buffer: Buffer.from("Missing\nBob"),
+    });
+  await expect(page.getByRole("button", { name: /as ZIP/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Build filled PDFs" }).click();
+  await expect(
+    page
+      .getByRole("alert")
+      .filter({ hasText: "does not match an editable field" })
+      .first(),
+  ).toBeVisible();
+});
 
 test("fills a form locally, previews it, and downloads editable answers", async ({
   page,

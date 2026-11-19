@@ -34,6 +34,12 @@ function Editor({ file }: { file: File }) {
   const [fields, setFields] = useState<FormField[] | null>(null);
   const [changes, setChanges] = useState<Map<string, FormValue>>(new Map());
   const [output, setOutput] = useState<File | null>(null);
+  const [csv, setCsv] = useState<File | null>(null);
+  const [batch, setBatch] = useState<{
+    archive: ArrayBuffer;
+    count: number;
+  } | null>(null);
+  const [lastAction, setLastAction] = useState<"save" | "batch">("save");
   const [error, setError] = useState("");
   const [customFont, setCustomFont] = useState<Uint8Array>();
   const [placementMode, setPlacementMode] = useState(false);
@@ -75,6 +81,7 @@ function Editor({ file }: { file: File }) {
     setError("");
   }
   async function save() {
+    setLastAction("save");
     setError("");
     setOutput(null);
     try {
@@ -93,6 +100,23 @@ function Editor({ file }: { file: File }) {
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "The filled PDF could not be saved.",
+      );
+    }
+  }
+  async function saveBatch() {
+    if (!csv || !fields) return;
+    setLastAction("batch");
+    setError("");
+    setBatch(null);
+    try {
+      const result = await job.run([file, csv], "batch", async (context) => {
+        const { fillFormBatch } = await import("@/lib/pdf/fill-form-batch");
+        return fillFormBatch(file, csv, fields, context, { customFont });
+      });
+      if (result) setBatch(result);
+    } catch (e) {
+      setError(
+        e instanceof Error ? e.message : "The batch could not be filled.",
       );
     }
   }
@@ -153,6 +177,7 @@ function Editor({ file }: { file: File }) {
                 onChange={(font) => {
                   setCustomFont(font);
                   setOutput(null);
+                  setBatch(null);
                 }}
               />
             )}
@@ -366,7 +391,67 @@ function Editor({ file }: { file: File }) {
               </Button>
             )}
           </fieldset>
-          <LocalJobControls job={job} onRetry={save} />
+          {editable > 0 && (
+            <details className="rounded-lg border border-zinc-200 p-3">
+              <summary className="cursor-pointer font-semibold">
+                Fill multiple copies from CSV
+              </summary>
+              <fieldset className="mt-3 space-y-3 text-sm" disabled={job.busy}>
+                <p>
+                  Use exact editable field names as column headers. Each data
+                  row fills a fresh copy of the original PDF. Empty cells keep
+                  the original value; edits made above apply only to the single
+                  copy.
+                </p>
+                <p>
+                  Use true or false for checkboxes and one option per choice
+                  field. Choose a UTF-8 CSV up to 1 MB with up to 100 data rows.
+                </p>
+                <label className="block font-semibold">
+                  CSV answers
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className={inputClass}
+                    onChange={(event) => {
+                      setCsv(event.target.files?.[0] ?? null);
+                      setBatch(null);
+                      setError("");
+                    }}
+                  />
+                </label>
+                <Button
+                  type="button"
+                  disabled={!csv || job.busy}
+                  onClick={saveBatch}
+                >
+                  Build filled PDFs
+                </Button>
+              </fieldset>
+              {batch && (
+                <div className="mt-3" role="status">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() =>
+                      createDownload(batch.archive, {
+                        sourceName: file.name,
+                        suffix: "filled",
+                        extension: ".zip",
+                      })
+                    }
+                  >
+                    Download {batch.count} filled{" "}
+                    {batch.count === 1 ? "PDF" : "PDFs"} as ZIP
+                  </Button>
+                </div>
+              )}
+            </details>
+          )}
+          <LocalJobControls
+            job={job}
+            onRetry={lastAction === "batch" ? saveBatch : save}
+          />
           {output && (
             <div className="space-y-3" role="status">
               <p>

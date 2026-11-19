@@ -6,7 +6,6 @@ import { CategoryFilters } from "@/components/tools/category-filters";
 import { SearchInput } from "@/components/tools/search-input";
 import { ToolCollections } from "@/components/tools/tool-collections";
 import { ToolSearchFeedback } from "@/components/tools/tool-search-feedback";
-import { BetaBadge } from "@/components/ui/beta-badge";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   toolCategories,
@@ -98,7 +97,6 @@ export function ToolDirectory({
             <span className="font-normal text-zinc-500">
               ({collection.tools.length})
             </span>
-            {collection.beta ? <BetaBadge /> : null}
           </a>
         ))}
       </nav>

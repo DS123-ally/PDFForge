@@ -178,8 +178,8 @@ export default function AboutPage() {
                     </Link>{" "}
                     brings the tools together. Start with everyday tasks, or
                     explore advanced tools for conversion, OCR, document
-                    inspection, and workflows. Advanced tools are marked as beta
-                    while they are being refined.
+                    inspection, and workflows. Each tool includes a guide to its
+                    inputs, output, and limitations.
                   </p>
                 </section>
                 <section

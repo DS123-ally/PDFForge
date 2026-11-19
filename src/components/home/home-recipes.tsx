@@ -18,7 +18,7 @@ export function HomeRecipes() {
     >
       <div className="mx-auto max-w-6xl">
         <SectionHeading
-          eyebrow="Advanced · Beta · PDF Workflows"
+          eyebrow="Advanced · PDF Workflows"
           id="recipes-title"
           title="Run several PDF steps in one workflow"
         >

@@ -1,3 +1,5 @@
+import { csvRecords } from "@/lib/files/parse-csv";
+
 export type PdfBlock =
   | { kind: "heading"; level: 1 | 2 | 3; text: string }
   | { kind: "list"; items: string[] }
@@ -246,7 +248,7 @@ export function readMarkdown(source: string): ParsedSource {
 }
 
 export function readCsv(source: string): ParsedSource {
-  const rows = parseCsv(source.replace(/^\uFEFF/, ""));
+  const rows = Array.from(csvRecords(source));
   const filled = rows.filter((row) => row.some((cell) => cell.trim()));
 
   if (filled.length === 0) {
@@ -631,53 +633,6 @@ function coalesceLists(blocks: PdfBlock[]) {
   }
 
   return next;
-}
-
-function parseCsv(source: string) {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-
-  for (let index = 0; index < source.length; index += 1) {
-    const character = source[index];
-
-    if (quoted) {
-      if (character === '"') {
-        if (source[index + 1] === '"') {
-          cell += '"';
-          index += 1;
-        } else {
-          quoted = false;
-        }
-      } else {
-        cell += character ?? "";
-      }
-
-      continue;
-    }
-
-    if (character === '"') {
-      quoted = true;
-    } else if (character === ",") {
-      row.push(cell);
-      cell = "";
-    } else if (character === "\n") {
-      row.push(cell);
-      rows.push(row);
-      row = [];
-      cell = "";
-    } else if (character !== "\r") {
-      cell += character ?? "";
-    }
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell);
-    rows.push(row);
-  }
-
-  return rows;
 }
 
 function splitMarkdownRow(line: string) {

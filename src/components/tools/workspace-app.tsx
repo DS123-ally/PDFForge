@@ -12,7 +12,7 @@ import {
   selectedToolClassName,
   ToolIconBadge,
 } from "@/components/tools/tool-icon-badge";
-import { BetaBadge } from "@/components/ui/beta-badge";
+import dynamic from "next/dynamic";
 import { WorkspaceStudio } from "@/components/tools/workspace-studio";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import {
@@ -24,6 +24,8 @@ import {
 import { captureWorkspaceToolSlug } from "@/lib/privacy/tool-location";
 import { searchTools } from "@/lib/tools/search-tools";
 import { cn } from "@/lib/utils";
+
+const WorkspaceGuide = dynamic(() => import("./workspace-guide"));
 
 function subscribeWorkspaceHash(onStoreChange: () => void) {
   const notify = () => {
@@ -63,6 +65,7 @@ export function WorkspaceApp() {
   const tool = slug ? getTool(slug) : undefined;
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [searchQuery, setSearchQuery] = useState("");
+  const [guideSlug, setGuideSlug] = useState("");
 
   useEffect(() => {
     captureWorkspaceToolSlug();
@@ -220,6 +223,18 @@ export function WorkspaceApp() {
           <p className="mt-1 max-w-2xl text-base leading-7 text-zinc-700">
             {tool.description}
           </p>
+          <details
+            key={tool.slug}
+            className="mt-2"
+            onToggle={(event) => {
+              if (event.currentTarget.open) setGuideSlug(tool.slug);
+            }}
+          >
+            <summary className="w-fit cursor-pointer py-2 text-sm font-semibold">
+              How to use this tool and what to check
+            </summary>
+            {guideSlug === tool.slug && <WorkspaceGuide slug={tool.slug} />}
+          </details>
         </div>
       </div>
       <WorkspaceStudio
@@ -257,7 +272,7 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
           return entries.length ? (
             <div key={collection.id}>
               <h2 className="flex flex-wrap items-center gap-2 px-2 text-xs font-medium text-stone-500">
-                {collection.title} {collection.beta ? <BetaBadge /> : null}
+                {collection.title}
               </h2>
               {entries.map((entry) => (
                 <a

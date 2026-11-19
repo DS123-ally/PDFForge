@@ -68,7 +68,7 @@ type LocalDirectoryHandle = {
 
 export function FileUploader({
   acceptedTypes = ["pdf"],
-  allowDirectorySelection = false,
+  allowDirectorySelection,
   allowPasswordProtected = false,
   allowReorder = false,
   clearSignal = 0,
@@ -90,9 +90,13 @@ export function FileUploader({
   const [checkMessage, setCheckMessage] = useState("");
   const validationRef = useRef<AbortController | null>(null);
   const validationId = useRef(0);
+  const folderRequest = useRef<symbol | null>(null);
   const supportsDirectoryPicker = useSyncExternalStore(
     subscribeToDirectoryPickerAvailability,
-    () => "showDirectoryPicker" in window,
+    () =>
+      ("showDirectoryPicker" in window &&
+        typeof window.showDirectoryPicker === "function") ||
+      "webkitdirectory" in HTMLInputElement.prototype,
     () => false,
   );
 
@@ -121,6 +125,9 @@ export function FileUploader({
 
   useEffect(() => {
     objectUrls.current = new ObjectUrlManager();
+    const input = inputRef.current;
+    const resetFolderMode = () => input?.removeAttribute("webkitdirectory");
+    input?.addEventListener("cancel", resetFolderMode);
     const unregister = registerTemporaryCleanup(() => {
       validationRef.current?.abort();
       objectUrls.current?.revokeAll();
@@ -128,6 +135,8 @@ export function FileUploader({
 
     return () => {
       unregister();
+      input?.removeEventListener("cancel", resetFolderMode);
+      folderRequest.current = null;
       validationRef.current?.abort();
       objectUrls.current?.revokeAll();
     };
@@ -171,6 +180,7 @@ export function FileUploader({
     }
 
     setIsChecking(true);
+    folderRequest.current = null;
     validationRef.current?.abort();
     const controller = new AbortController();
     validationRef.current = controller;
@@ -193,7 +203,7 @@ export function FileUploader({
           fingerprintForFile: (file) => {
             const relativePath = relativePaths.get(file);
             return relativePath
-              ? `${relativePath.toLowerCase()}::${file.size}::${file.lastModified}`
+              ? `${relativePath}::${file.size}::${file.lastModified}`
               : createFileFingerprint(file);
           },
           maxFileSizeBytes,
@@ -272,7 +282,16 @@ export function FileUploader({
     }
   }
 
+  function browse(folder = false) {
+    const input = inputRef.current;
+    if (!input) return;
+    input.toggleAttribute("webkitdirectory", folder);
+    input.click();
+  }
+
   async function chooseDirectory() {
+    const request = Symbol();
+    folderRequest.current = request;
     const picker = (
       window as unknown as {
         showDirectoryPicker?: (options: {
@@ -280,42 +299,33 @@ export function FileUploader({
         }) => Promise<LocalDirectoryHandle>;
       }
     ).showDirectoryPicker;
-    if (!picker) return;
+    if (!picker) {
+      browse(true);
+      return;
+    }
 
     try {
       const directory = await picker.call(window, { mode: "read" });
-      const selected: File[] = [];
       const relativePaths = new Map<File, string>();
 
       async function collect(handle: LocalDirectoryHandle, path: string) {
         for await (const child of handle.values()) {
-          if (selected.length >= 200)
-            throw new Error(
-              "Select a folder with at most 200 PDFs, or choose smaller groups of files.",
-            );
+          if (request !== folderRequest.current) return;
           if (child.kind === "directory") {
             await collect(child, `${path}${child.name}/`);
           } else if (child.name.toLowerCase().endsWith(".pdf")) {
             const file = await child.getFile();
-            selected.push(file);
             relativePaths.set(file, `${path}${child.name}`);
           }
+          if (relativePaths.size + files.length > 200) return;
         }
       }
 
       await collect(directory, "");
-      if (selected.length === 0) {
-        setRejectedFiles([
-          {
-            id: "empty-folder",
-            name: directory.name,
-            message: "No PDF files were found in this folder.",
-          },
-        ]);
-        return;
-      }
-      await addFiles(selected, relativePaths);
+      if (request === folderRequest.current)
+        await addDirectoryFiles(relativePaths);
     } catch (error) {
+      if (request !== folderRequest.current) return;
       if (error instanceof DOMException && error.name === "AbortError") return;
       setRejectedFiles([
         {
@@ -325,6 +335,26 @@ export function FileUploader({
         },
       ]);
     }
+  }
+
+  async function addDirectoryFiles(paths: Map<File, string>) {
+    if (!paths.size) {
+      setRejectedFiles([
+        {
+          id: "empty-folder",
+          name: "Folder",
+          message: "No PDF files were found in this folder.",
+        },
+      ]);
+      return;
+    }
+    const sorted = [...paths].sort(([, a], [, b]) =>
+      a.localeCompare(b, undefined, { numeric: true }),
+    );
+    await addFiles(
+      sorted.map(([file]) => file),
+      paths,
+    );
   }
 
   function removeFile(fileId: string) {
@@ -340,6 +370,7 @@ export function FileUploader({
   }
 
   function clearFiles() {
+    folderRequest.current = null;
     validationRef.current?.abort();
     validationId.current += 1;
     setIsChecking(false);
@@ -424,9 +455,8 @@ export function FileUploader({
           tone === "soft" && "border-zinc-200/90 bg-white hover:bg-zinc-50/40",
         )}
         onClick={(e) => {
-          // If not clicking button directly
-          if ((e.target as HTMLElement).tagName !== "BUTTON") {
-            inputRef.current?.click();
+          if (!(e.target as Element).closest("button,input")) {
+            browse();
           }
         }}
         onDragLeave={handleDragLeave}
@@ -440,8 +470,25 @@ export function FileUploader({
           id={inputId}
           multiple={multiple}
           onChange={(event) => {
-            if (event.currentTarget.files) {
-              void addFiles(event.currentTarget.files);
+            const input = event.currentTarget;
+            if (!input.files) return;
+            if (input.hasAttribute("webkitdirectory")) {
+              const selected = new Map<File, string>();
+              for (const file of Array.from(input.files)) {
+                if (/\.pdf$/i.test(file.name)) {
+                  selected.set(
+                    file,
+                    file.webkitRelativePath.replace(/^[^/]+\//, "") ||
+                      file.name,
+                  );
+                  if (selected.size + files.length > 200) break;
+                }
+              }
+              input.removeAttribute("webkitdirectory");
+              input.value = "";
+              void addDirectoryFiles(selected);
+            } else {
+              void addFiles(input.files);
             }
           }}
           type="file"
@@ -483,7 +530,7 @@ export function FileUploader({
               disabled={isChecking}
               onClick={(e) => {
                 e.stopPropagation();
-                inputRef.current?.click();
+                browse();
               }}
               size="sm"
               type="button"
@@ -498,7 +545,8 @@ export function FileUploader({
                     ? "Choose PDF file"
                     : "Choose file"}
             </Button>
-            {allowDirectorySelection && supportsDirectoryPicker ? (
+            {(allowDirectorySelection ?? (multiple && pdfOnly)) &&
+            supportsDirectoryPicker ? (
               <Button
                 className="min-h-11 px-5 text-base"
                 disabled={isChecking}
@@ -588,7 +636,7 @@ export function FileUploader({
                 isPasswordProtected={file.isPasswordProtected}
                 key={file.id}
                 isDragging={draggedFileId === file.id}
-                name={file.file.name}
+                name={file.relativePath ?? file.file.name}
                 onDragEnd={() => setDraggedFileId(null)}
                 onDragStart={
                   allowReorder ? () => setDraggedFileId(file.id) : undefined

@@ -3,7 +3,6 @@ import Link from "next/link";
 
 import { SectionHeading } from "@/components/home/section-heading";
 import { ToolCard } from "@/components/tools/tool-card";
-import { BetaBadge } from "@/components/ui/beta-badge";
 import { advancedTools, mainTools } from "@/config/tools";
 
 export function HomeFeatures() {
@@ -36,12 +35,10 @@ export function HomeFeatures() {
               <h3 className="text-xl font-semibold tracking-tight text-zinc-950">
                 Need more? Explore advanced tools.
               </h3>
-              <BetaBadge />
             </div>
             <p className="mt-2 text-base leading-7 text-zinc-600">
-              Explore {advancedTools.length} beta tools for Office conversion,
-              OCR, redaction, and workflows. Available to try while we refine
-              the experience.
+              Explore {advancedTools.length} tools for Office conversion, OCR,
+              redaction, and workflows.
             </p>
           </div>
           <Link

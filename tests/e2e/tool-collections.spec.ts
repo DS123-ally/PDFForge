@@ -42,7 +42,7 @@ test("collection navigation resets filters and legacy category links still work"
     .fill("no-such-tool");
   await page
     .locator("header")
-    .getByRole("link", { name: "Advanced tools Beta", exact: true })
+    .getByRole("link", { name: "Advanced tools", exact: true })
     .click();
   const advanced = page.getByRole("region", { name: "Advanced tools" });
   await expect(advanced.getByRole("link")).toHaveCount(advancedTools.length);

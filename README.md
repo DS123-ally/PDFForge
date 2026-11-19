@@ -8,7 +8,7 @@ Merge, split, organize, convert, and prepare documents to share directly in your
 
 [Try PDFForge](https://pdf.thedinesh.tech/) · [Open workspace](https://pdf.thedinesh.tech/workspace) · [Browse tools](https://pdf.thedinesh.tech/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
 
-The v1 experience focuses on **10 main tools** for everyday PDF work. Another **27 advanced tools are available as Beta**, including Office conversion, OCR, redaction, and PDF Workflows. All 37 tools remain available; the Main/Beta grouping helps users choose where to start.
+The catalog includes **10 main tools** for everyday PDF work and **32 advanced tools** for tasks such as Office conversion, OCR, forms, and redaction. All 42 tools include a workspace guide with instructions and answers specific to the tool.
 
 ## Contents
 
@@ -60,24 +60,24 @@ These 10 tools appear first on the homepage, in the directory, workspace, and to
 | [Remove Metadata](https://pdf.thedinesh.tech/tools/remove-metadata)           | Clear supported document properties; visible page content is not removed.   |
 | [Password Protect PDF](https://pdf.thedinesh.tech/tools/password-protect-pdf) | Create an AES-256 password-protected copy locally.                          |
 
-### Advanced tools — Beta
+### Advanced tools
 
-Beta tools are available for early use and feedback. Review their output, especially converted layouts, OCR results, and redacted documents.
+Check the guide in each workspace before processing. For example, Compare PDF pairs pages by position, and OCR results and converted layouts need review.
 
 | Category     | Tools                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organize — 2 | Repair PDF; PDF Workflows                                                                                                                           |
-| Edit — 5     | Compare PDF; Annotate and Sign PDF; Rotate PDF; Crop PDF; Add Headers and Footers                                                                   |
+| Organize — 6 | ID Card Sheet; Document Packet Builder; Print Readiness Check; Bookmark Editor; Repair PDF; PDF Workflows                                           |
+| Edit — 6     | Fill PDF Forms; Compare PDF; Annotate and Sign PDF; Rotate PDF; Crop PDF; Add Headers and Footers                                                   |
 | Convert — 10 | Scan Document; PDF to Word; PDF to Excel; PDF to PowerPoint; PDF to HTML; Word to PDF; Excel to PDF; PowerPoint to PDF; Markdown to PDF; CSV to PDF |
 | Privacy — 4  | Privacy Risk Scanner; Privacy Inspector; View Metadata; Extract Text                                                                                |
 | Security — 5 | Unlock PDF; Find and Redact PII; Redact PDF; Flatten PDF; Document Integrity                                                                        |
 | Business — 1 | GST Invoice                                                                                                                                         |
 
-The [tool registry](src/config/tools.ts) is the source of truth for names, categories, routing, and Main/Beta presentation. Individual tools also have public pages with usage guidance, limitations, and FAQs.
+The [tool registry](src/config/tools.ts) defines names, categories, routes, and collections. Each workspace and public tool page uses the same usage guidance and FAQs. Fill PDF Forms also accepts a UTF-8 CSV for AcroForm templates: use exact field names as headers to build a ZIP with one editable copy per data row (up to 100 rows, 1 MB CSV). Blank cells keep template values; choice fields accept one selection per cell.
 
 ## PDF Workflows and batch processing
 
-[PDF Workflows](https://pdf.thedinesh.tech/tools/private-recipes) is a Beta editor for running several PDF operations in sequence. The interface guides you through three stages:
+[PDF Workflows](https://pdf.thedinesh.tech/tools/private-recipes) runs several PDF operations in sequence. The interface guides you through three stages:
 
 1. **Add your PDFs:** choose one combined output or separate outputs for each file.
 2. **Build your workflow:** select a preset or add, reorder, and remove steps in the main editing area.
@@ -90,7 +90,7 @@ Presets include **Send externally**, **Clean a copy**, **Redact a copy**, and **
 | **One output / merge**       | Produces one PDF. A workflow with multiple source PDFs must begin with Merge PDFs.                                                                                                            |
 | **Batch / separate outputs** | Runs the same non-merge workflow on each PDF, one worker job at a time. Failed files do not discard successful results. Retry unfinished files and download outputs individually or in a ZIP. |
 
-Batch ZIPs include successful PDFs and available JSON check reports, with duplicate output names disambiguated. Folder selection is available when the browser supports `showDirectoryPicker`; ordinary multi-file selection remains available.
+Batch ZIPs include successful PDFs and available JSON check reports, with duplicate output names disambiguated. Batch Workflows, Merge PDF, Document Packet Builder, and batch page numbering can select a folder using the directory picker or a browser directory input. PDFs from subfolders are ordered by relative path for review. You can also choose files individually.
 
 ### Save or import a workflow
 
@@ -343,7 +343,7 @@ Results remain in browser memory until downloaded. Temporary Blob URLs are revok
 | Path                                                                                                                   | Responsibility                                                             |
 | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
 | [`src/app`](src/app)                                                                                                   | Pages, metadata, sitemap, robots, and health endpoint.                     |
-| [`src/config`](src/config)                                                                                             | Tool catalog, Main/Beta grouping, copy, site origin, and security headers. |
+| [`src/config`](src/config)                                                                                             | Tool catalog, collections, copy, site origin, and security headers.        |
 | [`src/components/tools`](src/components/tools)                                                                         | Tool editors, workflows, options, progress, and results.                   |
 | [`src/components/pdf`](src/components/pdf)                                                                             | File selection, viewer, and page thumbnails.                               |
 | [`src/hooks`](src/hooks)                                                                                               | Single-job and batch processing orchestration.                             |

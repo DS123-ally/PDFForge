@@ -480,7 +480,6 @@ export const toolCollections = [
   {
     id: "main-tools",
     title: "Main tools",
-    beta: false,
     description:
       "Start here for everyday PDF tasks, from merging pages to protecting a file.",
     tools: mainTools,
@@ -488,9 +487,8 @@ export const toolCollections = [
   {
     id: "advanced-tools",
     title: "Advanced tools",
-    beta: true,
     description:
-      "Try Office conversion, OCR, redaction, and workflows. These tools are in beta while we refine the experience.",
+      "Convert Office files, recognize scanned text, redact content, or run a PDF workflow.",
     tools: advancedTools,
   },
 ] as const;

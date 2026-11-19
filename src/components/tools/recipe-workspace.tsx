@@ -28,7 +28,6 @@ import { RecipeIntegrityTrailNotice } from "@/components/tools/recipe-integrity-
 import { RecipeStepFields } from "@/components/tools/recipe-step-fields";
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 import { Button } from "@/components/ui/button";
-import { BetaBadge } from "@/components/ui/beta-badge";
 import { ErrorState } from "@/components/ui/error-state";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
 import { createDownload } from "@/lib/files/create-download";
@@ -338,7 +337,6 @@ export function RecipeWorkspace() {
           <h2 id="workflow-steps-title" className="text-lg font-semibold">
             2. Build your workflow
           </h2>
-          <BetaBadge />
         </div>
         <p className="mt-2 text-sm leading-6 text-zinc-600">
           {mode === "batch"

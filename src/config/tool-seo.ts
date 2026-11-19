@@ -73,7 +73,12 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "Which field types and languages work?",
         answer:
-          "Text and masked password fields, checkboxes, radio buttons, dropdowns, and list boxes are supported. Embedded fonts cover Latin, Greek, Cyrillic, and Hindi; choose a local font for other languages. XFA forms open in a separate editor, with some script and layout limitations. CSV batch filling is not part of this version.",
+          "Text and masked password fields, checkboxes, radio buttons, dropdowns, and list boxes are supported. Embedded fonts cover Latin, Greek, Cyrillic, and Hindi; choose a local font for other languages. XFA forms open in a separate editor, with some script and layout limitations.",
+      },
+      {
+        question: "Can I fill multiple copies from a spreadsheet?",
+        answer:
+          "Yes, for PDFs with editable AcroForm fields. Save the sheet as UTF-8 CSV with field names as headers. Open Fill multiple copies from CSV to download one editable PDF per row in a ZIP. Empty cells preserve the template values. The limit is 100 data rows and 1 MB per CSV.",
       },
     ],
     relatedSlugs: ["annotate-pdf", "flatten-pdf", "document-packet"],
@@ -1347,9 +1352,9 @@ export const toolSeo: ToolSeoContent[] = [
           "Step types and non-secret options in localStorage. Not PDFs, filenames, extracted text, or passwords.",
       },
       {
-        question: "Why are split and redact missing?",
+        question: "Can a workflow split pages or redact content?",
         answer:
-          "Those tools produce ZIP archives, images, or page-region selections that do not chain as a single PDF buffer. Use their dedicated workspaces.",
+          "Use the Scan and redact PII step for detected personal information. To mark a region yourself, use Redact PDF. To extract pages or create separate PDFs from page ranges, use Split PDF.",
       },
     ],
     relatedSlugs: ["merge-pdf", "add-page-numbers", "password-protect-pdf"],
