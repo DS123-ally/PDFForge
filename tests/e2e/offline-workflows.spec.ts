@@ -26,7 +26,7 @@ const test = localTest.extend<{
 test.describe.configure({ timeout: 240_000 });
 
 async function prepare(page: Page, ocr: boolean, office = false) {
-  await page.goto("/workspace");
+  await page.goto("/offline");
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await expect
     .poll(() =>
@@ -111,6 +111,9 @@ test("prepares a complete package, detects evicted assets, repairs and removes i
   page,
 }) => {
   await prepare(page, false);
+  await expect(
+    page.getByRole("heading", { name: "Observed resource activity" }),
+  ).toBeVisible();
   await expect(page.getByTestId("offline-ocr-status")).toHaveText(
     "English OCR not prepared for offline use",
   );

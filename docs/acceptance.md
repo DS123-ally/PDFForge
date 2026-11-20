@@ -27,7 +27,7 @@ Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`, plu
 - Global Find a tool opens with Ctrl+K / ⌘K; search names/categories/descriptions, select with arrow keys and Enter, close with Escape, retain focus inside the dialog and restore it on close
 - Workspace shows the tool rail, preview/results, options and bottom status; wide-screen separators resize by dragging or Left/Right arrows and Home/End, and panels stack without horizontal overflow at 375px
 - Switching tools and returning to the workspace hub update the selected tool and reset its document; browser Back/Forward remains usable
-- Open the workspace guide, switch tools, and confirm the next guide describes the selected tool without losing its selected file.
+- Open a workspace tool and confirm its description leads directly into the tool panels. Check the instructions on its public tool page and open Privacy and offline checks on the offline page.
 - Select a folder of PDFs containing nested folders, repeated filenames, and non-PDF files. Check that only PDFs appear, sorted by relative path, and normal file selection still works afterward.
 - Fill an AcroForm template from a two-row UTF-8 CSV, reopen both PDFs in the ZIP, and check that blank cells retain the template values. An invalid header or field value must explain the problem without offering a partial ZIP.
 - Merge PDF: add two files, merge, download, no document POST

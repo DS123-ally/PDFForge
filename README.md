@@ -8,7 +8,7 @@ Merge, split, organize, convert, and prepare documents to share directly in your
 
 [Try PDFForge](https://pdf.thedinesh.tech/) · [Open workspace](https://pdf.thedinesh.tech/workspace) · [Browse tools](https://pdf.thedinesh.tech/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
 
-The catalog includes **10 main tools** for everyday PDF work and **32 advanced tools** for tasks such as Office conversion, OCR, forms, and redaction. All 42 tools include a workspace guide with instructions and answers specific to the tool.
+The catalog includes **10 main tools** for everyday PDF work and **32 advanced tools** for tasks such as Office conversion, OCR, forms, and redaction. Each public tool page includes instructions and answers to common questions.
 
 ## Contents
 
@@ -62,7 +62,7 @@ These 10 tools appear first on the homepage, in the directory, workspace, and to
 
 ### Advanced tools
 
-Check the guide in each workspace before processing. For example, Compare PDF uses selectable text to line up pages after insertions and deletions. Scans and repeated pages may need visual review.
+Compare PDF uses selectable text to line up pages after insertions and deletions. Scans and repeated pages may need visual review.
 
 | Category     | Tools                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -73,7 +73,7 @@ Check the guide in each workspace before processing. For example, Compare PDF us
 | Security — 5 | Unlock PDF; Find and Redact PII; Redact PDF; Flatten PDF; Document Integrity                                                                        |
 | Business — 1 | GST Invoice                                                                                                                                         |
 
-The [tool registry](src/config/tools.ts) defines names, categories, routes, and collections. Each workspace and public tool page uses the same usage guidance and FAQs. Fill PDF Forms also accepts a UTF-8 CSV for AcroForm templates: use exact field names as headers to build a ZIP with one editable copy per data row (up to 100 rows, 1 MB CSV). Blank cells keep template values; choice fields accept one selection per cell.
+The [tool registry](src/config/tools.ts) defines names, categories, routes, and collections. Fill PDF Forms also accepts a UTF-8 CSV for AcroForm templates: use exact field names as headers to build a ZIP with one editable copy per data row (up to 100 rows, 1 MB CSV). Blank cells keep template values; choice fields accept one selection per cell.
 
 ## PDF Workflows and batch processing
 
@@ -116,7 +116,7 @@ PDFForge works in a supported desktop or mobile browser. Installation is optiona
 
 **Offline use requires preparation while connected:**
 
-1. Open **Privacy and offline checks** in the workspace or on the offline page.
+1. Open **Privacy and offline checks** on the offline page.
 2. Choose **Prepare offline** to save the workspace application assets.
 3. Select English OCR or Office layout if you need those engines while disconnected. Office layout adds about 80 MB.
 4. Run **Check saved assets** before disconnecting.

@@ -1,6 +1,6 @@
 import { expect, test } from "./local-test";
 
-test("hydrates the workspace and privacy controls after navigation and reload", async ({
+test("opens the selected workspace tool after navigation and reload", async ({
   page,
 }) => {
   test.setTimeout(60_000);
@@ -9,14 +9,21 @@ test("hydrates the workspace and privacy controls after navigation and reload", 
     .locator("header")
     .getByRole("link", { name: "Workspace", exact: true })
     .click();
-  await page.getByRole("link", { name: "Open Merge PDF", exact: true }).click();
-  await expect(page.locator("input[type=file]")).toBeAttached();
-  await page.getByText("Privacy and offline checks", { exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "Observed resource activity" }),
-  ).toBeVisible();
+  const merge = page.getByRole("link", { name: "Open Merge PDF", exact: true });
+  await expect(merge).toBeVisible();
+  await expect(page.getByTestId("privacy-diagnostics")).toHaveCount(0);
+  await merge.click();
+  const picker = page.getByRole("button", {
+    name: "Choose PDF files",
+    exact: true,
+  });
+  await expect(picker).toBeVisible();
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.locator("input[type=file]")).toBeAttached();
+  await expect(picker).toBeVisible();
+  await expect(page.getByTestId("privacy-diagnostics")).toHaveCount(0);
+  await expect(
+    page.getByText("How to use this tool and what to check", { exact: true }),
+  ).toHaveCount(0);
 });
 
 test("shows the responsive PDFForge homepage", async ({ page }) => {

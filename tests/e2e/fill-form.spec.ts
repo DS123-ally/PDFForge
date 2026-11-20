@@ -4,18 +4,18 @@ import { readFile } from "node:fs/promises";
 import JSZip from "jszip";
 import { createFillablePdf } from "../fixtures/fillable-pdf";
 
-test("opens the form guide and downloads a CSV batch in the workspace", async ({
+test("reads the public form guide and downloads a CSV batch in the workspace", async ({
   page,
 }) => {
-  await page.goto("/workspace#fill-pdf-forms");
+  await page.goto("/tools/fill-pdf-forms");
   await page
-    .getByText("How to use this tool and what to check", { exact: true })
+    .locator("summary")
+    .filter({ hasText: "Can I fill multiple copies from a spreadsheet?" })
     .click();
   await expect(
-    page.getByText("Can I fill multiple copies from a spreadsheet?", {
-      exact: true,
-    }),
+    page.getByText(/Save the sheet as UTF-8 CSV with field names as headers/),
   ).toBeVisible();
+  await page.goto("/workspace#fill-pdf-forms");
   await page
     .locator("input[type=file]")
     .setInputFiles({
