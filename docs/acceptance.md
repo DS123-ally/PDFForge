@@ -50,7 +50,7 @@ Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`, plu
 
 - Compare PDF: choose original/revised PDFs, inspect synchronized previews and shared page/zoom controls, run a text comparison, and review added/removed words, page-count differences and changed page dimensions
 - Insert a cover or a middle page, then remove a different page. Confirm each addition/removal has one preview, later matches show their actual original and revised page numbers, and a nearby edit still shows its word diff.
-- Check repeated or image-only pages manually. Ambiguous sections are paired in order, textless pairs show Text not checked, and matching text is never reported as proof of visual equality. No OCR or move detection runs.
+- Insert a scanned cover before distinct image-only pages. Check that the cover appears as added and the later thumbnails line up. For repeated forms, correct an uncertain match, check both previews and page counts, then reset the automatic matches. Textless pairs continue to show Text not checked.
 - Exercise comparison cancellation and file replacement without stale results or an uncaught browser error; oversized inputs show the declared 200-page / 50 MB limit
 - Annotate and Sign PDF: add/edit/remove text, highlights and image overlays on multiple pages, undo changes, place drawn/typed/uploaded visual signatures, then review the exported preview and download
 - Check overlay placement on rotated/cropped pages, numeric placement without a pointer, mobile drawing, and invalid/oversized images; Latin text exports and unsupported text scripts produce a clear message or can be supplied as an image

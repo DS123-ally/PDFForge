@@ -81,7 +81,7 @@ export const tools: ToolDefinition[] = [
     title: "Compare PDF",
     shortDescription: "Review two PDFs side by side with a local text diff.",
     description:
-      "Line up corresponding pages, see which pages were added or removed, and compare their text and previews on this device. Image-only pages require visual review.",
+      "Line up pages using text and scan thumbnails, adjust uncertain matches, and review insertions, removals and word changes on this device.",
     category: "Edit",
     acceptsMultiple: true,
     acceptedFileTypes: ["pdf"],

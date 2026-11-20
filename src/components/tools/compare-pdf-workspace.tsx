@@ -28,10 +28,13 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   comparePdfDocuments,
+  correctComparisonMatch,
+  resetComparisonMatches,
   PdfComparisonError,
   type ComparedPage,
   type PdfComparison,
 } from "@/lib/pdf/compare-pdf";
+import { pageMatchChoices } from "@/lib/pdf/scan-page-alignment";
 import { getPdfJs } from "@/lib/pdf/pdfjs";
 import { registerTemporaryCleanup } from "@/lib/privacy/temporary-data";
 
@@ -58,6 +61,14 @@ function differenceLabel(page: ComparedPage) {
     : statusLabels[page.status];
 }
 
+function needsPairReview(result: PdfComparison, page: ComparedPage) {
+  return (
+    page.matchedBy === "possible-thumbnail" ||
+    (page.matchedBy === "order" &&
+      pageMatchChoices(result.alignment, result.corrections, page) !== null)
+  );
+}
+
 export function ComparePdfWorkspace() {
   const [left, setLeft] = useState<File | null>(null);
   const [right, setRight] = useState<File | null>(null);
@@ -80,6 +91,12 @@ export function ComparePdfWorkspace() {
   const rowCount = result?.pages.length ?? Math.max(leftCount, rightCount);
   const row = Math.min(rowNumber, Math.max(1, rowCount));
   const currentDiff = result?.pages[row - 1];
+  const choices =
+    result && currentDiff
+      ? pageMatchChoices(result.alignment, result.corrections, currentDiff)
+      : null;
+  const counterpart =
+    choices?.other === "leftPageNumber" ? "original" : "revised";
   const leftPreviewPage = currentDiff
     ? currentDiff.leftPageNumber
     : row <= leftCount
@@ -158,7 +175,9 @@ export function ComparePdfWorkspace() {
                 total,
                 phase === "reading"
                   ? `Reading document text: ${completed} of ${total} pages`
-                  : `Comparing aligned pages: ${completed} of ${total}`,
+                  : phase === "thumbnails"
+                    ? `Checking scan thumbnails · ${completed} of ${total} pages`
+                    : `Comparing aligned pages: ${completed} of ${total}`,
               ),
           }),
         active,
@@ -184,6 +203,17 @@ export function ComparePdfWorkspace() {
         controller.current = null;
       }
     }
+  }
+
+  function showUpdatedMatch(updated: PdfComparison) {
+    if (!currentDiff) return;
+    const side =
+      currentDiff.leftPageNumber === null
+        ? "rightPageNumber"
+        : "leftPageNumber";
+    const index = updated.pages.findIndex((p) => p[side] === currentDiff[side]);
+    setResult(updated);
+    setRowNumber(index + 1);
   }
 
   function synchronize(
@@ -247,9 +277,9 @@ export function ComparePdfWorkspace() {
         <div className="space-y-4">
           <h2 className="font-semibold">Comparison options</h2>
           <p className="text-sm leading-6 text-zinc-600">
-            Pages with matching text line up even when a page is inserted or
-            removed. Pages without a reliable text match are paired in order. Up
-            to 200 pages and 50 MB per PDF.
+            Compare aligns pages by text and uses thumbnails to suggest matches
+            for scans. You can adjust a scan match in the results. Up to 200
+            pages and 50 MB per PDF.
           </p>
           <Button
             disabled={
@@ -307,7 +337,7 @@ export function ComparePdfWorkspace() {
                 {Array.from({ length: rowCount }, (_, index) => (
                   <option key={index + 1} value={index + 1}>
                     {result
-                      ? `${pagePairLabel(result.pages[index])} — ${differenceLabel(result.pages[index])}`
+                      ? `${pagePairLabel(result.pages[index])} — ${differenceLabel(result.pages[index])}${needsPairReview(result, result.pages[index]) ? " · Review match" : ""}`
                       : `Page ${index + 1}`}
                   </option>
                 ))}
@@ -315,9 +345,8 @@ export function ComparePdfWorkspace() {
             </label>
           ) : null}
           <p className="text-sm leading-6 text-zinc-700">
-            Text checks cannot establish visual identity. Images, annotations,
-            forms, hidden content, and scanned text are not compared. No OCR
-            runs in this tool. Review the previews manually.
+            Word differences use selectable text. Review the previews for
+            changes to scanned text, pictures, forms and layout.
           </p>
         </div>
       </WorkspaceOptions>
@@ -406,6 +435,18 @@ export function ComparePdfWorkspace() {
                   {labelChanges} {labelChanges === 1 ? "page" : "pages"}.
                 </p>
               ) : null}
+              {result.corrections.length > 0 && (
+                <button
+                  type="button"
+                  className="min-h-10 text-sm font-semibold underline"
+                  onClick={() => {
+                    showUpdatedMatch(resetComparisonMatches(result));
+                    setMessage("Automatic page matches restored.");
+                  }}
+                >
+                  Reset page matches
+                </button>
+              )}
               {currentDiff ? (
                 <>
                   <h3 className="mt-4 text-sm font-semibold">
@@ -416,19 +457,90 @@ export function ComparePdfWorkspace() {
                   </h3>
                   {currentDiff.status === "not-checked" ? (
                     <p className="mt-2 text-sm text-amber-900">
-                      One or both pages have no selectable text. This may be a
-                      scan or blank page. These pages are paired by order.
-                      Compare the rendered pages; no text equality conclusion is
-                      available.
+                      One or both pages have no selectable text, so no text
+                      equality conclusion is available. Review the scans side by
+                      side.
                     </p>
                   ) : null}
+                  {currentDiff.matchedBy === "thumbnail" && (
+                    <p className="mt-2 text-sm">
+                      Suggested match based on similar page thumbnails.
+                    </p>
+                  )}
+                  {currentDiff.matchedBy === "possible-thumbnail" && (
+                    <p className="mt-2 text-sm text-amber-900">
+                      Uncertain thumbnail match. Check the previews and choose
+                      the corresponding page.
+                    </p>
+                  )}
+                  {currentDiff.matchedBy === "manual" && (
+                    <p className="mt-2 text-sm">Page pairing set by you.</p>
+                  )}
                   {currentDiff.matchedBy === "order" &&
-                  currentDiff.status === "text-changed" ? (
+                  (choices || currentDiff.status === "text-changed") ? (
                     <p className="mt-2 text-sm text-zinc-700">
-                      These pages are paired by order. Check the previews to
-                      confirm they correspond.
+                      Paired by position. Check the previews to confirm they
+                      correspond.
                     </p>
                   ) : null}
+                  {choices && (
+                    <form
+                      key={`${row}-${currentDiff.leftPageNumber}-${currentDiff.rightPageNumber}-${result.corrections.length}`}
+                      className="mt-3 flex flex-wrap items-end gap-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const value = new FormData(event.currentTarget).get(
+                          "target",
+                        );
+                        if (typeof value !== "string") return;
+                        showUpdatedMatch(
+                          correctComparisonMatch(
+                            result,
+                            currentDiff,
+                            value === "" ? null : Number(value),
+                          ),
+                        );
+                        setMessage("Page match updated.");
+                      }}
+                    >
+                      <label className="min-w-0 text-sm font-medium">
+                        {choices.side === "leftPageNumber"
+                          ? `Match original page ${choices.source} to`
+                          : `Match revised page ${choices.source} to`}
+                        <select
+                          className={fieldClass}
+                          name="target"
+                          defaultValue={currentDiff[choices.other] ?? ""}
+                        >
+                          <option value="">
+                            No corresponding {counterpart} page
+                          </option>
+                          {Array.from(
+                            {
+                              length: Math.max(
+                                0,
+                                choices.last - choices.first + 1,
+                              ),
+                            },
+                            (_, index) => {
+                              const number = choices.first + index;
+                              return (
+                                <option key={number} value={number}>
+                                  {counterpart === "original"
+                                    ? "Original"
+                                    : "Revised"}{" "}
+                                  page {number}
+                                </option>
+                              );
+                            },
+                          )}
+                        </select>
+                      </label>
+                      <Button type="submit" variant="secondary">
+                        Apply page match
+                      </Button>
+                    </form>
+                  )}
                   {currentDiff.status === "text-unchanged" ? (
                     <p className="mt-2 text-sm text-zinc-700">
                       Extracted text is unchanged. Graphics and other document

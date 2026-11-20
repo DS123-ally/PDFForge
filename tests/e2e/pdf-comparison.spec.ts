@@ -2,6 +2,114 @@ import { PDFDocument, StandardFonts } from "pdf-lib";
 
 import { expect, test } from "./local-test";
 
+test("aligns an inserted scanned cover and lets the reader correct a repeated form", async ({
+  page,
+}) => {
+  await page.goto("/tools/compare-pdf");
+  const images = await page.evaluate(() => {
+    return ["Cover", "Invoice", "Daily log", "Signatures"].map((title, i) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 360;
+      canvas.height = 480;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "#faf8ef";
+      ctx.fillRect(0, 0, 360, 480);
+      ctx.fillStyle = "#222";
+      ctx.font = "bold 22px sans-serif";
+      ctx.fillText(title, 22, 36);
+      const top = 70 + i * 75;
+      ctx.fillRect(24, top, 284 - i * 28, 12);
+      for (let line = 0; line < 6; line++)
+        ctx.fillRect(24 + i * 18, top + 24 + line * 11, 200 - 9 * line, 2);
+      return canvas.toDataURL("image/png").split(",")[1];
+    });
+  });
+  async function scannedPdf(order: number[]) {
+    const pdf = await PDFDocument.create();
+    for (const idx of order) {
+      const image = await pdf.embedPng(Buffer.from(images[idx], "base64"));
+      pdf
+        .addPage([360, 480])
+        .drawImage(image, { x: 0, y: 0, width: 360, height: 480 });
+    }
+    return Buffer.from(await pdf.save());
+  }
+  const inputs = page.locator('input[type="file"]');
+  await inputs
+    .nth(0)
+    .setInputFiles({
+      name: "original-scans.pdf",
+      mimeType: "application/pdf",
+      buffer: await scannedPdf([1, 2, 2, 3]),
+    });
+  await inputs
+    .nth(1)
+    .setInputFiles({
+      name: "revised-scans.pdf",
+      mimeType: "application/pdf",
+      buffer: await scannedPdf([0, 1, 2, 2, 2, 3]),
+    });
+  await page.getByRole("button", { name: "Compare PDFs", exact: true }).click();
+  const results = page.getByRole("region", { name: "Text comparison results" });
+  const rows = page.getByRole("combobox", {
+    name: "Compare page",
+    exact: true,
+  });
+  await expect(
+    results.getByRole("heading", { name: "Revised page 1: Added page" }),
+  ).toBeVisible();
+  await expect(results).toContainText(
+    "2 added · 0 removed · 0 with changed text · 0 with unchanged text · 4 not checked",
+  );
+  await rows.selectOption("2");
+  await expect(results).toContainText(
+    "Suggested match based on similar page thumbnails",
+  );
+  await expect(
+    page.getByLabel("Revised rendered PDF page 2", { exact: true }),
+  ).toBeVisible();
+  await expect(rows.locator('option[value="3"]')).toContainText("Review match");
+  await rows.selectOption("3");
+  await expect(results).toContainText("Uncertain thumbnail match");
+  await results
+    .getByRole("combobox", { name: /Match original page 2 to/ })
+    .selectOption("4");
+  await results.getByRole("button", { name: "Apply page match" }).click();
+  await expect(
+    results.getByRole("heading", {
+      name: "Original page 2 · Revised page 4: Text not checked",
+    }),
+  ).toBeVisible();
+  await expect(results).toContainText("Page pairing set by you");
+  await expect(
+    page.getByLabel("Original rendered PDF page 2", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByLabel("Revised rendered PDF page 4", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    rows.getByRole("option", { name: /Revised page 3 — Added page/ }),
+  ).toHaveCount(1);
+  await results
+    .getByRole("combobox", { name: /Match original page 2 to/ })
+    .selectOption("");
+  await results.getByRole("button", { name: "Apply page match" }).click();
+  await expect(
+    results.getByRole("heading", { name: "Original page 2: Removed page" }),
+  ).toBeVisible();
+  await expect(results).toContainText(
+    "3 added · 1 removed · 0 with changed text · 0 with unchanged text · 3 not checked",
+  );
+  await expect(
+    page.getByText("No corresponding revised page.", { exact: true }),
+  ).toBeVisible();
+  await results.getByRole("button", { name: "Reset page matches" }).click();
+  await expect(results).toContainText(
+    "Original page 2 · Revised page 3: Text not checked",
+  );
+  await expect(results).toContainText("Uncertain thumbnail match");
+});
+
 async function comparisonPdf(lines: string[], heights: number[] = []) {
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);

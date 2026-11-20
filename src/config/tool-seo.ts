@@ -181,12 +181,12 @@ export const toolSeo: ToolSeoContent[] = [
     metaDescription:
       "Review two PDFs on this device with synchronized page previews and a selectable-text diff. No document uploads or accounts required.",
     intro:
-      "Compare PDF uses selectable text to line up corresponding pages. See where pages were inserted or removed, then review word changes alongside the original and revised previews.",
+      "Compare PDF lines up pages using selectable text and suggests matches for scans using page thumbnails. Review inserted pages, removed pages and word changes in the side-by-side previews.",
     steps: [
       "Select the original and revised PDF.",
       "Compare the documents locally.",
       "Choose a comparison to see its original and revised page numbers. An added or removed page has a preview on just one side.",
-      "Review text changes and visually check scanned pages, images, and layout.",
+      "For an uncertain scan match, choose the corresponding page and select Apply page match. Review the images and extracted word changes side by side.",
     ],
     faqs: [
       {
@@ -197,12 +197,12 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "Does this compare scanned text or every visual difference?",
         answer:
-          "The automatic diff compares selectable text. Image-only pages need visual review. It does not automatically detect changes to pictures, signatures, hidden objects, or formatting.",
+          "Thumbnails help pair scanned pages. The word diff uses selectable text. Review the previews to check scanned wording, pictures, signatures and formatting.",
       },
       {
         question: "How are inserted pages handled?",
         answer:
-          "After a cover is inserted, original page 1 can line up with revised page 2. Small edits remain visible. If only a printed label such as “Page 2” changed, the result says Page label changed. Repeated text, scans, and major rewrites can make matches ambiguous. Check the previews; moved pages are not identified as moves.",
+          "After a cover is inserted, original page 1 can line up with revised page 2. A change limited to a printed page number is labeled Page label changed. For similar-looking scans, choose the corresponding revised page or mark the original as unmatched. Reset page matches restores the automatic alignment.",
       },
     ],
     relatedSlugs: ["document-integrity", "annotate-pdf", "privacy-inspector"],

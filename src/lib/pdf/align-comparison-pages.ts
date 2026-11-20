@@ -3,8 +3,25 @@ import { throwIfAborted, yieldToBrowser } from "@/lib/performance/job-queue";
 export type ComparisonPagePair = {
   leftPageNumber: number | null;
   rightPageNumber: number | null;
-  matchedBy: "text" | "body-text" | "order" | null;
+  matchedBy:
+    | "text"
+    | "body-text"
+    | "thumbnail"
+    | "possible-thumbnail"
+    | "manual"
+    | "order"
+    | null;
 };
+
+export type PageMatch = { leftPageNumber: number; rightPageNumber: number };
+
+export function needsVisualMatch(text: string, pageNumber: number) {
+  return (
+    !text ||
+    text === String(pageNumber) ||
+    /^(?:page\s*\d+(?:\s*(?:of|\/)\s*\d+)?|\d+\s*(?:of|\/)\s*\d+)$/i.test(text)
+  );
+}
 
 type Signature = { textId: number; bodyId: number; features: Set<string> };
 const fullTextMatch = 100;
@@ -78,7 +95,9 @@ export async function alignComparisonPages(
     textIds.set(text, id);
     return id;
   }
-  function signature({ text }: { text: string }): Signature {
+  function signature({ text }: { text: string }, index: number): Signature {
+    // A scan can have a selectable page number stamped onto its image.
+    if (needsVisualMatch(text, index + 1)) text = "";
     const body = withoutEdgePageLabels(text);
     const features = textFeatures(body);
     for (const term of features)
@@ -93,57 +112,85 @@ export async function alignComparisonPages(
   throwIfAborted(signal);
   const a = left.map(signature);
   const b = right.map(signature);
-  const columns = b.length + 1;
-  const scores = new Uint32Array((a.length + 1) * columns);
-  const strengths = new Uint8Array(scores.length);
-  const textWeight = Math.min(a.length, b.length) + 1;
+  const strengths = new Uint8Array(a.length * b.length);
   for (let i = a.length - 1; i >= 0; i--) {
     if (i % 8 === 0) await yieldToBrowser(signal);
     for (let j = b.length - 1; j >= 0; j--) {
+      strengths[i * b.length + j] = matchStrength(a[i], b[j], frequency);
+    }
+  }
+  const strength = (l: number, r: number) =>
+    strengths[(l - 1) * b.length + r - 1];
+  return pairPageRange(
+    { leftPageNumber: 0, rightPageNumber: 0 },
+    { leftPageNumber: a.length + 1, rightPageNumber: b.length + 1 },
+    strength,
+    (l, r) =>
+      strength(l, r) === bodyTextMatch
+        ? "body-text"
+        : strength(l, r)
+          ? "text"
+          : "order",
+  );
+}
+
+/** Monotone alignment of the pages strictly between two anchors. A supported
+ * match outweighs position, with position breaking ties in ambiguous runs. */
+export function pairPageRange(
+  start: PageMatch,
+  end: PageMatch,
+  strength: (left: number, right: number) => number,
+  matchKind: (left: number, right: number) => ComparisonPagePair["matchedBy"],
+): ComparisonPagePair[] {
+  const leftCount = end.leftPageNumber - start.leftPageNumber - 1;
+  const rightCount = end.rightPageNumber - start.rightPageNumber - 1;
+  const columns = rightCount + 1;
+  const scores = new Uint32Array((leftCount + 1) * columns);
+  const weight = Math.min(leftCount, rightCount) + 1;
+  const reward = (i: number, j: number) =>
+    strength(start.leftPageNumber + i + 1, start.rightPageNumber + j + 1) *
+      weight +
+    1;
+  for (let i = leftCount - 1; i >= 0; i--) {
+    for (let j = rightCount - 1; j >= 0; j--) {
       const index = i * columns + j;
-      strengths[index] = matchStrength(a[i], b[j], frequency);
       scores[index] = Math.max(
-        scores[index + columns + 1] + strengths[index] * textWeight + 1,
+        scores[index + columns + 1] + reward(i, j),
         scores[index + columns],
         scores[index + 1],
       );
     }
   }
-
   const pairs: ComparisonPagePair[] = [];
   let i = 0;
   let j = 0;
-  while (i < a.length || j < b.length) {
+  while (i < leftCount || j < rightCount) {
     const index = i * columns + j;
     if (
-      i < a.length &&
-      j < b.length &&
-      scores[index] ===
-        scores[index + columns + 1] + strengths[index] * textWeight + 1
+      i < leftCount &&
+      j < rightCount &&
+      scores[index] === scores[index + columns + 1] + reward(i, j)
     ) {
+      const leftPageNumber = start.leftPageNumber + ++i;
+      const rightPageNumber = start.rightPageNumber + ++j;
       pairs.push({
-        leftPageNumber: ++i,
-        rightPageNumber: ++j,
-        matchedBy:
-          strengths[index] === bodyTextMatch
-            ? "body-text"
-            : strengths[index]
-              ? "text"
-              : "order",
+        leftPageNumber,
+        rightPageNumber,
+        matchedBy: matchKind(leftPageNumber, rightPageNumber),
       });
     } else if (
-      j === b.length ||
-      (i < a.length && scores[index + columns] >= scores[index + 1])
+      j === rightCount ||
+      (i < leftCount && scores[index + columns] >= scores[index + 1])
     ) {
       pairs.push({
-        leftPageNumber: ++i,
+        leftPageNumber: start.leftPageNumber + ++i,
         rightPageNumber: null,
         matchedBy: null,
       });
     } else {
       pairs.push({
         leftPageNumber: null,
-        rightPageNumber: ++j,
+        rightPageNumber: start.rightPageNumber + ++j,
         matchedBy: null,
       });
     }

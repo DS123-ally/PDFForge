@@ -4,6 +4,14 @@ import {
   alignComparisonPages,
   type ComparisonPagePair,
 } from "./align-comparison-pages";
+import { readComparisonThumbnail } from "./comparison-thumbnail";
+import {
+  alignedScanPairs,
+  pageMatchChoices,
+  prepareScanAlignment,
+  type AlignmentSection,
+  type PageCorrection,
+} from "./scan-page-alignment";
 
 export const comparisonLimits = {
   maxPages: 200,
@@ -29,6 +37,9 @@ export type PdfComparison = {
   leftPageCount: number;
   rightPageCount: number;
   pages: ComparedPage[];
+  corrections: PageCorrection[];
+  alignment: AlignmentSection[];
+  content: { left: PageContent[]; right: PageContent[] };
 };
 
 export class PdfComparisonError extends Error {
@@ -47,7 +58,7 @@ export async function comparePdfDocuments(
     onProgress?: (
       completed: number,
       total: number,
-      phase: "reading" | "comparing",
+      phase: "reading" | "thumbnails" | "comparing",
     ) => void;
   } = {},
 ): Promise<PdfComparison> {
@@ -88,45 +99,30 @@ export async function comparePdfDocuments(
     await yieldToBrowser(options.signal);
   }
 
-  const pairs = await alignComparisonPages(
+  const textPairs = await alignComparisonPages(
     leftPages,
     rightPages,
     options.signal,
   );
+  const alignment = await prepareScanAlignment(
+    textPairs,
+    leftPages,
+    rightPages,
+    (side, number) =>
+      readComparisonThumbnail(
+        side === "leftPageNumber" ? left : right,
+        number,
+        options.signal,
+      ),
+    options.signal,
+    (completed, count) => options.onProgress?.(completed, count, "thumbnails"),
+  );
+  const pairs = alignedScanPairs(alignment, []);
+  const content = { left: leftPages, right: rightPages };
   const pages: ComparedPage[] = [];
   for (const pair of pairs) {
     throwIfAborted(options.signal);
-    const a =
-      pair.leftPageNumber === null ? null : leftPages[pair.leftPageNumber - 1];
-    const b =
-      pair.rightPageNumber === null
-        ? null
-        : rightPages[pair.rightPageNumber - 1];
-    const status: ComparedPage["status"] = !a
-      ? "added"
-      : !b
-        ? "removed"
-        : !a.text || !b.text
-          ? "not-checked"
-          : a.text === b.text
-            ? "text-unchanged"
-            : "text-changed";
-    const { parts, limited } =
-      status === "not-checked"
-        ? { parts: [], limited: false }
-        : diffPageText(a?.text ?? "", b?.text ?? "");
-    pages.push({
-      ...pair,
-      status,
-      dimensionsChanged: Boolean(
-        a &&
-        b &&
-        (Math.abs(a.width - b.width) > 0.1 ||
-          Math.abs(a.height - b.height) > 0.1),
-      ),
-      diff: parts,
-      limited,
-    });
+    pages.push(comparePair(pair, content));
     options.onProgress?.(pages.length, pairs.length, "comparing");
     await yieldToBrowser(options.signal);
   }
@@ -135,7 +131,98 @@ export async function comparePdfDocuments(
     leftPageCount: left.numPages,
     rightPageCount: right.numPages,
     pages,
+    content,
+    alignment,
+    corrections: [],
   };
+}
+
+function comparePair(
+  pair: ComparisonPagePair,
+  content: PdfComparison["content"],
+): ComparedPage {
+  const a =
+    pair.leftPageNumber === null ? null : content.left[pair.leftPageNumber - 1];
+  const b =
+    pair.rightPageNumber === null
+      ? null
+      : content.right[pair.rightPageNumber - 1];
+  const status: ComparedPage["status"] = !a
+    ? "added"
+    : !b
+      ? "removed"
+      : !a.text || !b.text
+        ? "not-checked"
+        : a.text === b.text
+          ? "text-unchanged"
+          : "text-changed";
+  const { parts, limited } =
+    status === "not-checked"
+      ? { parts: [], limited: false }
+      : diffPageText(a?.text ?? "", b?.text ?? "");
+  return {
+    ...pair,
+    status,
+    dimensionsChanged: Boolean(
+      a &&
+      b &&
+      (Math.abs(a.width - b.width) > 0.1 ||
+        Math.abs(a.height - b.height) > 0.1),
+    ),
+    diff: parts,
+    limited,
+  };
+}
+
+function withCorrections(
+  result: PdfComparison,
+  corrections: PageCorrection[],
+): PdfComparison {
+  const key = (p: PageCorrection) =>
+    (p.leftPageNumber ?? 0) * (result.rightPageCount + 1) +
+    (p.rightPageNumber ?? 0);
+  const previous = new Map(result.pages.map((page) => [key(page), page]));
+  const pages = alignedScanPairs(result.alignment, corrections).map((pair) => {
+    const cached = previous.get(key(pair));
+    return cached
+      ? { ...cached, matchedBy: pair.matchedBy }
+      : comparePair(pair, result.content);
+  });
+  return { ...result, pages, corrections };
+}
+
+export function correctComparisonMatch(
+  result: PdfComparison,
+  page: ComparedPage,
+  target: number | null,
+) {
+  const choices = pageMatchChoices(result.alignment, result.corrections, page);
+  if (
+    !choices ||
+    (target !== null &&
+      (!Number.isInteger(target) ||
+        target < choices.first ||
+        target > choices.last))
+  ) {
+    throw new PdfComparisonError(
+      "Choose a page between the surrounding confirmed matches.",
+    );
+  }
+  const { side, other, source } = choices;
+  const corrections = result.corrections.filter(
+    (pair) =>
+      pair[side] !== source && (target === null || pair[other] !== target),
+  );
+  corrections.push(
+    side === "leftPageNumber"
+      ? { leftPageNumber: source, rightPageNumber: target }
+      : { leftPageNumber: target, rightPageNumber: source },
+  );
+  return withCorrections(result, corrections);
+}
+
+export function resetComparisonMatches(result: PdfComparison) {
+  return withCorrections(result, []);
 }
 
 type PageContent = { text: string; width: number; height: number };

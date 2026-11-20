@@ -1,11 +1,51 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   comparePdfDocuments,
   comparisonLimits,
+  correctComparisonMatch,
+  resetComparisonMatches,
   diffPageText,
 } from "@/lib/pdf/compare-pdf";
+import {
+  describeScan,
+  readComparisonThumbnail,
+} from "@/lib/pdf/comparison-thumbnail";
+
+vi.mock(import("@/lib/pdf/comparison-thumbnail"), async (original) => ({
+  ...(await original()),
+  readComparisonThumbnail: vi.fn(),
+}));
+beforeEach(() => {
+  vi.mocked(readComparisonThumbnail).mockReset().mockResolvedValue(null);
+});
+
+function scan(mark: number | null, paper = 255) {
+  const width = 64,
+    height = 64;
+  const data = new Uint8ClampedArray(width * height * 4).fill(255);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const ink =
+        mark !== null &&
+        x >= 4 + mark * 12 &&
+        x < 13 + mark * 12 &&
+        y > 8 &&
+        y < 52;
+      const offset = 4 * (y * width + x);
+      data.fill(ink ? 45 : paper, offset, offset + 3);
+    }
+  }
+  return describeScan({ width, height, data });
+}
+
+function pageNumbers(result: Awaited<ReturnType<typeof comparePdfDocuments>>) {
+  return result.pages.map(({ leftPageNumber, rightPageNumber }) => [
+    leftPageNumber,
+    rightPageNumber,
+  ]);
+}
 
 function documentWith(pages: Array<{ text: string; width?: number }>) {
   const cleanup = vi.fn();
@@ -37,6 +77,156 @@ async function compareLines(left: string[], right: string[]) {
 }
 
 describe("local PDF comparison", () => {
+  it("matches image-only pages past an inserted cover even with different exposure", async () => {
+    const left = documentWith([{ text: "" }, { text: "" }]).document;
+    const right = documentWith([
+      { text: "" },
+      { text: "" },
+      { text: "" },
+    ]).document;
+    const original = [scan(0), scan(1)];
+    const revised = [scan(2), scan(0, 225), scan(1, 235)];
+    vi.mocked(readComparisonThumbnail).mockImplementation(
+      async (pdf, n) => (pdf === left ? original : revised)[n - 1],
+    );
+    const result = await comparePdfDocuments(left, right);
+    expect(pageNumbers(result)).toEqual([
+      [null, 1],
+      [1, 2],
+      [2, 3],
+    ]);
+    expect(result.pages.map((p) => [p.matchedBy, p.status])).toEqual([
+      [null, "added"],
+      ["thumbnail", "not-checked"],
+      ["thumbnail", "not-checked"],
+    ]);
+    expect(readComparisonThumbnail).toHaveBeenCalledTimes(5);
+    const reversed = await comparePdfDocuments(right, left);
+    expect(pageNumbers(reversed)).toEqual([
+      [1, null],
+      [2, 1],
+      [3, 2],
+    ]);
+  });
+
+  it("uses manual matches to disambiguate repeated scans, including unpair and reset", async () => {
+    const left = documentWith([
+      { text: "" },
+      { text: "" },
+      { text: "Closing" },
+    ]).document;
+    const right = documentWith([
+      { text: "" },
+      { text: "" },
+      { text: "" },
+      { text: "Closing" },
+    ]).document;
+    vi.mocked(readComparisonThumbnail).mockResolvedValue(scan(1));
+    const automatic = await comparePdfDocuments(left, right);
+    expect(automatic.pages[0].matchedBy).toBe("possible-thumbnail");
+    expect(readComparisonThumbnail).toHaveBeenCalledTimes(5);
+    const fixed = correctComparisonMatch(automatic, automatic.pages[0], 2);
+    expect(pageNumbers(fixed)).toEqual([
+      [null, 1],
+      [1, 2],
+      [2, 3],
+      [3, 4],
+    ]);
+    expect(fixed.pages[1].matchedBy).toBe("manual");
+    expect(() => correctComparisonMatch(fixed, fixed.pages[2], 1)).toThrow(
+      /surrounding/,
+    );
+    expect(() => correctComparisonMatch(fixed, fixed.pages[2], 4)).toThrow(
+      /surrounding/,
+    );
+    const unpaired = correctComparisonMatch(fixed, fixed.pages[2], null);
+    expect(unpaired.pages).toContainEqual(
+      expect.objectContaining({
+        leftPageNumber: 2,
+        rightPageNumber: null,
+        matchedBy: "manual",
+        status: "removed",
+      }),
+    );
+    expect(unpaired.pages).toContainEqual(
+      expect.objectContaining({
+        leftPageNumber: null,
+        rightPageNumber: 3,
+        status: "added",
+      }),
+    );
+    expect(
+      unpaired.pages.find((p) => p.leftPageNumber === 1)?.rightPageNumber,
+    ).toBe(2);
+    expect(resetComparisonMatches(unpaired).pages).toEqual(automatic.pages);
+    const added = automatic.pages.find((p) => p.status === "added")!;
+    const fromRevised = correctComparisonMatch(automatic, added, 2);
+    expect(
+      fromRevised.pages.find(
+        (p) => p.rightPageNumber === added.rightPageNumber,
+      ),
+    ).toMatchObject({
+      leftPageNumber: 2,
+      matchedBy: "manual",
+    });
+    expect(readComparisonThumbnail).toHaveBeenCalledTimes(5);
+  });
+
+  it("keeps numeric content distinct from a printed page number", async () => {
+    const pages = await compareLines(
+      ["100720", "100721"],
+      ["Cover", "100720", "100721"],
+    );
+    expect(
+      pages.map((p) => [p.leftPageNumber, p.rightPageNumber, p.matchedBy]),
+    ).toEqual([
+      [null, 1, null],
+      [1, 2, "text"],
+      [2, 3, "text"],
+    ]);
+    expect(readComparisonThumbnail).not.toHaveBeenCalled();
+  });
+
+  it("preserves text anchors while matching a scan to an OCR page and ignores stamped page numbers", async () => {
+    const left = documentWith([
+      { text: "Introduction" },
+      { text: "Page 2" },
+      { text: "Closing" },
+    ]).document;
+    const right = documentWith([
+      { text: "Introduction" },
+      { text: "Page 2" },
+      { text: "A searchable copy of the scan" },
+      { text: "Closing" },
+    ]).document;
+    vi.mocked(readComparisonThumbnail).mockImplementation(async (pdf, n) =>
+      scan(pdf === right && n === 2 ? 2 : 0),
+    );
+    const result = await comparePdfDocuments(left, right);
+    expect(pageNumbers(result)).toEqual([
+      [1, 1],
+      [null, 2],
+      [2, 3],
+      [3, 4],
+    ]);
+    expect(result.pages[2].matchedBy).toBe("thumbnail");
+    expect(readComparisonThumbnail).toHaveBeenCalledTimes(3);
+  });
+
+  it("leaves blank pages uncertain and can cancel during thumbnail collection", async () => {
+    expect(scan(null)).toBeNull();
+    const controller = new AbortController();
+    const pdf = documentWith([{ text: "" }, { text: "" }]).document;
+    await expect(
+      comparePdfDocuments(pdf, pdf, {
+        signal: controller.signal,
+        onProgress: (n, _, phase) => {
+          if (n === 1 && phase === "thumbnails") controller.abort();
+        },
+      }),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    expect(readComparisonThumbnail).toHaveBeenCalledTimes(1);
+  });
   it("reports word additions/removals while retaining matching words", () => {
     const diff = diffPageText(
       "Invoice total 100 due today",
