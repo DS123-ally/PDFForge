@@ -131,20 +131,21 @@ export const toolPrivacy: readonly ToolPrivacy[] = [
   {
     slug: "word-to-pdf",
     reads:
-      "The .docx file, including its text, pictures, headers, footers, and page setup.",
-    writes:
-      "A PDF of those Word pages. The page picture keeps the layout, and the words stay selectable.",
+      "The .docx and any optional fonts you select, including document text, pictures, headers, footers and page setup.",
+    writes: "A local PDF of the document’s printable pages.",
   },
   {
     slug: "excel-to-pdf",
     reads:
-      "Sheet names and cell values, including cached formula results stored in the .xlsx.",
-    writes: "A PDF table for each sheet.",
+      "Workbook cells, styles, formulas, pictures, charts and print settings in the .xlsx, plus any fonts you select.",
+    writes:
+      "A local PDF of printed sheets, or plain tables in lightweight mode.",
   },
   {
     slug: "powerpoint-to-pdf",
-    reads: "The text on each slide. Pictures and shapes are skipped.",
-    writes: "A PDF with one page of text per slide.",
+    reads:
+      "Slide content and layout in the .pptx, including pictures, shapes and any optional fonts you select.",
+    writes: "A local PDF of slide pages, or slide text in lightweight mode.",
   },
   {
     slug: "markdown-to-pdf",

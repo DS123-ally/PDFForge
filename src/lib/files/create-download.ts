@@ -43,7 +43,9 @@ export function createDownload(
   link.click();
   link.remove();
 
-  window.setTimeout(() => manager.revoke(url), 0);
+  // The browser's download manager can claim the blob after the click task,
+  // particularly when a PDF preview and a large conversion have just finished.
+  window.setTimeout(() => manager.revoke(url), 40_000);
 
   return { filename: link.download, url };
 }

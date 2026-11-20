@@ -630,9 +630,9 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "word-to-pdf",
     pageTitle: "Convert Word to PDF locally",
     metaDescription:
-      "Turn a .docx into a PDF in your browser. Pictures, headers, and page layout are drawn on this device. Nothing is uploaded.",
+      "Print a .docx to PDF on your device with selectable text, pictures, headers, footers and page layout. Preview each page before downloading.",
     intro:
-      "Word to PDF draws saved Word pages in this browser and continues overflowing content onto extra PDF pages. Preview the result for differences in drawings, fields, or fonts. Nothing is uploaded.",
+      "Word to PDF uses LibreOffice on your device to lay out paragraphs, tables, pictures, headers and footers. You can supply the document’s fonts and check its page breaks in the PDF preview.",
     steps: [
       "Select a .docx file from your device.",
       "Read the fidelity note before you convert.",
@@ -643,12 +643,12 @@ export const toolSeo: ToolSeoContent[] = [
       {
         question: "Does Word to PDF upload the document?",
         answer:
-          "No. The .docx is unzipped and read in this tab. The PDF is built here and downloaded here.",
+          "The document and any fonts you choose are processed on your device. The first layout conversion downloads the rendering software.",
       },
       {
         question: "Will the PDF look like the Word file?",
         answer:
-          "The browser draws the Word pages and keeps the words selectable, but complex drawings, fields, and substituted fonts can differ. Review each page in the local PDF preview before downloading.",
+          "The layout renderer uses the saved page setup and keeps ordinary text selectable. Substituted fonts can change line wrapping or page breaks. Add the original font files in the conversion options and check the preview.",
       },
       {
         question: "Which Word files work?",
@@ -662,25 +662,25 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "excel-to-pdf",
     pageTitle: "Convert Excel to PDF locally",
     metaDescription:
-      "Turn an .xlsx workbook into PDF tables in your browser. Formulas use cached values. Nothing is uploaded.",
+      "Export an .xlsx workbook to PDF on your device with its print areas, cell styles, number formats, pictures and supported charts.",
     intro:
-      "Excel to PDF writes each sheet as a table of cell text. Charts, styles, and print layout are not reconstructed. Dates may appear as Excel serial numbers when that is how the file stores them.",
+      "Excel to PDF uses the workbook’s print settings. Review the preview for chart labels, formatted dates, totals and page breaks. To include cells outside the print area, change that area in the workbook.",
     steps: [
       "Select an .xlsx file from your device.",
-      "Read the cell-fidelity note.",
+      "Keep Preserve document layout selected to use the workbook’s print settings.",
       "Choose Create PDF.",
-      "Download the PDF. The workbook stays on disk unchanged.",
+      "Review the printed sheets in the preview and download the PDF.",
     ],
     faqs: [
       {
         question: "Are formulas calculated in the browser?",
         answer:
-          "No. The PDF uses the cached value already stored in the workbook. A formula with no cached value is left blank.",
+          "Layout conversion calculates supported formulas locally. Excel-specific functions and external data can produce different results. Lightweight conversion uses the values saved in the file.",
       },
       {
         question: "Do charts appear in the PDF?",
         answer:
-          "No. This tool writes cell text. Charts, images, and print titles are not reconstructed.",
+          "Layout conversion prints supported charts and pictures inside printed regions. A hidden sheet or a chart outside the print area can be missing from the PDF.",
       },
       {
         question: "Which Excel files work?",
@@ -693,25 +693,25 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "powerpoint-to-pdf",
     pageTitle: "Convert PowerPoint to PDF locally",
     metaDescription:
-      "Turn slide text into a PDF in your browser, one page per slide. Pictures and slide design stay out of the file. Nothing is uploaded.",
+      "Convert .pptx slides to PDF on your device with their proportions, positioned text, pictures, backgrounds and shapes.",
     intro:
-      "PowerPoint to PDF reads the text on each slide and writes one PDF page. Pictures, shapes, animations, and the slide design are not reconstructed.",
+      "PowerPoint to PDF prints the slide layout, including slides made entirely of pictures. Check fonts and object positions in the PDF preview. Animations and transitions are static in the PDF.",
     steps: [
       "Select a .pptx file from your device.",
-      "Read the slide-text fidelity note.",
+      "Keep Preserve document layout selected to include the slide design.",
       "Choose Create PDF.",
-      "Download the PDF.",
+      "Preview the slides and download the PDF.",
     ],
     faqs: [
       {
         question: "Is each slide a picture in the PDF?",
         answer:
-          "No. Each slide becomes a page of its text. Pictures on the slide are skipped.",
+          "Each printed slide becomes a PDF page with its text and visuals. Ordinary slide text stays selectable and pictures keep their placement.",
       },
       {
         question: "Does speaker notes text get included?",
         answer:
-          "Notes stored outside the slide text are not written. The PDF uses the text placed on the slide.",
+          "The PDF exports slide pages. Speaker notes stay in the presentation.",
       },
       {
         question: "Which PowerPoint files work?",

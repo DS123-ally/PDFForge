@@ -112,8 +112,9 @@ export default function PrivacyPage() {
           filenames, or passwords) under a non-document localStorage key. Chat
           with PDF can store your AI connection settings and API key when you
           choose to remember the connection. The service worker may cache the
-          public app shell, build-verified app assets and explicitly selected
-          English OCR assets only.
+          public app shell, build-verified app assets and the English OCR or
+          Office layout software you select. Office files and any fonts you
+          provide for a conversion stay in memory.
         </p>
       </section>
       <section>
@@ -126,9 +127,9 @@ export default function PrivacyPage() {
           the network when available. If the network is unavailable, the
           precached shell and <Link href="/offline">offline page</Link> can
           still load. Use Prepare offline in Privacy and offline checks to save
-          the complete workspace assets and optional English OCR. Check saved
-          assets before disconnecting; browser storage can be cleared or
-          evicted.
+          the complete workspace assets. Select English OCR or Office layout if
+          you need those features offline. Check saved assets before
+          disconnecting because the browser can clear its storage.
         </p>
       </section>
       <section>

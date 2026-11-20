@@ -229,9 +229,10 @@ export const tools: ToolDefinition[] = [
   {
     slug: "word-to-pdf",
     title: "Word to PDF",
-    shortDescription: "Convert a Word document to PDF; formatting may vary.",
+    shortDescription:
+      "Export Word pages with text, pictures, headers and footers.",
     description:
-      "Draw each Word page in this browser, including pictures, headers, and page size, then save that drawing as a PDF.",
+      "Use the local Office renderer to print your document to PDF. Preview the pages and add original fonts if you need them.",
     category: "Convert",
     acceptsMultiple: false,
     acceptedFileTypes: ["docx"],
@@ -239,9 +240,9 @@ export const tools: ToolDefinition[] = [
   {
     slug: "excel-to-pdf",
     title: "Excel to PDF",
-    shortDescription: "Turn workbook cells into a PDF table.",
+    shortDescription: "Export a workbook using its saved print layout.",
     description:
-      "Write each sheet as a table of cell text. Formulas use the cached value in the file. Charts and print layout are not reconstructed.",
+      "Print workbook pages with formatted cells, pictures and supported charts. Preview the print area, page orientation, headers and footers.",
     category: "Convert",
     acceptsMultiple: false,
     acceptedFileTypes: ["xlsx"],
@@ -249,9 +250,9 @@ export const tools: ToolDefinition[] = [
   {
     slug: "powerpoint-to-pdf",
     title: "PowerPoint to PDF",
-    shortDescription: "Turn slide text into one PDF page per slide.",
+    shortDescription: "Export slides with their pictures and layout.",
     description:
-      "Read the text on each slide and write one PDF page. Pictures, shapes, and the slide design are not reconstructed.",
+      "Create static PDF pages with the slide dimensions, positioned text, backgrounds, pictures and shapes. Preview each slide before downloading.",
     category: "Convert",
     acceptsMultiple: false,
     acceptedFileTypes: ["pptx"],

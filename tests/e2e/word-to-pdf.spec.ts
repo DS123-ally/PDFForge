@@ -1,5 +1,4 @@
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 import { expect, test, type Page } from "./local-test";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
@@ -50,6 +49,7 @@ test("draws a Word page, including its picture, into a local PDF", async ({
   await expect(
     page.getByRole("heading", { name: "Page fidelity", exact: true }),
   ).toBeVisible();
+  await page.getByRole("radio", { name: "Lightweight conversion" }).check();
   await addDocx(page, "college.docx", docx);
   await expect(page.getByText("1 file ready")).toBeVisible({
     timeout: 15_000,
@@ -102,6 +102,7 @@ test("keeps saved Word page breaks instead of shrinking all content onto one pag
   );
 
   await page.goto("/tools/word-to-pdf");
+  await page.getByRole("radio", { name: "Lightweight conversion" }).check();
   await addDocx(
     page,
     "sections.docx",
@@ -140,6 +141,7 @@ test("continues overflowing Word content onto additional PDF pages", async ({
   );
 
   await page.goto("/tools/word-to-pdf");
+  await page.getByRole("radio", { name: "Lightweight conversion" }).check();
   await addDocx(page, "overflow.docx", docx);
   await expect(page.getByText("1 file ready")).toBeVisible();
   await page.getByRole("button", { name: "Create PDF" }).first().click();
@@ -214,12 +216,18 @@ async function pdfText(bytes: Buffer, pageNumber = 1) {
     data: new Uint8Array(bytes),
     disableWorker: true,
     isEvalSupported: false,
-    standardFontDataUrl: `${pathToFileURL(path.join(process.cwd(), "node_modules/pdfjs-dist/standard_fonts")).href}/`,
+    standardFontDataUrl:
+      path.join(process.cwd(), "node_modules/pdfjs-dist/standard_fonts") + "/",
     useSystemFonts: false,
   } as Parameters<typeof getDocument>[0]);
-  const document = await task.promise;
-  const pdfPage = await document.getPage(pageNumber);
-  const content = await pdfPage.getTextContent();
-
-  return content.items.map((item) => ("str" in item ? item.str : "")).join(" ");
+  try {
+    const document = await task.promise;
+    const pdfPage = await document.getPage(pageNumber);
+    const content = await pdfPage.getTextContent();
+    return content.items
+      .map((item) => ("str" in item ? item.str : ""))
+      .join(" ");
+  } finally {
+    await task.destroy();
+  }
 }

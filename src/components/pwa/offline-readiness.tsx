@@ -8,6 +8,7 @@ import { offlineCommand, type OfflineStatus } from "@/lib/pwa/offline-client";
 export function OfflineReadiness() {
   const [status, setStatus] = useState<OfflineStatus | null>(null);
   const [includeOcr, setIncludeOcr] = useState(true);
+  const [includeOffice, setIncludeOffice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("Checking saved app assets…");
   const [error, setError] = useState("");
@@ -49,6 +50,7 @@ export function OfflineReadiness() {
     try {
       const result = await offlineCommand(type, {
         includeOcr,
+        includeOffice,
         verify: true,
         onProgress: (done, total) =>
           setMessage(`Saving app assets: ${done} of ${total}`),
@@ -97,6 +99,11 @@ export function OfflineReadiness() {
           again to repair them.
         </p>
       ) : null}
+      <p className="text-sm text-zinc-700">
+        {status?.officeReady
+          ? "Office layout ready offline"
+          : "Office layout not prepared for offline use"}
+      </p>
       {status?.updateAvailable ? (
         <p className="mt-2 text-sm text-amber-900">
           A newer app version is available. Prepare offline again before
@@ -112,10 +119,10 @@ export function OfflineReadiness() {
       ) : null}
       <p className="mt-3 text-sm leading-6 text-zinc-600">
         Prepare while connected to save the workspace, tools, fonts and workers.
-        English OCR is optional. Only public app assets are saved; documents,
-        outputs and passwords are excluded. Browser storage can be cleared or
-        evicted. Check saved assets before disconnecting and prepare again after
-        an app update.
+        English OCR and Office layout are optional. Only public app assets are
+        saved; documents, outputs and passwords are excluded. Browser storage
+        can be cleared or evicted. Check saved assets before disconnecting and
+        prepare again after an app update.
       </p>
       <label className="mt-3 flex min-h-11 items-center gap-2 text-sm">
         <input
@@ -125,6 +132,15 @@ export function OfflineReadiness() {
           type="checkbox"
         />
         Include English OCR for offline use
+      </label>
+      <label className="flex min-h-11 items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={includeOffice}
+          disabled={busy}
+          onChange={(event) => setIncludeOffice(event.target.checked)}
+        />
+        Include Office layout for offline use (about 80 MB)
       </label>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button

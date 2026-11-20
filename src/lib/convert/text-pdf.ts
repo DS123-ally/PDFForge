@@ -129,36 +129,46 @@ export async function blocksToPdf(blocks: readonly PdfBlock[]) {
       const cellLines = Array.from({ length: columnCount }, (_, index) => {
         const safe = sanitize(usedFont, row[index] ?? "");
         replacedCharacters += safe.replaced;
-        const lines = wrapText(safe.text, usedFont, size, columnWidth - 8);
-        return lines.slice(0, 3);
+        return wrapText(safe.text, usedFont, size, columnWidth - 8);
       });
       const lineCount = Math.max(1, ...cellLines.map((lines) => lines.length));
-      const rowHeight = lineCount * (size + 3) + 8;
-      ensure(rowHeight);
-      const top = y;
+      const step = size + 3;
+      let offset = 0;
+      while (offset < lineCount) {
+        ensure(step + 8);
+        const count = Math.min(
+          lineCount - offset,
+          Math.floor((y - margin - 8) / step),
+        );
+        const rowHeight = count * step + 8;
+        const top = y;
 
-      for (let column = 0; column < columnCount; column += 1) {
-        const x = margin + column * columnWidth;
-        page.drawRectangle({
-          borderColor: lineColor,
-          borderWidth: 0.6,
-          height: rowHeight,
-          width: columnWidth,
-          x,
-          y: top - rowHeight,
-        });
-        cellLines[column]?.forEach((line, lineIndex) => {
-          page.drawText(line, {
-            color: ink,
-            font: usedFont,
-            size,
-            x: x + 4,
-            y: top - 6 - size - lineIndex * (size + 3),
+        for (let column = 0; column < columnCount; column += 1) {
+          const x = margin + column * columnWidth;
+          page.drawRectangle({
+            borderColor: lineColor,
+            borderWidth: 0.6,
+            height: rowHeight,
+            width: columnWidth,
+            x,
+            y: top - rowHeight,
           });
-        });
-      }
+          cellLines[column]
+            ?.slice(offset, offset + count)
+            .forEach((line, lineIndex) => {
+              page.drawText(line, {
+                color: ink,
+                font: usedFont,
+                size,
+                x: x + 4,
+                y: top - 6 - size - lineIndex * (size + 3),
+              });
+            });
+        }
 
-      y -= rowHeight;
+        y -= rowHeight;
+        offset += count;
+      }
     }
   }
 }

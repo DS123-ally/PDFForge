@@ -3,7 +3,6 @@ import { inflateSync } from "node:zlib";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 
-import { buildDocx } from "@/lib/convert/docx";
 import { buildPptx } from "@/lib/convert/pptx";
 import { parseDocxXml, readCsv, readMarkdown } from "@/lib/convert/read-source";
 import {
@@ -35,26 +34,29 @@ describe("source to pdf", () => {
     expect(sourceKindForTool("csv-to-pdf")).toBe("csv");
     expect(sourceFidelity.docx.label).toBe("Page fidelity");
     expect(sourceFidelity.docx.detail).toContain("selectable text");
-    expect(sourceFidelity.docx.detail).toContain("Complex drawings");
-    expect(sourceFidelity.xlsx.label).toBe("Cell fidelity");
-    expect(sourceFidelity.pptx.label).toBe("Slide-text fidelity");
+    expect(sourceFidelity.docx.detail).toContain("headers and footers");
+    expect(sourceFidelity.xlsx.label).toBe("Workbook print layout");
+    expect(sourceFidelity.pptx.label).toBe("Slide layout");
     expect(sourceFidelity.markdown.detail).toContain("Images are skipped");
     expect(sourceFidelity.csv.detail).toContain("first row is the header");
   });
 
-  it("writes Word, Excel, and PowerPoint text into a PDF", async () => {
-    const [docx, xlsx, pptx] = await Promise.all([
-      buildDocx(samplePages, "invoice"),
+  it("requires an explicit choice to export plain cell and slide text", async () => {
+    const [xlsx, pptx] = await Promise.all([
       buildXlsx(samplePages, "invoice"),
       buildPptx(samplePages, "invoice"),
     ]);
 
     for (const [kind, bytes] of [
-      ["docx", docx],
       ["xlsx", xlsx],
       ["pptx", pptx],
     ] as const) {
-      const pdf = await convertSourceToPdf(bytes, kind);
+      await expect(convertSourceToPdf(bytes, kind)).rejects.toThrow(
+        /layout conversion is unavailable/i,
+      );
+      const pdf = await convertSourceToPdf(bytes, kind, {
+        mode: "lightweight",
+      });
       expect(pdf.pageCount).toBeGreaterThan(0);
       expect(pdfText(pdf.bytes)).toContain("Invoice");
       expect(pdfText(pdf.bytes)).toContain("Widget");
@@ -101,7 +103,15 @@ describe("source to pdf", () => {
     expect(pdfText(pdf.bytes)).toContain("Ada");
   });
 
-  it("reads shared strings and skips a formula with no cached value", async () => {
+  it("continues long table cells onto another page through their last word", async () => {
+    const csv =
+      "Name,Note\nAda," + "weekly report ".repeat(900) + "FINAL-MARKER";
+    const pdf = await convertSourceToPdf(new TextEncoder().encode(csv), "csv");
+    expect(pdf.pageCount).toBeGreaterThan(1);
+    expect(pdfText(pdf.bytes)).toContain("FINAL-MARKER");
+  });
+
+  it("reads shared strings and warns about formulas without a cached value in lightweight mode", async () => {
     const zip = new JSZip();
     zip.file(
       "xl/sharedStrings.xml",
@@ -120,7 +130,9 @@ describe("source to pdf", () => {
       `<?xml version="1.0"?><worksheet><sheetData><row r="1"><c r="A1" t="s"><v>0</v></c><c r="B1"><f>SUM(A1)</f></c></row></sheetData></worksheet>`,
     );
     const bytes = await zip.generateAsync({ type: "uint8array" });
-    const pdf = await convertSourceToPdf(bytes, "xlsx");
+    const pdf = await convertSourceToPdf(bytes, "xlsx", {
+      mode: "lightweight",
+    });
     const text = pdfText(pdf.bytes);
 
     expect(text).toContain("Shared name");

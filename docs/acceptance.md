@@ -34,6 +34,7 @@ Automated coverage: Playwright projects `chromium`, `firefox`, and `webkit`, plu
 - PDF Workflows: drop two PDFs, merge then page numbers, optional opt-in settings save (no PDF or password in localStorage)
 - Split PDF range ZIP and Organize PDF save
 - Images to PDF, PDF to Images, PDF to Word/Excel/PowerPoint/HTML
+- Print the Word, PowerPoint and Excel samples in `tests/fixtures/office`. Check the Word pages for repeating headers, footers and a picture. Check both slide proportions and the image-only slide. Check the printed spreadsheet for its chart, calculated currency total, formatted date, header and footer. Verify hidden and out-of-area cells stay outside the PDF.
 - Scan Document (camera + on-device OCR)
 - Rotate PDF, Remove Metadata, View Metadata, Extract Text (OCR empty pages)
 - Password Protect / Unlock, Find and Redact PII, Redact, Flatten

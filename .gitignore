@@ -58,6 +58,7 @@ playwright-debug.log*
 !/public/ocr/.gitkeep
 /public/offline-assets.json
 /public/pdf-standard-fonts/
+/public/office-engine/
 
 # typescript
 *.tsbuildinfo

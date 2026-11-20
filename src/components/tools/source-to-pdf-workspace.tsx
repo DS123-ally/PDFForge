@@ -4,7 +4,13 @@ import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
-import { useCallback, useMemo, useState } from "react";
+import {
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import {
   FileUploader,
@@ -19,16 +25,35 @@ import { ErrorState } from "@/components/ui/error-state";
 import { ProgressIndicator } from "@/components/ui/progress-indicator";
 import {
   convertSourceToPdf,
+  isOfficeKind,
+  lightweightFidelity,
   sourceFidelity,
   sourceKindForTool,
 } from "@/lib/convert/source-to-pdf";
 import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { SourceDocumentError } from "@/lib/convert/read-source";
+import { canRenderOfficeLayout } from "@/lib/convert/office-layout";
+import { ResourceLimitError } from "@/lib/performance/resource-limits";
+
+const subscribeCapability = () => () => {};
 
 export function SourceToPdfWorkspace({ slug }: { slug: string }) {
   const kind = sourceKindForTool(slug) ?? "docx";
-  const fidelity = sourceFidelity[kind];
+  const [mode, setMode] = useState<"layout" | "lightweight">("layout");
+  const [fonts, setFonts] = useState<File[]>([]);
+  const [showFonts, setShowFonts] = useState(false);
+  const supported = useSyncExternalStore(
+    subscribeCapability,
+    canRenderOfficeLayout,
+    () => true,
+  );
+  const office = isOfficeKind(kind);
+  const modeGroup = useId();
+  const fidelity =
+    office && mode === "lightweight"
+      ? lightweightFidelity[kind]
+      : sourceFidelity[kind];
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
   const [status, setStatus] = useState<
@@ -43,18 +68,21 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     warnings: string[];
   } | null>(null);
   const previewFile = useMemo(() => {
-    if (kind !== "docx" || !output) {
+    if (!office || !output) {
       return null;
     }
 
     const buffer = new ArrayBuffer(output.bytes.byteLength);
     new Uint8Array(buffer).set(output.bytes);
     return new File([buffer], output.filename, { type: "application/pdf" });
-  }, [kind, output]);
+  }, [office, output]);
   const selectedFile = files[0];
   const job = useLocalOperation(selectedFile);
   const canConvert =
-    Boolean(selectedFile) && status !== "processing" && !job.busy;
+    Boolean(selectedFile) &&
+    status !== "processing" &&
+    !job.busy &&
+    (!office || mode !== "layout" || supported);
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
     setOutput(null);
@@ -68,11 +96,7 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     }
 
     setStatus("processing");
-    setMessage(
-      kind === "docx"
-        ? "Drawing the Word pages in this tab"
-        : "Reading the file in this tab",
-    );
+    setMessage("Reading the file in this tab");
     setOutput(null);
 
     try {
@@ -82,11 +106,12 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
         async ({ signal, checkpoint }) => {
           const bytes = new Uint8Array(await selectedFile.file.arrayBuffer());
           await checkpoint();
-          return kind === "docx"
-            ? await (
-                await import("@/lib/convert/docx-layout-pdf")
-              ).renderDocxLayoutToPdf(bytes, setMessage, signal)
-            : await convertSourceToPdf(bytes, kind);
+          return convertSourceToPdf(bytes, kind, {
+            mode,
+            fonts,
+            signal,
+            onProgress: setMessage,
+          });
         },
       );
       if (!result) {
@@ -108,7 +133,8 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     } catch (error) {
       setStatus("error");
       setMessage(
-        error instanceof SourceDocumentError
+        error instanceof SourceDocumentError ||
+          error instanceof ResourceLimitError
           ? error.message
           : "This file could not be converted.",
       );
@@ -120,7 +146,7 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
       return;
     }
 
-    createDownload(output.bytes, { filename: output.filename });
+    createDownload(previewFile ?? output.bytes, { filename: output.filename });
   }
 
   return (
@@ -133,6 +159,81 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
       />
       <WorkspaceOptions>
         <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
+          {office && (
+            <fieldset disabled={job.busy} className="mb-4 space-y-2">
+              <legend className="mb-1 font-semibold">PDF output</legend>
+              <label className="flex min-h-8 items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name={modeGroup}
+                  checked={mode === "layout"}
+                  onChange={() => {
+                    setMode("layout");
+                    setOutput(null);
+                    setStatus("idle");
+                  }}
+                />
+                Preserve document layout
+              </label>
+              <label className="flex min-h-8 items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name={modeGroup}
+                  checked={mode === "lightweight"}
+                  onChange={() => {
+                    setMode("lightweight");
+                    setOutput(null);
+                    setStatus("idle");
+                  }}
+                />
+                Lightweight conversion
+              </label>
+              {mode === "layout" && (
+                <>
+                  <p className="text-sm leading-6">
+                    The first conversion loads about 80 MB of tools. Your file
+                    stays on this device. On a low-memory device, choose
+                    lightweight conversion. Preview the PDF before downloading.
+                  </p>
+                  {!supported && (
+                    <p role="status" className="text-sm font-semibold">
+                      Layout conversion needs an up-to-date browser on HTTPS or
+                      localhost. Select lightweight conversion if it is
+                      unavailable here.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    aria-expanded={showFonts}
+                    className="min-h-8 text-sm font-semibold underline"
+                    onClick={() => setShowFonts(!showFonts)}
+                  >
+                    Use my document fonts
+                    {fonts.length ? ` (${fonts.length})` : ""}
+                  </button>
+                  {showFonts && (
+                    <label className="block text-sm">
+                      Optional fonts (.ttf or .otf)
+                      <input
+                        className="my-2 block max-w-full"
+                        type="file"
+                        accept=".ttf,.otf"
+                        multiple
+                        onChange={(event) => {
+                          setFonts(Array.from(event.target.files ?? []));
+                          setOutput(null);
+                          setStatus("idle");
+                        }}
+                      />
+                      Add the original regular, bold or italic faces if the
+                      preview shows a substitute. Up to eight files, 32 MB
+                      total.
+                    </label>
+                  )}
+                </>
+              )}
+            </fieldset>
+          )}
           <p className="text-xs font-bold tracking-wide text-amber-800 uppercase">
             Fidelity
           </p>
@@ -179,6 +280,8 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
               downloadLabel="Download PDF"
               onDownload={downloadPdf}
               onProcessAnother={() => {
+                setFonts([]);
+                setShowFonts(false);
                 setOutput(null);
                 setStatus("idle");
                 setClearSignal((current) => current + 1);

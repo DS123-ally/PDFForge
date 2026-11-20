@@ -2,8 +2,8 @@ import { expect, test } from "./local-test";
 
 const pages = [
   ["/tools/word-to-pdf", "Page fidelity"],
-  ["/tools/excel-to-pdf", "Cell fidelity"],
-  ["/tools/powerpoint-to-pdf", "Slide-text fidelity"],
+  ["/tools/excel-to-pdf", "Workbook print layout"],
+  ["/tools/powerpoint-to-pdf", "Slide layout"],
   ["/tools/markdown-to-pdf", "Text fidelity"],
   ["/tools/csv-to-pdf", "Table fidelity"],
 ];

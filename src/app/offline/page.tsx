@@ -25,10 +25,10 @@ export default function OfflinePage() {
         <p className="mt-3">
           Prepare offline saves the public shell, the full workspace and tool
           assets, including fonts and processing workers. Select English OCR to
-          include its engine and language data. Open tools through the saved
-          workspace while offline; public tool and comparison routes are not
-          saved as separate pages. Browser support and memory limits still
-          apply.
+          read scans or Office layout to print Word, Excel and PowerPoint files
+          while disconnected. Open tools through the saved workspace. Public
+          tool and comparison routes are not saved as separate pages. Browser
+          support and memory limits still apply.
         </p>
       </section>
       <PrivacyDiagnosticsPanel />

@@ -1,4 +1,4 @@
-const CACHE_VERSION = "pdfforge-shell-v6";
+const CACHE_VERSION = "pdfforge-shell-v7";
 const PACKAGE_PREFIX = "pdfforge-offline-v1-";
 const SHELL_PATHS = [
   "/",
@@ -18,6 +18,16 @@ const OCR_PATHS = new Set([
   "/ocr/tesseract-core-simd-lstm.wasm",
 ]);
 let preparing = false;
+const OFFICE_PATHS = new Set(
+  [
+    "worker.js",
+    "converter.js",
+    "soffice.js",
+    "soffice.worker.js",
+    "soffice.wasm.gz",
+    "soffice.data.gz",
+  ].map((name) => "/office-engine/2.7.2-1/" + name),
+);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -64,6 +74,7 @@ self.addEventListener("message", (event) => {
           try {
             await prepareOffline(
               Boolean(event.data.includeOcr),
+              Boolean(event.data.includeOffice),
               (done, total) =>
                 port.postMessage({ type: "progress", done, total }),
             );
@@ -133,6 +144,7 @@ function diagnosticLabel(url) {
     return "Request details hidden";
   if (isStaticPath(url.pathname)) return "App script, style, font or worker";
   if (OCR_PATHS.has(url.pathname)) return "English OCR asset";
+  if (OFFICE_PATHS.has(url.pathname)) return "Office layout asset";
   if (SHELL_PATHS.includes(url.pathname)) return "Public app page";
   if (
     [
@@ -150,15 +162,17 @@ function diagnosticLabel(url) {
 function shouldHandleRequest(request) {
   if (request.method !== "GET") return false;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin || url.search || url.hash)
-    return false;
-  return request.mode === "navigate"
-    ? SHELL_PATHS.includes(url.pathname)
-    : isStaticPath(url.pathname) ||
-        OCR_PATHS.has(url.pathname) ||
-        /^\/icons\/[a-z0-9-]+\.png$/.test(url.pathname) ||
-        url.pathname === "/manifest.webmanifest" ||
-        url.pathname === "/pwa-install-capture.js";
+  if (url.origin !== self.location.origin || url.search) return false;
+  if (request.mode === "navigate") return SHELL_PATHS.includes(url.pathname);
+  if (url.hash) return false;
+  return (
+    isStaticPath(url.pathname) ||
+    OCR_PATHS.has(url.pathname) ||
+    OFFICE_PATHS.has(url.pathname) ||
+    /^\/icons\/[a-z0-9-]+\.png$/.test(url.pathname) ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/pwa-install-capture.js"
+  );
 }
 
 function shouldCacheAsset(request, response) {
@@ -170,7 +184,11 @@ function shouldCacheAsset(request, response) {
   )
     return false;
   const url = new URL(request.url);
-  if (SHELL_PATHS.includes(url.pathname) || OCR_PATHS.has(url.pathname))
+  if (
+    SHELL_PATHS.includes(url.pathname) ||
+    OCR_PATHS.has(url.pathname) ||
+    OFFICE_PATHS.has(url.pathname)
+  )
     return false;
   const type = response.headers.get("content-type")?.toLowerCase() ?? "";
   return (
@@ -207,9 +225,10 @@ async function navigation(request) {
     return await fetch(request);
   } catch {
     const saved = await savedPackage();
+    const shellPath = new URL(request.url).pathname;
     return (
-      (await saved?.cache.match(request)) ??
-      (await (await caches.open(CACHE_VERSION)).match(request)) ??
+      (await saved?.cache.match(shellPath)) ??
+      (await (await caches.open(CACHE_VERSION)).match(shellPath)) ??
       Response.error()
     );
   }
@@ -246,9 +265,11 @@ function validAsset(entry, group) {
     url.pathname !== entry.url
   )
     return false;
-  return group === "ocr"
-    ? OCR_PATHS.has(entry.url)
-    : isStaticPath(entry.url) ||
+  return group === "office"
+    ? OFFICE_PATHS.has(entry.url)
+    : group === "ocr"
+      ? OCR_PATHS.has(entry.url)
+      : isStaticPath(entry.url) ||
         [
           "/manifest.webmanifest",
           "/pwa-install-capture.js",
@@ -265,13 +286,21 @@ function validManifest(manifest) {
     !Array.isArray(manifest.ocr) ||
     manifest.app.length < 1 ||
     manifest.app.length > 4096 ||
-    manifest.ocr.length !== OCR_PATHS.size
+    manifest.ocr.length !== OCR_PATHS.size ||
+    (manifest.office !== undefined &&
+      (!Array.isArray(manifest.office) ||
+        manifest.office.length !== OFFICE_PATHS.size))
   )
     return false;
-  const entries = [...manifest.app, ...manifest.ocr];
+  const entries = [
+    ...manifest.app,
+    ...manifest.ocr,
+    ...(manifest.office ?? []),
+  ];
   return (
     manifest.app.every((entry) => validAsset(entry, "app")) &&
     manifest.ocr.every((entry) => validAsset(entry, "ocr")) &&
+    (manifest.office ?? []).every((entry) => validAsset(entry, "office")) &&
     new Set(entries.map((entry) => entry.url)).size === entries.length &&
     entries.reduce((sum, entry) => sum + entry.bytes, 0) < 1024 * 1024 * 1024
   );
@@ -290,7 +319,7 @@ async function matchesAsset(response, asset, verify) {
   return hash === asset.sha256;
 }
 
-async function prepareOffline(includeOcr, onProgress) {
+async function prepareOffline(includeOcr, includeOffice, onProgress) {
   const response = await fetch("/offline-assets.json", {
     cache: "no-store",
     credentials: "omit",
@@ -298,7 +327,8 @@ async function prepareOffline(includeOcr, onProgress) {
   });
   if (!response.ok) throw new Error("Manifest unavailable.");
   const manifest = await response.json();
-  if (!validManifest(manifest)) throw new Error("Manifest invalid.");
+  if (!validManifest(manifest) || (includeOffice && !manifest.office))
+    throw new Error("Manifest invalid.");
   const previous = await savedPackage();
   await removePackages(previous?.name);
   const name =
@@ -307,7 +337,11 @@ async function prepareOffline(includeOcr, onProgress) {
     (includeOcr ? "-ocr-" : "-app-") +
     crypto.randomUUID();
   const cache = await caches.open(name);
-  const assets = [...manifest.app, ...(includeOcr ? manifest.ocr : [])];
+  const assets = [
+    ...manifest.app,
+    ...(includeOcr ? manifest.ocr : []),
+    ...(includeOffice ? manifest.office : []),
+  ];
   let done = 0;
   const total = assets.length + SHELL_PATHS.length;
   try {
@@ -345,6 +379,7 @@ async function prepareOffline(includeOcr, onProgress) {
         JSON.stringify({
           manifest,
           includeOcr,
+          includeOffice,
           preparedAt: new Date().toISOString(),
         }),
         { headers: { "content-type": "application/json" } },
@@ -371,6 +406,7 @@ async function offlineStatus(verify = false) {
   const empty = {
     appReady: false,
     ocrReady: false,
+    officeReady: false,
     missing: 0,
     preparedAt: null,
     revision: null,
@@ -378,7 +414,7 @@ async function offlineStatus(verify = false) {
     updateAvailable: false,
   };
   if (!saved || !validManifest(saved.data.manifest)) return empty;
-  const { manifest, includeOcr, preparedAt } = saved.data;
+  const { manifest, includeOcr, includeOffice, preparedAt } = saved.data;
   let updateAvailable = false;
   if (verify) {
     try {
@@ -396,6 +432,7 @@ async function offlineStatus(verify = false) {
   }
   let appMissing = 0;
   let ocrMissing = 0;
+  let officeMissing = 0;
   for (const path of SHELL_PATHS) {
     const response = await saved.cache.match(path);
     if (
@@ -418,17 +455,33 @@ async function offlineStatus(verify = false) {
         ocrMissing++;
     }
   }
+  if (includeOffice) {
+    for (const asset of manifest.office ?? []) {
+      if (
+        !(await matchesAsset(await saved.cache.match(asset.url), asset, verify))
+      )
+        officeMissing++;
+    }
+  }
   return {
     appReady: appMissing === 0 && !updateAvailable,
+    officeReady: Boolean(
+      includeOffice &&
+      manifest.office &&
+      appMissing === 0 &&
+      officeMissing === 0 &&
+      !updateAvailable,
+    ),
     ocrReady:
       includeOcr && appMissing === 0 && ocrMissing === 0 && !updateAvailable,
     updateAvailable,
-    missing: appMissing + ocrMissing,
+    missing: appMissing + ocrMissing + officeMissing,
     preparedAt,
     revision: manifest.revision.slice(0, 12),
-    bytes: [...manifest.app, ...(includeOcr ? manifest.ocr : [])].reduce(
-      (sum, asset) => sum + asset.bytes,
-      0,
-    ),
+    bytes: [
+      ...manifest.app,
+      ...(includeOcr ? manifest.ocr : []),
+      ...(includeOffice ? (manifest.office ?? []) : []),
+    ].reduce((sum, asset) => sum + asset.bytes, 0),
   };
 }

@@ -1,3 +1,5 @@
+import office from "@/config/office-runtime.json";
+
 export type CacheDecisionInput = {
   cacheControl?: string | null;
   contentType?: string | null;
@@ -5,7 +7,14 @@ export type CacheDecisionInput = {
   method: string;
   url: string;
   offlineOcr?: boolean;
+  offlineOffice?: boolean;
 };
+
+const officePaths = new Set(
+  office.assets.map(
+    (asset) => `/office-engine/${office.version}-${office.revision}/${asset}`,
+  ),
+);
 
 const ocrPaths = new Set([
   "/ocr/worker.min.js",
@@ -67,8 +76,10 @@ export function shouldCacheResponse(input: CacheDecisionInput) {
     /no-store|private/i.test(input.cacheControl ?? "")
   )
     return false;
-  // Only explicitly selected, build-verified OCR assets may be persisted.
-  if (input.offlineOcr && ocrPaths.has(parsed.pathname)) {
+  if (
+    (input.offlineOcr && ocrPaths.has(parsed.pathname)) ||
+    (input.offlineOffice && officePaths.has(parsed.pathname))
+  ) {
     return !/application\/(pdf|zip)/i.test(input.contentType ?? "");
   }
   if (isSensitiveDocumentRequest(input)) {

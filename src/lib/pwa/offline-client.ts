@@ -1,6 +1,7 @@
 export type OfflineStatus = {
   appReady: boolean;
   ocrReady: boolean;
+  officeReady: boolean;
   missing: number;
   preparedAt: string | null;
   revision: string | null;
@@ -12,6 +13,7 @@ export async function offlineCommand(
   type: "OFFLINE_STATUS" | "PREPARE_OFFLINE" | "REMOVE_OFFLINE",
   options: {
     includeOcr?: boolean;
+    includeOffice?: boolean;
     verify?: boolean;
     onProgress?: (done: number, total: number) => void;
   } = {},
@@ -85,7 +87,12 @@ export async function offlineCommand(
     };
     resetTimer();
     worker.postMessage(
-      { type, includeOcr: options.includeOcr, verify: options.verify },
+      {
+        type,
+        includeOcr: options.includeOcr,
+        includeOffice: options.includeOffice,
+        verify: options.verify,
+      },
       [channel.port2],
     );
   });

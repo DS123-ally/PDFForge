@@ -26,6 +26,17 @@ const nextConfig: NextConfig = {
       ],
     },
     {
+      source: "/office-engine/:path*",
+      headers: [
+        { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+        {
+          key: "Content-Security-Policy",
+          value:
+            "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'",
+        },
+      ],
+    },
+    {
       source: "/health",
       headers: [
         {

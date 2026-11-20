@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import office from "@/config/office-runtime.json";
 
 import {
   isSensitiveDocumentRequest,
@@ -11,6 +12,32 @@ import {
 import { shouldReusePdfWorker } from "@/lib/workers/worker-lifecycle";
 
 describe("PWA cache policy", () => {
+  it("caches only the selected Office build assets when office preparation is requested", () => {
+    const base = `/office-engine/${office.version}-${office.revision}/`;
+    for (const file of office.assets) {
+      const input = {
+        method: "GET",
+        url: base + file,
+        contentType: "application/octet-stream",
+      };
+      expect(shouldCacheResponse(input)).toBe(false);
+      expect(shouldCacheResponse({ ...input, offlineOffice: true })).toBe(true);
+    }
+    for (const path of [
+      "unknown.gz",
+      "worker.js?file=private",
+      "soffice.wasm.gz#data",
+    ]) {
+      expect(
+        shouldCacheResponse({
+          method: "GET",
+          url: base + path,
+          offlineOffice: true,
+        }),
+      ).toBe(false);
+    }
+  });
+
   it("only opts into known OCR assets and rejects private or query-bearing cache entries", () => {
     expect(
       shouldCacheResponse({

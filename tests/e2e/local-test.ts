@@ -14,8 +14,8 @@ export const test = base.extend<{ localNetworkAudit: void }>({
         await readFile("public/offline-assets.json", "utf8"),
       );
       const assetPaths = new Set<string>(
-        [...manifest.app, ...manifest.ocr].map((entry: { url: string }) =>
-          decodeURIComponent(entry.url),
+        [...manifest.app, ...manifest.ocr, ...manifest.office].map(
+          (entry: { url: string }) => decodeURIComponent(entry.url),
         ),
       );
       const violations: string[] = [];

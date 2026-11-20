@@ -25,7 +25,7 @@ const test = localTest.extend<{
 
 test.describe.configure({ timeout: 240_000 });
 
-async function prepare(page: Page, ocr: boolean) {
+async function prepare(page: Page, ocr: boolean, office = false) {
   await page.goto("/workspace");
   await page.evaluate(async () => navigator.serviceWorker.ready);
   await expect
@@ -35,6 +35,9 @@ async function prepare(page: Page, ocr: boolean) {
     .toBe(true);
   await page.getByText("Privacy and offline checks", { exact: true }).click();
   await page.getByLabel("Include English OCR for offline use").setChecked(ocr);
+  await page
+    .getByLabel(/Include Office layout for offline use/)
+    .setChecked(office);
   await page
     .getByRole("button", { name: "Prepare offline", exact: true })
     .click();
@@ -46,6 +49,10 @@ async function prepare(page: Page, ocr: boolean) {
     await expect(page.getByTestId("offline-ocr-status")).toHaveText(
       "English OCR ready offline",
     );
+  if (office)
+    await expect(
+      page.getByText("Office layout ready offline", { exact: true }),
+    ).toBeVisible();
 }
 
 async function upload(page: Page, name: string, bytes: Uint8Array) {
@@ -65,6 +72,33 @@ async function downloadBytes(page: Page, name: string) {
   for await (const chunk of stream!) chunks.push(Buffer.from(chunk));
   return Buffer.concat(chunks);
 }
+
+test("prints a presentation after an offline reload with the optional Office package", async ({
+  browserName,
+  context,
+  networkGate,
+  page,
+}) => {
+  await prepare(page, false, true);
+  networkGate.seal();
+  if (browserName !== "webkit") await context.setOffline(true);
+  await page.goto("/workspace#powerpoint-to-pdf", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page
+    .locator("input[type=file][accept*='.pptx']")
+    .setInputFiles("tests/fixtures/office/briefing.pptx");
+  await expect(page.getByText("1 file ready")).toBeVisible();
+  await page.getByRole("button", { name: "Create PDF" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Your PDF is ready" }),
+  ).toBeVisible({ timeout: 90_000 });
+  const pdf = await PDFDocument.load(await downloadBytes(page, "Download PDF"));
+  expect(pdf.getPageCount()).toBe(2);
+  const size = pdf.getPages()[1].getSize();
+  expect(size.width / size.height).toBeCloseTo(16 / 9, 2);
+});
 
 test("prepares a complete package, detects evicted assets, repairs and removes it", async ({
   context,

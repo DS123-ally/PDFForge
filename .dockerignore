@@ -8,6 +8,7 @@ test-results
 blob-report
 .vitest
 node_modules
+public/office-engine
 docs
 tests
 *.md

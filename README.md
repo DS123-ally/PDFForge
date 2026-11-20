@@ -118,11 +118,11 @@ PDFForge works in a supported desktop or mobile browser. Installation is optiona
 
 1. Open **Privacy and offline checks** in the workspace or on the offline page.
 2. Choose **Prepare offline** to save the workspace application assets.
-3. Include the optional English OCR assets if you need OCR while disconnected.
+3. Select English OCR or Office layout if you need those engines while disconnected. Office layout adds about 80 MB.
 4. Run **Check saved assets** before disconnecting.
 5. Reopen `/workspace` or a workspace link such as `/workspace#merge-pdf`, then select your documents again.
 
-Preparation saves app code, fonts, workers, and selected OCR assets. It verifies asset sizes and SHA-256 hashes against the build manifest. A failed preparation preserves the previous completed package. **Check saved assets** detects missing or corrupted assets and, while online, a changed app version. **Remove offline assets** removes the prepared package; the small public shell may remain cached.
+Preparation saves app code, fonts, workers, and the optional engines you select. It verifies asset sizes and SHA-256 hashes against the build manifest. A failed preparation preserves the previous completed package. **Check saved assets** detects missing or corrupted assets and, while online, a changed app version. **Remove offline assets** removes the prepared package.
 
 Documents and generated files are never included in the offline package. Individual `/tools/[slug]` pages are not saved as offline HTML; use the workspace. Browser storage can be cleared or evicted, so installation alone does not guarantee offline availability.
 
@@ -140,7 +140,7 @@ PDFForge separates document processing from ordinary website hosting and usage m
 | Saved workflows                                                     | Opt-in settings only, excluding files, filenames, output bytes, and passwords.                                                                                                               |
 | Chat with PDF                                                       | Selected text excerpts, source filenames and page numbers, questions, recent chat turns, and your API key pass through PDFForge to your selected AI provider. Original PDF bytes stay local. |
 | Saved AI connection                                                 | Opt-in provider, model, custom endpoint when applicable, and API key stored unencrypted in browser localStorage.                                                                             |
-| Offline package                                                     | Public application assets and explicitly selected English OCR assets only.                                                                                                                   |
+| Offline package                                                     | Public application assets and explicitly selected English OCR or Office layout assets. |
 | Vercel measurements                                                 | Aggregate page views and browser performance measurements using sanitized public route categories. No custom file-action events or document data.                                            |
 | Hosting requests                                                    | The host receives normal page and asset requests. Public tool paths can appear in hosting logs.                                                                                              |
 
@@ -174,7 +174,7 @@ The fragment in `/workspace#merge-pdf` is not sent in the HTTP request; public p
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | File size and performance    | The default picker limit is **100 MiB per file**, with tool-specific limits where applicable. Page count, canvas dimensions, ZIP assembly, and device memory impose additional limits. There is no universal unlimited-file or user-capacity guarantee.                                            |
 | Compression                  | Lossless mode keeps selectable text where possible. Picture mode rasterizes pages and can remove text selection, links, forms, attachments, and signatures. Target size is best effort; the tool may report **Target not reached**. A larger conversion is not substituted for a smaller original. |
-| Office and text conversion   | Layout reconstruction is best effort. Excel imports use saved cell values and cached formula results. PowerPoint-to-PDF imports slide text rather than the complete slide design. Markdown/CSV support selected text and table features.                                                           |
+| Office and text conversion   | Word, Excel and PowerPoint print to PDF with local LibreOffice. Fonts and unsupported Office features can render differently. Excel follows the saved print area. Lightweight mode offers a Word page preview, plain cell tables or slide text. Markdown and CSV support selected text and table features. |
 | OCR and scanning             | The bundled OCR language is **English**. Scan Document supports local image capture/import and perspective correction. OCR can miss text or produce incorrect matches.                                                                                                                             |
 | Redaction and privacy review | Pattern detection can produce false positives and miss sensitive information. Accepted redactions rasterize affected pages and lose their original searchable text and interactive structure. Review the downloaded output.                                                                        |
 | Cropping                     | A page-box crop can leave hidden content outside the visible box. Picture cropping reconstructs the chosen area. Cropping and ordinary annotation overlays are not redaction.                                                                                                                      |
@@ -206,7 +206,7 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000).
 
-Installation runs a postinstall script that copies the English OCR worker, WASM, and language data into `public/ocr`. No document-processing API keys or database credentials are needed.
+Installation copies the OCR files, PDF fonts and versioned Office renderer into `public`. The Office renderer loads when someone starts a layout conversion or explicitly prepares it for offline use.
 
 ### Environment configuration
 
@@ -229,7 +229,7 @@ node scripts/start-e2e-server.mjs 3000
 
 The local preview helper copies `public` and static assets into the standalone build and starts its server. Use the deployment options below for public hosting.
 
-The build's postbuild step generates `public/offline-assets.json`. Deploy it with the matching application chunks and OCR assets; do not reuse a manifest from a different build.
+The build generates `public/offline-assets.json`. Deploy it with its matching application chunks, OCR assets and versioned Office engine. Serve the precompressed `.gz` files as ordinary binary files. The worker decompresses them. Preserve the app’s isolation headers for both pages and workers.
 
 ## Development and verification
 
@@ -249,6 +249,7 @@ The build's postbuild step generates `public/offline-assets.json`. Deploy it wit
 | `npm run audit`         | Audit production dependencies at high severity and above.                    |
 | `npm run release:check` | Validate release packaging and documentation markers.                        |
 | `npm run ocr:assets`    | Refresh bundled local OCR assets.                                            |
+| `npm run office:assets` | Package the pinned Office renderer for same-origin, on-demand loading. |
 | `npm run icons:pwa`     | Regenerate installable-app icons.                                            |
 
 Install Playwright browsers once, then build before running production browser tests:
@@ -331,7 +332,7 @@ Results remain in browser memory until downloaded. Temporary Blob URLs are revok
 | Interface                | Tailwind CSS 4, Radix UI, Lucide React, locally bundled Fontsource fonts                  |
 | PDF processing           | PDF.js, pdf-lib, pdf-lib-encrypt                                                          |
 | OCR and images           | Tesseract.js 6, local English language data, Canvas, html-to-image                        |
-| Document packages        | JSZip, docx-preview, local Office Open XML conversion                                     |
+| Document packages        | LibreOffice WebAssembly, JSZip, docx-preview and local Office Open XML conversion |
 | Browser platform         | File/Blob APIs, Web Workers, Web Crypto, service workers, optional File System Access API |
 | Verification             | Vitest, Testing Library, Playwright, ESLint, Prettier                                     |
 | Hosting and measurements | Vercel or Docker/nginx; Vercel Web Analytics and Speed Insights on Vercel                 |
@@ -381,4 +382,4 @@ Created by [Dinesh Seervi](https://github.com/DS123-ally).
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). Third-party dependencies retain their own licenses.
+Licensed under the [Apache License 2.0](LICENSE). Third-party dependencies retain their own licenses. The [Office renderer notice](public/licenses/office/NOTICE.txt) includes the upstream source, local loader changes and license.

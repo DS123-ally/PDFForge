@@ -1,0 +1,19 @@
+PDFForge Office layout renderer
+
+@matbee/libreoffice-converter 2.7.2 is distributed under the Mozilla Public
+License 2.0. The license text is available beside this notice in MPL-2.0.txt.
+
+Source and build instructions for the renderer:
+https://github.com/matbeedotcom/libreoffice-document-converter/tree/b72a3d584bc28c5111afafcf25def7a24fb5fcb0
+https://www.npmjs.com/package/@matbee/libreoffice-converter/v/2.7.2
+
+LibreOffice is a project of The Document Foundation and its contributors.
+Its sources, copyright notices and third-party licensing information are at:
+https://git.libreoffice.org/core/
+https://www.libreoffice.org/licenses/
+
+PDFForge serves these assets locally. Its modifications to the Emscripten
+loader use static bindings, a synchronous event loop and a bounded thread
+pool. The adapter uses engine assets prepared by the host before initialization.
+The complete local transformation is provided in office-loader.mjs under
+the Mozilla Public License 2.0.

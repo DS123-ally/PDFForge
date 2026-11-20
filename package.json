@@ -23,7 +23,8 @@
     "icons:pwa": "node scripts/write-pwa-icons.mjs",
     "audit": "npm audit --omit=dev --audit-level=high",
     "ocr:assets": "node scripts/copy-ocr-assets.mjs",
-    "postinstall": "node scripts/copy-ocr-assets.mjs && node scripts/copy-form-assets.mjs",
+    "office:assets": "node scripts/copy-office-assets.mjs",
+    "postinstall": "node scripts/copy-ocr-assets.mjs && node scripts/copy-form-assets.mjs && npm run office:assets",
     "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {
@@ -55,6 +56,7 @@
     "@fontsource/source-sans-3": "^5.3.1",
     "@fontsource/source-serif-4": "^5.3.1",
     "@fontsource/tinos": "^5.3.0",
+    "@matbee/libreoffice-converter": "2.7.2",
     "@pdf-lib/fontkit": "^1.1.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "@vercel/analytics": "^2.0.1",

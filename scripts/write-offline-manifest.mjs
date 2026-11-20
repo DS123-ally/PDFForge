@@ -7,6 +7,15 @@ import loaderUtils from "next/dist/compiled/loader-utils3/index.js";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const staticRoot = join(root, ".next", "static");
 const publicRoot = join(root, "public");
+const officeConfig = JSON.parse(
+  await readFile(join(root, "src/config/office-runtime.json"), "utf8"),
+);
+const office = await Promise.all(
+  officeConfig.assets.map((name) => {
+    const url = `/office-engine/${officeConfig.version}-${officeConfig.revision}/${name}`;
+    return asset(join(publicRoot, url.slice(1)), url);
+  }),
+);
 
 async function filesIn(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -80,7 +89,7 @@ if (
 }
 const revision = createHash("sha256")
   .update(await readFile(join(root, ".next", "BUILD_ID")))
-  .update(JSON.stringify({ app, ocr }))
+  .update(JSON.stringify({ app, ocr, office }))
   .digest("hex");
 await writeFile(
   join(publicRoot, "offline-assets.json"),
@@ -89,6 +98,7 @@ await writeFile(
     revision,
     app,
     ocr,
+    office,
     // Match Next's metadata image loader exactly, rather than permitting
     // arbitrary cache-busting query strings in the browser privacy audit.
     frameworkRequests: [
@@ -97,5 +107,5 @@ await writeFile(
   }),
 );
 console.log(
-  `Offline manifest: ${app.length} app assets and ${ocr.length} English OCR assets.`,
+  `Offline manifest: ${app.length} app assets, ${ocr.length} English OCR assets and ${office.length} Office layout assets.`,
 );

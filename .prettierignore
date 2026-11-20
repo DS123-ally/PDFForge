@@ -5,6 +5,7 @@ playwright-report
 test-results
 public/offline-assets.json
 public/vendor
+public/office-engine
 Dockerfile
 deploy/nginx/**/*.conf
 .env.example

@@ -424,6 +424,12 @@ Privacy Risk Scanner finds identifiers such as Aadhaar, PAN, cards, and emails, 
 
 ## 25. Local Office and HTML conversion
 
+Word, Excel and PowerPoint to PDF use a dedicated LibreOffice WebAssembly worker per job. Its first use fetches about 80 MB of versioned, same-origin assets. The browser needs HTTPS or localhost, cross-origin isolation, shared memory and gzip decompression. Cancellation and completion terminate the worker and its in-memory document. A user can add local font faces, preview every page and explicitly choose lightweight conversion on a smaller device. Missing fonts and differences between Office and LibreOffice can change pagination or appearance.
+
+The install script packages the pinned renderer from npm and substitutes two static Emscripten bindings so workers can run under the production CSP. LibreOfficeKit uses its synchronous event loop on the dedicated worker with a preallocated thread pool for print operations. The optional Office offline package uses the same build manifest and integrity checks as English OCR. When updating the renderer, review the loader changes and bump the asset version or revision in the build config, service worker and diagnostic allowlist.
+
+The pinned WebAssembly module declares 1 GiB of initial shared linear memory. The compressed download size measures network transfer. Available memory and the browser’s allocation limits also determine whether a device can perform a layout conversion.
+
 PDF to Word, Excel, PowerPoint, and HTML run entirely in the tab. They read the PDF.js text layer, optionally OCR pages with no selectable text using the same on-device English engine as Scan Document, and can embed page rasters. The packages are Office Open XML or a self-contained HTML file built with JSZip. Layout, fonts, and vector art are not reconstructed at desktop-publisher fidelity.
 
 ## 26. Feature enhancements

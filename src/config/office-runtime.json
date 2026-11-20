@@ -1,0 +1,12 @@
+{
+  "version": "2.7.2",
+  "revision": 1,
+  "assets": [
+    "worker.js",
+    "converter.js",
+    "soffice.js",
+    "soffice.worker.js",
+    "soffice.wasm.gz",
+    "soffice.data.gz"
+  ]
+}

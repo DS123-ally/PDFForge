@@ -9,6 +9,7 @@ export type RequestObservation = {
 const labels = new Set([
   "App script, style, font or worker",
   "English OCR asset",
+  "Office layout asset",
   "Public app page",
   "App setup asset",
   "Request details hidden",
@@ -36,6 +37,12 @@ export function classifyObservedUrl(value: string, origin: string) {
         )
       )
         label = "App script, style, font or worker";
+      else if (
+        /^\/office-engine\/2\.7\.2-1\/(?:worker\.js|converter\.js|soffice\.(?:js|worker\.js|wasm\.gz|data\.gz))$/.test(
+          url.pathname,
+        )
+      )
+        label = "Office layout asset";
       else if (
         /^\/ocr\/(worker\.min\.js|eng\.traineddata\.gz|tesseract-core-(simd-)?lstm\.wasm(\.js)?)$/.test(
           url.pathname,
