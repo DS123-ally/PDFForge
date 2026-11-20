@@ -1,4 +1,4 @@
-import { ShieldCheck } from "lucide-react";
+import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/brand-mark";
@@ -9,6 +9,9 @@ import { tools } from "@/config/tools";
 
 const linkClassName =
   "hover:text-primary focus-visible:outline-primary inline-flex min-h-11 max-w-full items-center rounded-sm py-2 text-sm leading-6 text-zinc-600 underline-offset-4 transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-4";
+
+const supportEmail = "PdfForge.Support@gmail.com";
+const supportHref = `mailto:${supportEmail}?subject=PDFForge%20support`;
 
 const footerGroups = [
   {
@@ -49,13 +52,23 @@ export function SiteFooter({
           <p className="text-xs leading-6 text-zinc-500 sm:text-sm">
             © {new Date().getFullYear()} PDFForge.
           </p>
-          <nav aria-label="Footer" className="flex items-center gap-5">
+          <nav
+            aria-label="Footer"
+            className="flex flex-wrap items-center gap-x-5"
+          >
             <Link className={linkClassName} href="/about" prefetch={false}>
               About
             </Link>
             <Link className={linkClassName} href="/privacy" prefetch={false}>
               Privacy
             </Link>
+            <a
+              className={linkClassName}
+              href={supportHref}
+              title={supportEmail}
+            >
+              Email support
+            </a>
           </nav>
         </div>
       </footer>
@@ -92,6 +105,24 @@ export function SiteFooter({
               />
               <span>Your documents stay on your device.</span>
             </div>
+            <section aria-labelledby="footer-support" className="mt-6">
+              <h2
+                className="text-sm font-semibold text-zinc-950"
+                id="footer-support"
+              >
+                Email support
+              </h2>
+              <p className="mt-1 max-w-sm text-sm leading-6 text-zinc-600">
+                Tell us which tool you’re using and what you need help with.
+              </p>
+              <a
+                className={`${linkClassName} gap-2 underline`}
+                href={supportHref}
+              >
+                <Mail aria-hidden="true" className="size-4 shrink-0" />
+                <span className="break-all">{supportEmail}</span>
+              </a>
+            </section>
           </div>
 
           <nav
