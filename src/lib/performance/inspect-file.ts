@@ -38,11 +38,17 @@ export async function inspectFile(
       file.size,
       limits,
     );
-  if (kind === "office")
-    return inspectOfficeArchive(
-      new Uint8Array(await file.arrayBuffer()),
-      limits,
-    );
+  if (kind === "office") {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const facts = inspectOfficeArchive(bytes, limits);
+    try {
+      const { inspectOfficeFonts } =
+        await import("@/lib/convert/office-font-preflight");
+      return { ...facts, officeFonts: await inspectOfficeFonts(bytes) };
+    } catch {
+      return { ...facts, officeFonts: { missing: [], complete: false } };
+    }
+  }
   return {
     kind,
     bytes: file.size,

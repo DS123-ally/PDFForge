@@ -11,6 +11,7 @@ import {
   type ResourceLimits,
 } from "@/lib/performance/resource-limits";
 import type { LocalJobKind } from "@/lib/performance/job-queue";
+import type { OfficeFontReport } from "@/lib/convert/office-fonts";
 
 export type FilePreflight = {
   kind: "pdf" | "image" | "office" | "other";
@@ -21,6 +22,7 @@ export type FilePreflight = {
   largestImagePixels: number;
   imageCount: number;
   unpackedBytes?: number;
+  officeFonts?: OfficeFontReport;
   encrypted?: boolean;
 };
 const inspected = new WeakMap<File, FilePreflight>();

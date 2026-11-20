@@ -6,11 +6,14 @@ import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import {
   useCallback,
+  useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import { flushSync } from "react-dom";
 
 import {
   FileUploader,
@@ -32,8 +35,15 @@ import {
 } from "@/lib/convert/source-to-pdf";
 import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
+import { createFileFingerprint } from "@/lib/files/validate-file";
 import { SourceDocumentError } from "@/lib/convert/read-source";
 import { canRenderOfficeLayout } from "@/lib/convert/office-layout";
+import {
+  checkOfficeFontBudget,
+  fontKey,
+  identifyOfficeFont,
+} from "@/lib/convert/office-fonts";
+import { getFilePreflight } from "@/lib/performance/preflight";
 import { ResourceLimitError } from "@/lib/performance/resource-limits";
 
 const subscribeCapability = () => () => {};
@@ -43,6 +53,13 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
   const [mode, setMode] = useState<"layout" | "lightweight">("layout");
   const [fonts, setFonts] = useState<File[]>([]);
   const [showFonts, setShowFonts] = useState(false);
+  const [fontLimitMessage, setFontLimitMessage] = useState("");
+  const [checkedFonts, setCheckedFonts] = useState<{
+    files: File[];
+    names: Set<string>;
+    unidentified?: boolean;
+    error?: string;
+  } | null>(null);
   const supported = useSyncExternalStore(
     subscribeCapability,
     canRenderOfficeLayout,
@@ -50,6 +67,37 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
   );
   const office = isOfficeKind(kind);
   const modeGroup = useId();
+  const pickerId = useId();
+  const fontInput = useRef<HTMLInputElement>(null);
+  const layout = office && mode === "layout";
+  useEffect(() => {
+    if (!layout || !fonts.length) return;
+    let current = true;
+    Promise.all(fonts.map(identifyOfficeFont)).then(
+      (families) => {
+        if (current)
+          setCheckedFonts({
+            files: fonts,
+            names: new Set(families.flat().map(fontKey)),
+            unidentified: families.some((names) => names.length === 0),
+          });
+      },
+      (error: unknown) => {
+        if (current)
+          setCheckedFonts({
+            files: fonts,
+            names: new Set(),
+            error:
+              error instanceof SourceDocumentError
+                ? error.message
+                : "The selected fonts could not be read. Choose the files again.",
+          });
+      },
+    );
+    return () => {
+      current = false;
+    };
+  }, [fonts, layout]);
   const fidelity =
     office && mode === "lightweight"
       ? lightweightFidelity[kind]
@@ -77,12 +125,20 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     return new File([buffer], output.filename, { type: "application/pdf" });
   }, [office, output]);
   const selectedFile = files[0];
+  const report = selectedFile
+    ? getFilePreflight(selectedFile.file)?.officeFonts
+    : undefined;
+  const verified =
+    fonts.length && checkedFonts?.files === fonts ? checkedFonts : null;
+  const checkingFonts = layout && fonts.length > 0 && !verified;
+  const missing =
+    report?.missing.filter((name) => !verified?.names.has(fontKey(name))) ?? [];
   const job = useLocalOperation(selectedFile);
   const canConvert =
     Boolean(selectedFile) &&
     status !== "processing" &&
     !job.busy &&
-    (!office || mode !== "layout" || supported);
+    (!layout || (supported && !checkingFonts && !verified?.error));
   const handleFilesChange = useCallback((nextFiles: LocalUploadedFile[]) => {
     setFiles(nextFiles);
     setOutput(null);
@@ -90,8 +146,22 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
     setMessage("Ready");
   }, []);
 
+  function updateFonts(next: File[]) {
+    try {
+      checkOfficeFontBudget(next);
+    } catch (error) {
+      if (error instanceof Error) setFontLimitMessage(error.message);
+      return;
+    }
+    setFontLimitMessage("");
+    setCheckedFonts(null);
+    setFonts(next);
+    setOutput(null);
+    setStatus("idle");
+  }
+
   async function createPdf() {
-    if (!selectedFile) {
+    if (!selectedFile || !canConvert) {
       return;
     }
 
@@ -151,12 +221,66 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
 
   return (
     <div className="pb-24 md:pb-0">
-      <LocalJobControls job={job} onRetry={() => void createPdf()} />
+      <LocalJobControls
+        job={job}
+        onRetry={canConvert ? () => void createPdf() : undefined}
+      />
       <FileUploader
         acceptedTypes={[kind]}
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
       />
+      {layout && report && (
+        <div className="mt-4 space-y-1 text-sm leading-6">
+          <div aria-live="polite" aria-atomic="true">
+            {checkingFonts ? (
+              <p>Checking selected font families…</p>
+            ) : missing.length ? (
+              <>
+                <h3 className="font-semibold text-amber-900">
+                  Missing font families
+                </h3>
+                <ul
+                  aria-label="Missing font families"
+                  className="my-1 max-h-36 list-disc overflow-y-auto pl-5 break-words"
+                >
+                  {missing.map((name) => (
+                    <li key={name}>{name}</li>
+                  ))}
+                </ul>
+                <p>
+                  Add the original fonts or continue with substitutes.
+                  Substitutes can change text wrapping and page breaks.
+                </p>
+              </>
+            ) : report.complete &&
+              !verified?.error &&
+              !verified?.unidentified ? (
+              <p>No missing font families found in the checked styles.</p>
+            ) : null}
+            {(!report.complete || verified?.unidentified) && (
+              <p>
+                Some font names could not be checked. Review the PDF preview
+                before downloading.
+              </p>
+            )}
+          </div>
+          {!checkingFonts && missing.length > 0 && (
+            <button
+              className="min-h-11 font-semibold underline underline-offset-4"
+              type="button"
+              aria-controls={pickerId}
+              disabled={job.busy}
+              onClick={() => {
+                flushSync(() => setShowFonts(true));
+                fontInput.current?.focus();
+              }}
+            >
+              Add missing fonts
+            </button>
+          )}
+        </div>
+      )}
       <WorkspaceOptions>
         <section className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           {office && (
@@ -205,6 +329,7 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
                   <button
                     type="button"
                     aria-expanded={showFonts}
+                    aria-controls={pickerId}
                     className="min-h-8 text-sm font-semibold underline"
                     onClick={() => setShowFonts(!showFonts)}
                   >
@@ -212,23 +337,61 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
                     {fonts.length ? ` (${fonts.length})` : ""}
                   </button>
                   {showFonts && (
-                    <label className="block text-sm">
-                      Optional fonts (.ttf or .otf)
-                      <input
-                        className="my-2 block max-w-full"
-                        type="file"
-                        accept=".ttf,.otf"
-                        multiple
-                        onChange={(event) => {
-                          setFonts(Array.from(event.target.files ?? []));
-                          setOutput(null);
-                          setStatus("idle");
-                        }}
-                      />
-                      Add the original regular, bold or italic faces if the
-                      preview shows a substitute. Up to eight files, 32 MB
-                      total.
-                    </label>
+                    <div id={pickerId} className="text-sm">
+                      <label className="block">
+                        Optional fonts (.ttf or .otf)
+                        <input
+                          ref={fontInput}
+                          className="my-2 block max-w-full"
+                          type="file"
+                          accept=".ttf,.otf"
+                          multiple
+                          onChange={(event) => {
+                            const added = Array.from(event.target.files ?? []);
+                            event.target.value = "";
+                            if (!added.length) return;
+                            const unique = new Map(
+                              [...fonts, ...added].map((file) => [
+                                createFileFingerprint(file),
+                                file,
+                              ]),
+                            );
+                            updateFonts([...unique.values()]);
+                          }}
+                        />
+                        Include the regular, bold and italic faces your document
+                        uses. Up to eight files, 32 MB total.
+                      </label>
+                      {fonts.length > 0 && (
+                        <ul className="mt-2">
+                          {fonts.map((file) => (
+                            <li
+                              className="flex items-center gap-3"
+                              key={createFileFingerprint(file)}
+                            >
+                              <span className="break-all">{file.name}</span>
+                              <button
+                                type="button"
+                                className="min-h-8 underline"
+                                aria-label={`Remove ${file.name}`}
+                                onClick={() =>
+                                  updateFonts(
+                                    fonts.filter((other) => file !== other),
+                                  )
+                                }
+                              >
+                                Remove
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  {(fontLimitMessage || verified?.error) && (
+                    <p role="alert" className="text-sm text-red-700">
+                      {fontLimitMessage || verified?.error}
+                    </p>
                   )}
                 </>
               )}
@@ -282,6 +445,8 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
               onProcessAnother={() => {
                 setFonts([]);
                 setShowFonts(false);
+                setFontLimitMessage("");
+                setCheckedFonts(null);
                 setOutput(null);
                 setStatus("idle");
                 setClearSignal((current) => current + 1);

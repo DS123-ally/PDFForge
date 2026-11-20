@@ -185,6 +185,8 @@ The fragment in `/workspace#merge-pdf` is not sent in the HTTP request; public p
 
 Privacy Inspector examines supported locations for metadata, attachments, JavaScript, form values, hidden text, incremental leftovers, and image EXIF. Privacy Risk Scanner suggests identifier patterns such as Aadhaar, PAN, GSTIN, IFSC, UPI, cards, bank accounts, email addresses, and phone numbers. These findings require human review.
 
+With **Preserve document layout** selected, Word, PowerPoint and Excel show missing font families when you choose a file. Select **Add missing fonts** to open the font picker and supply the original TTF or OTF files, or continue with substitute fonts. The check runs locally before the Office renderer loads. Use the PDF preview to verify individual font weights, characters and pagination.
+
 More detail is available in [processing performance](docs/processing-performance.md) and the individual tool pages.
 
 ## Run locally

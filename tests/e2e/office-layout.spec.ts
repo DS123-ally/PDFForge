@@ -24,9 +24,22 @@ async function convert(
     .locator("input[type=file]")
     .setInputFiles(path.join("tests", "fixtures", "office", fixture));
   await expect(page.getByText("1 file ready")).toBeVisible();
+  if (fixture === "briefing.pptx" || fixture === "sales.xlsx") {
+    await expect(
+      page
+        .getByRole("list", { name: "Missing font families" })
+        .getByText("Calibri", { exact: true }),
+    ).toBeVisible();
+  }
   if (originalFont) {
+    const missing = page.getByRole("list", { name: "Missing font families" });
+    await expect(missing.getByText("Geist", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Use my document fonts" }).click();
     await page.locator("input[accept*='.ttf']").setInputFiles(originalFont);
+    await expect(
+      page.getByRole("button", { name: "Create PDF" }).first(),
+    ).toBeEnabled();
+    await expect(missing.getByText("Geist", { exact: true })).toHaveCount(0);
   }
   expect(engineRequests).toEqual([]);
   await page.getByRole("button", { name: "Create PDF" }).first().click();
@@ -44,6 +57,51 @@ async function convert(
 }
 
 type Pdf = Awaited<ReturnType<typeof convert>>;
+
+test("updates missing fonts as files are added, removed or renamed without starting the Office engine", async ({
+  page,
+}) => {
+  const engineRequests: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/office-engine/"))
+      engineRequests.push(request.url());
+  });
+  await page.goto("/workspace#word-to-pdf");
+  await page
+    .locator("input[accept*='.docx']")
+    .setInputFiles("tests/fixtures/office/report.docx");
+  const missing = page.getByRole("list", { name: "Missing font families" });
+  const geist = missing.getByText("Geist", { exact: true });
+  await expect(geist).toBeVisible();
+  await page.getByRole("button", { name: "Add missing fonts" }).click();
+  const picker = page.locator("input[accept*='.ttf']");
+  await expect(picker).toBeFocused();
+  const create = page.getByRole("button", { name: "Create PDF" }).first();
+  await picker.setInputFiles({
+    name: "Geist.ttf",
+    mimeType: "font/ttf",
+    buffer: await readFile("public/form-fonts/NotoSans-Regular.ttf"),
+  });
+  await expect(create).toBeEnabled();
+  await expect(geist).toBeVisible();
+  await picker.setInputFiles({
+    name: "renamed.ttf",
+    mimeType: "font/ttf",
+    buffer: await readFile(
+      "node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf",
+    ),
+  });
+  await expect(create).toBeEnabled();
+  await expect(geist).toHaveCount(0);
+  await page.getByRole("button", { name: "Remove renamed.ttf" }).click();
+  await expect(geist).toBeVisible();
+  await page.getByRole("radio", { name: "Lightweight conversion" }).check();
+  await expect(missing).toHaveCount(0);
+  await page.getByRole("radio", { name: "Preserve document layout" }).check();
+  await expect(geist).toBeVisible();
+  expect(engineRequests).toEqual([]);
+});
+
 async function inspect(pdf: Pdf, index: number) {
   const page = await pdf.getPage(index);
   const content = await page.getTextContent();
@@ -277,15 +335,15 @@ test("rejects an invalid original font before loading the Office engine", async 
     mimeType: "font/ttf",
     buffer: Buffer.from("invalid font"),
   });
-  await page.getByRole("button", { name: "Create PDF" }).first().click();
+  const create = page.getByRole("button", { name: "Create PDF" }).first();
   await expect(
-    page.getByRole("heading", { name: "Conversion failed" }),
+    page.getByRole("alert").filter({ hasText: /TrueType/ }),
   ).toBeVisible();
-  await expect(
-    page.getByText(/Choose a .ttf or .otf file/).first(),
-  ).toBeVisible();
+  await expect(create).toBeDisabled();
   await expect(page.getByRole("button", { name: "Download PDF" })).toHaveCount(
     0,
   );
+  await page.getByRole("button", { name: "Remove invalid.ttf" }).click();
+  await expect(create).toBeEnabled();
   expect(engineRequests).toEqual([]);
 });

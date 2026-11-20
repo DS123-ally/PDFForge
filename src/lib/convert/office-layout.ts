@@ -6,6 +6,7 @@ import {
 } from "@/lib/performance/resource-limits";
 import { throwIfAborted } from "@/lib/performance/job-queue";
 import { SourceDocumentError } from "./read-source";
+import { checkOfficeFontBudget, readOfficeFont } from "./office-fonts";
 
 export type OfficeKind = "docx" | "pptx" | "xlsx";
 export type LayoutOptions = {
@@ -27,28 +28,14 @@ export function canRenderOfficeLayout() {
 }
 
 const base = `/office-engine/${config.version}-${config.revision}/`;
-const fontLimit = 32 * 1024 * 1024;
-
 async function readFonts(files: readonly File[], signal?: AbortSignal) {
-  if (
-    files.length > 8 ||
-    files.reduce((n, file) => n + file.size, 0) > fontLimit
-  )
-    throw new SourceDocumentError(
-      "Choose up to eight font files, no more than 32 MB in total.",
-    );
+  checkOfficeFontBudget(files);
   const fonts: { filename: string; data: Uint8Array<ArrayBuffer> }[] = [];
   for (const file of files) {
     throwIfAborted(signal);
-    const data = new Uint8Array(await file.arrayBuffer());
-    const signature =
-      data.length >= 4 ? new DataView(data.buffer).getUint32(0) : 0;
-    if (signature !== 0x00010000 && signature !== 0x4f54544f)
-      throw new SourceDocumentError(
-        "A selected font is not a TrueType or OpenType font. Choose a .ttf or .otf file.",
-      );
+    const { data, extension } = await readOfficeFont(file);
     fonts.push({
-      filename: `user-${fonts.length}.${signature === 0x4f54544f ? "otf" : "ttf"}`,
+      filename: `user-${fonts.length}.${extension}`,
       data,
     });
   }

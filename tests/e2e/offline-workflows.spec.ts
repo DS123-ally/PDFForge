@@ -90,6 +90,11 @@ test("prints a presentation after an offline reload with the optional Office pac
     .locator("input[type=file][accept*='.pptx']")
     .setInputFiles("tests/fixtures/office/briefing.pptx");
   await expect(page.getByText("1 file ready")).toBeVisible();
+  await expect(
+    page
+      .getByRole("list", { name: "Missing font families" })
+      .getByText("Calibri", { exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Create PDF" }).first().click();
   await expect(
     page.getByRole("heading", { name: "Your PDF is ready" }),

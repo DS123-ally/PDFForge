@@ -11,6 +11,7 @@ import { dirname, join } from "node:path";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 import { createGzip } from "node:zlib";
+import fontkit from "@pdf-lib/fontkit";
 import {
   prepareOfficeAdapter,
   prepareOfficeLoader,
@@ -32,6 +33,35 @@ const dest = join(
   version + "-" + config.revision,
 );
 await mkdir(dest, { recursive: true });
+// Use the exact families in the renderer's filesystem. Browser font aliases
+// and metrically compatible replacements are not the original typefaces.
+const loader = await readFile(join(pkg, "wasm/soffice.js"), "utf8");
+const data = await readFile(join(pkg, "wasm/soffice.data"));
+const families = new Set();
+function addFamilyNames(bytes) {
+  const { records } = fontkit.create(bytes).name;
+  for (const name of [
+    ...Object.values(records.fontFamily ?? {}),
+    ...Object.values(records.preferredFamily ?? {}),
+  ]) {
+    if (name.trim()) families.add(name);
+  }
+}
+for (const entry of loader.matchAll(
+  /\{filename:"[^"]+\.(?:ttf|otf)",start:(\d+),end:(\d+)\}/g,
+)) {
+  addFamilyNames(data.subarray(Number(entry[1]), Number(entry[2])));
+}
+if (!families.size) throw new Error("The Office font inventory is empty.");
+addFamilyNames(
+  await readFile(
+    join(root, "public/form-fonts/NotoSansDevanagari-Regular.ttf"),
+  ),
+);
+await writeFile(
+  join(root, "src/config/office-font-families.json"),
+  JSON.stringify([...families].sort(), null, 2) + "\n",
+);
 for (const name of config.assets) {
   const target = join(dest, name);
   if (name.endsWith(".gz")) {
@@ -45,8 +75,7 @@ for (const name of config.assets) {
     );
     await rename(target + ".tmp", target);
   } else if (name === "soffice.js") {
-    const source = await readFile(join(pkg, "wasm", name), "utf8");
-    await writeFile(target, prepareOfficeLoader(source));
+    await writeFile(target, prepareOfficeLoader(loader));
   } else if (name === "converter.js") {
     const source = await readFile(
       join(pkg, "dist/browser.worker.global.js"),
