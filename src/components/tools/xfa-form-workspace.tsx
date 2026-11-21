@@ -9,16 +9,20 @@ import type {
 import { Button } from "@/components/ui/button";
 import { getPdfJs, destroyLoadingTask } from "@/lib/pdf/pdfjs";
 import { createDownload } from "@/lib/files/create-download";
+import { createOutputName } from "@/lib/files/create-output-name";
 import { assertOutputBudget } from "@/lib/performance/resource-limits";
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { WorkspaceOptions, WorkspacePreview } from "./workspace-panels";
 import { LocalJobControls } from "./local-job-controls";
+import { ContinueWithPdf } from "./continue-with-pdf";
+import { EditorNavigationGuard } from "./editor-navigation-guard";
 
 export function XfaFormWorkspace({ file }: { file: File }) {
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
   const [error, setError] = useState("");
-  const [output, setOutput] = useState<Uint8Array<ArrayBuffer> | null>(null);
+  const [output, setOutput] = useState<File | null>(null);
+  const [unsaved, setUnsaved] = useState(false);
   const job = useLocalOperation(file);
   useEffect(() => {
     let active = true;
@@ -55,10 +59,14 @@ export function XfaFormWorkspace({ file }: { file: File }) {
       destroyLoadingTask(task);
     };
   }, [file]);
+  function markEdited() {
+    setUnsaved(true);
+    setOutput(null);
+  }
+
   async function save() {
     if (!pdf) return;
     setError("");
-    setOutput(null);
     try {
       const bytes = await job.run([file], "pdf", async ({ checkpoint }) => {
         await checkpoint();
@@ -66,7 +74,14 @@ export function XfaFormWorkspace({ file }: { file: File }) {
         assertOutputBudget(bytes.byteLength);
         return bytes;
       });
-      if (bytes) setOutput(bytes);
+      if (bytes) {
+        setOutput(
+          new File([bytes], createOutputName(file.name, { suffix: "filled" }), {
+            type: "application/pdf",
+          }),
+        );
+        setUnsaved(false);
+      }
     } catch (cause) {
       setError(
         cause instanceof Error
@@ -77,6 +92,7 @@ export function XfaFormWorkspace({ file }: { file: File }) {
   }
   return (
     <>
+      {unsaved && <EditorNavigationGuard />}
       <WorkspaceOptions>
         <section className="space-y-4 rounded-xl border border-zinc-200 bg-white p-4">
           <h2 className="text-lg font-semibold">Fill XFA form</h2>
@@ -118,16 +134,16 @@ export function XfaFormWorkspace({ file }: { file: File }) {
           )}
           <LocalJobControls job={job} onRetry={save} />
           {output && (
-            <Button
-              onClick={() =>
-                createDownload(output, {
-                  sourceName: file.name,
-                  suffix: "filled",
-                })
-              }
-            >
-              Download filled XFA PDF
-            </Button>
+            <div>
+              <Button
+                onClick={() =>
+                  createDownload(output, { filename: output.name })
+                }
+              >
+                Download filled XFA PDF
+              </Button>
+              <ContinueWithPdf file={output} />
+            </div>
           )}
         </section>
       </WorkspaceOptions>
@@ -136,8 +152,8 @@ export function XfaFormWorkspace({ file }: { file: File }) {
           <fieldset
             disabled={job.busy}
             className="min-w-0 overflow-auto rounded border bg-zinc-100 p-3"
-            onInputCapture={() => setOutput(null)}
-            onChangeCapture={() => setOutput(null)}
+            onInputCapture={markEdited}
+            onChangeCapture={markEdited}
             onClickCapture={(event) => {
               if ((event.target as HTMLElement).closest("a"))
                 event.preventDefault();

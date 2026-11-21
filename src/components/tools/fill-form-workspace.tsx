@@ -8,9 +8,13 @@ import {
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { Button } from "@/components/ui/button";
+import { ContinueWithPdf } from "./continue-with-pdf";
+import { EditorNavigationGuard } from "./editor-navigation-guard";
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { createDownload } from "@/lib/files/create-download";
 import { type FormField, type FormValue } from "@/lib/pdf/fill-form";
+import { registerTemporaryCleanup } from "@/lib/privacy/temporary-data";
+import { requestEditorSwitch } from "@/lib/tools/request-editor-switch";
 import { WorkspaceOptions } from "./workspace-panels";
 import { LocalJobControls } from "./local-job-controls";
 import { FormFontPicker } from "./form-font-picker";
@@ -21,9 +25,18 @@ const inputClass =
   "mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base disabled:bg-zinc-100";
 export function FillFormWorkspace() {
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
+  const [clearSignal, setClearSignal] = useState(0);
+  useEffect(
+    () => registerTemporaryCleanup(() => setClearSignal((value) => value + 1)),
+    [],
+  );
   return (
     <>
-      <FileUploader acceptedTypes={["pdf"]} onFilesChange={setFiles} />
+      <FileUploader
+        acceptedTypes={["pdf"]}
+        clearSignal={clearSignal}
+        onFilesChange={setFiles}
+      />
       {files[0] && <Editor key={files[0].id} file={files[0].file} />}
       <PrivacyNotice />
     </>
@@ -33,7 +46,11 @@ export function FillFormWorkspace() {
 function Editor({ file }: { file: File }) {
   const [fields, setFields] = useState<FormField[] | null>(null);
   const [changes, setChanges] = useState<Map<string, FormValue>>(new Map());
-  const [output, setOutput] = useState<File | null>(null);
+  const [saved, setSaved] = useState<{
+    file: File;
+    changes: Map<string, FormValue>;
+    font?: Uint8Array;
+  } | null>(null);
   const [csv, setCsv] = useState<File | null>(null);
   const [batch, setBatch] = useState<{
     archive: ArrayBuffer;
@@ -45,6 +62,17 @@ function Editor({ file }: { file: File }) {
   const [placementMode, setPlacementMode] = useState(false);
   const [xfa, setXfa] = useState(false);
   const job = useLocalOperation(file);
+  const matchesSaved =
+    saved &&
+    saved.font === customFont &&
+    (saved.changes === changes ||
+      (saved.changes.size === changes.size &&
+        Array.from(changes).every(
+          ([name, value]) =>
+            JSON.stringify(value) === JSON.stringify(saved.changes.get(name)),
+        )));
+  const output = matchesSaved ? saved.file : null;
+  const unsaved = saved ? !matchesSaved : changes.size > 0;
   useEffect(() => {
     let active = true;
     import("@/lib/pdf/fill-form")
@@ -77,26 +105,26 @@ function Editor({ file }: { file: File }) {
       else next.set(field.name, value);
       return next;
     });
-    setOutput(null);
     setError("");
   }
   async function save() {
     setLastAction("save");
     setError("");
-    setOutput(null);
     try {
       const result = await job.run([file], "pdf", async ({ checkpoint }) => {
         const { fillForm } = await import("@/lib/pdf/fill-form");
         return fillForm(file, changes, checkpoint, { customFont });
       });
       if (result)
-        setOutput(
-          new File(
+        setSaved({
+          changes,
+          font: customFont,
+          file: new File(
             [new Uint8Array(result).buffer],
             file.name.replace(/\.pdf$/i, "") + "-filled.pdf",
             { type: "application/pdf" },
           ),
-        );
+        });
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "The filled PDF could not be saved.",
@@ -128,7 +156,10 @@ function Editor({ file }: { file: File }) {
     return (
       <>
         <WorkspaceOptions>
-          <Button variant="secondary" onClick={() => setPlacementMode(false)}>
+          <Button
+            variant="secondary"
+            onClick={() => requestEditorSwitch(() => setPlacementMode(false))}
+          >
             Back to form fields
           </Button>
         </WorkspaceOptions>
@@ -137,6 +168,7 @@ function Editor({ file }: { file: File }) {
     );
   return (
     <>
+      {unsaved && <EditorNavigationGuard />}
       <WorkspaceOptions>
         <section className="my-5 space-y-4 rounded-xl border border-zinc-200 bg-white p-4">
           <h2 className="text-lg font-bold">Fill existing form fields</h2>
@@ -176,7 +208,6 @@ function Editor({ file }: { file: File }) {
                 disabled={job.busy}
                 onChange={(font) => {
                   setCustomFont(font);
-                  setOutput(null);
                   setBatch(null);
                 }}
               />
@@ -453,8 +484,8 @@ function Editor({ file }: { file: File }) {
             onRetry={lastAction === "batch" ? saveBatch : save}
           />
           {output && (
-            <div className="space-y-3" role="status">
-              <p>
+            <div className="space-y-3">
+              <p role="status">
                 Your filled PDF is ready. Review the saved preview before
                 downloading.
               </p>
@@ -466,6 +497,7 @@ function Editor({ file }: { file: File }) {
               >
                 Download filled PDF
               </Button>
+              <ContinueWithPdf file={output} />
             </div>
           )}
         </section>

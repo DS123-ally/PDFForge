@@ -20,11 +20,13 @@ import {
   tools,
 } from "@/config/tools";
 import { captureWorkspaceToolSlug } from "@/lib/privacy/tool-location";
+import { guardedWorkspaceSlug } from "@/lib/tools/request-editor-switch";
 import { searchTools } from "@/lib/tools/search-tools";
 import { cn } from "@/lib/utils";
 
 function subscribeWorkspaceHash(onStoreChange: () => void) {
   const notify = () => {
+    if (guardedWorkspaceSlug()) return;
     if (!window.location.hash)
       delete document.documentElement.dataset.workspaceTool;
     captureWorkspaceToolSlug();
@@ -45,7 +47,9 @@ function subscribeWorkspaceHash(onStoreChange: () => void) {
 }
 
 function getWorkspaceHashSnapshot() {
-  return captureWorkspaceToolSlug();
+  // A Back or Forward traversal can change the hash before the user decides
+  // whether to discard. Keep the current editor mounted during that decision.
+  return guardedWorkspaceSlug() ?? captureWorkspaceToolSlug();
 }
 
 function getWorkspaceHashServerSnapshot() {

@@ -2,6 +2,8 @@
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { LocalJobControls } from "@/components/tools/local-job-controls";
 import { FormFontPicker } from "./form-font-picker";
+import { ContinueWithPdf } from "./continue-with-pdf";
+import { EditorNavigationGuard } from "./editor-navigation-guard";
 
 import type {
   PDFDocumentLoadingTask,
@@ -36,6 +38,7 @@ import {
   type PdfAnnotation,
 } from "@/lib/pdf/annotate-pdf";
 import { createDownload } from "@/lib/files/create-download";
+import { createOutputName } from "@/lib/files/create-output-name";
 import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import { registerTemporaryCleanup } from "@/lib/privacy/temporary-data";
 
@@ -79,11 +82,23 @@ export function AnnotatePdfWorkspace({
   const [rect, setRect] = useState(initialRect);
   const [asset, setAsset] = useState<ImageAsset | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [output, setOutput] = useState<{
+  const [exported, setExported] = useState<{
     file: File;
-    bytes: Uint8Array;
-    count: number;
+    items: PdfAnnotation[];
+    font?: Uint8Array;
   } | null>(null);
+  const [draftPending, setDraftPending] = useState(false);
+  const [draftKey, setDraftKey] = useState(0);
+  const output =
+    !draftPending &&
+    exported &&
+    exported.font === customFont &&
+    exported.items.length === items.length &&
+    items.every((item, index) => item === exported.items[index])
+      ? exported.file
+      : null;
+  const hasOverlayChanges = items.length > 0 || Boolean(exported?.items.length);
+  const unsaved = draftPending || (hasOverlayChanges && !output);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [clearSignal, setClearSignal] = useState(0);
@@ -106,7 +121,8 @@ export function AnnotatePdfWorkspace({
     setKind("text");
     setRect(initialRect);
     setText("");
-    setOutput(null);
+    setExported(null);
+    setDraftPending(false);
     setBusy(false);
     setMessage("");
     setClearSignal((current) => current + 1);
@@ -126,19 +142,24 @@ export function AnnotatePdfWorkspace({
   const handleFiles = useCallback((files: LocalUploadedFile[]) => {
     const nextSource = files[0]?.file ?? null;
     if (sourceRef.current === nextSource) return;
+    const replacingDocument = sourceRef.current !== null;
     sourceRef.current = nextSource;
     exportController.current?.abort();
-    assetGeneration.current += 1;
     setSource(nextSource);
     setPdf(null);
     setItems([]);
     setHistory([]);
-    setOutput(null);
-    setAsset(null);
-    setSelected(null);
-    setKind("text");
-    setText("");
-    setRect(initialRect);
+    setExported(null);
+    // A user can start typing or drawing while the first PDF is being checked.
+    if (replacingDocument) {
+      assetGeneration.current += 1;
+      setDraftPending(false);
+      setAsset(null);
+      setSelected(null);
+      setKind("text");
+      setText("");
+      setRect(initialRect);
+    }
     setPage(1);
     setBusy(false);
     setMessage("");
@@ -182,11 +203,30 @@ export function AnnotatePdfWorkspace({
   function commit(next: PdfAnnotation[]) {
     setHistory((current) => [...current.slice(-19), items]);
     setItems(next);
-    setOutput(null);
+  }
+
+  function markPlacementEdited() {
+    if (
+      selected ||
+      kind === "highlight" ||
+      (kind === "text" ? text.trim() : asset)
+    )
+      setDraftPending(true);
+  }
+
+  function discardDraft() {
+    assetGeneration.current += 1;
+    setSelected(null);
+    setText("");
+    setAsset(null);
+    setRect(initialRect);
+    setDraftPending(false);
+    setDraftKey((value) => value + 1);
   }
 
   function selectItem(item: PdfAnnotation) {
     assetGeneration.current += 1;
+    setDraftPending(false);
     setSelected(item.id);
     setKind(item.kind);
     setRect(item.rect);
@@ -238,6 +278,7 @@ export function AnnotatePdfWorkspace({
         : [...items, item],
     );
     setSelected(null);
+    setDraftPending(false);
     setMessage("Overlay added. Export to review the finished PDF.");
   }
 
@@ -249,6 +290,7 @@ export function AnnotatePdfWorkspace({
       const loaded = await imageAsset(file);
       if (active.current && generation === assetGeneration.current) {
         setAsset(loaded);
+        setDraftPending(true);
         setMessage("");
       }
     } catch (error) {
@@ -263,12 +305,23 @@ export function AnnotatePdfWorkspace({
 
   const job = useLocalOperation(source);
   async function exportPdf() {
-    if (!source || !items.length || busy || job.busy) return;
+    if (!source || !hasOverlayChanges || busy || job.busy || draftPending)
+      return;
+    if (!items.length) {
+      // Removing every overlay restores the source bytes, including its original annotations.
+      const name = createOutputName(source.name, { suffix: "annotated" });
+      setExported({
+        file: new File([source], name, { type: "application/pdf" }),
+        items,
+        font: customFont,
+      });
+      setMessage("All added overlays removed. Your updated PDF is ready.");
+      return;
+    }
     const controller = new AbortController();
     exportController.current = controller;
     setBusy(true);
     setMessage("Adding overlays locally…");
-    setOutput(null);
     try {
       const result = await job.run(
         [source],
@@ -286,9 +339,9 @@ export function AnnotatePdfWorkspace({
       );
       if (!result || controller.signal.aborted || !active.current) return;
       const buffer = result.bytes.slice().buffer as ArrayBuffer;
-      setOutput({
-        bytes: result.bytes,
-        count: result.overlayCount,
+      setExported({
+        items,
+        font: customFont,
         file: new File([buffer], result.filename, { type: "application/pdf" }),
       });
       setMessage(
@@ -309,6 +362,7 @@ export function AnnotatePdfWorkspace({
 
   return (
     <div className="space-y-5">
+      {unsaved && <EditorNavigationGuard />}
       <LocalJobControls job={job} onRetry={() => void exportPdf()} />
       {!initialFile && (
         <FileUploader
@@ -327,10 +381,7 @@ export function AnnotatePdfWorkspace({
           <FormFontPicker
             key={clearSignal}
             disabled={busy}
-            onChange={(font) => {
-              setCustomFont(font);
-              setOutput(null);
-            }}
+            onChange={setCustomFont}
           />
           <p className="text-sm leading-6 text-zinc-700">
             Highlights and text boxes do not remove original content. Use Redact
@@ -349,6 +400,7 @@ export function AnnotatePdfWorkspace({
                 setKind(event.target.value as OverlayKind);
                 setSelected(null);
                 setAsset(null);
+                setDraftPending(false);
                 setColor(
                   event.target.value === "highlight" ? "#fde047" : "#172554",
                 );
@@ -369,7 +421,12 @@ export function AnnotatePdfWorkspace({
                   maxLength={annotationLimits.textCharacters}
                   rows={3}
                   value={text}
-                  onChange={(event) => setText(event.target.value)}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setDraftPending(
+                      Boolean(selected || event.target.value.trim()),
+                    );
+                  }}
                 />
               </label>
               <p className="text-sm leading-6 text-zinc-700">
@@ -384,7 +441,10 @@ export function AnnotatePdfWorkspace({
                   min={6}
                   max={96}
                   value={fontSize}
-                  onChange={(event) => setFontSize(Number(event.target.value))}
+                  onChange={(event) => {
+                    setFontSize(Number(event.target.value));
+                    markPlacementEdited();
+                  }}
                 />
               </label>
             </>
@@ -396,7 +456,10 @@ export function AnnotatePdfWorkspace({
                 aria-label="Overlay color"
                 type="color"
                 value={color}
-                onChange={(event) => setColor(event.target.value)}
+                onChange={(event) => {
+                  setColor(event.target.value);
+                  markPlacementEdited();
+                }}
               />
             </label>
           ) : null}
@@ -432,9 +495,14 @@ export function AnnotatePdfWorkspace({
           ) : null}
           {kind === "signature" ? (
             <SignatureCreator
+              key={draftKey}
+              onDraftChange={(pending) =>
+                setDraftPending(pending || Boolean(asset))
+              }
               onCreate={(created) => {
                 assetGeneration.current += 1;
                 setAsset(created);
+                setDraftPending(true);
                 setMessage(
                   "Visual signature ready. Choose its box and add it.",
                 );
@@ -476,14 +544,15 @@ export function AnnotatePdfWorkspace({
                     max={100}
                     step={0.5}
                     value={Math.round(rect[key] * 10) / 10}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      markPlacementEdited();
                       setRect((current) =>
                         normalizeAnnotationRect({
                           ...current,
                           [key]: Number(event.target.value),
                         }),
-                      )
-                    }
+                      );
+                    }}
                   />
                 </label>
               ))}
@@ -492,6 +561,11 @@ export function AnnotatePdfWorkspace({
               {selected ? "Update overlay" : "Add overlay"}
             </Button>
           </fieldset>
+          {draftPending && (
+            <Button type="button" variant="secondary" onClick={discardDraft}>
+              Discard pending overlay
+            </Button>
+          )}
           {selected ? (
             <Button
               type="button"
@@ -511,7 +585,6 @@ export function AnnotatePdfWorkspace({
                 if (previous) {
                   setItems(previous);
                   setHistory((current) => current.slice(0, -1));
-                  setOutput(null);
                   setSelected(null);
                 }
               }}
@@ -520,7 +593,7 @@ export function AnnotatePdfWorkspace({
             </Button>
             <Button
               type="button"
-              disabled={!items.length || busy || !pdf}
+              disabled={!hasOverlayChanges || busy || !pdf || draftPending}
               onClick={() => void exportPdf()}
             >
               Export annotated PDF
@@ -601,7 +674,10 @@ export function AnnotatePdfWorkspace({
               items={items}
               rect={rect}
               selected={selected}
-              onRect={setRect}
+              onRect={(value) => {
+                setRect(value);
+                markPlacementEdited();
+              }}
               onSelect={selectItem}
             />
           ) : (
@@ -613,18 +689,22 @@ export function AnnotatePdfWorkspace({
             <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-4">
               <h2 className="text-lg font-semibold">Annotated PDF ready</h2>
               <p className="my-3 text-sm">
-                Added {output.count} overlays. Existing text, page content and
-                metadata remain. Review the exported preview.
+                {items.length
+                  ? `Added ${items.length} ${items.length === 1 ? "overlay" : "overlays"}.`
+                  : "All added overlays have been removed."}{" "}
+                Existing text, page content and metadata remain. Review the
+                exported preview.
               </p>
               <Button
                 type="button"
                 onClick={() =>
-                  createDownload(output.bytes, { filename: output.file.name })
+                  createDownload(output, { filename: output.name })
                 }
               >
                 Download annotated PDF
               </Button>
-              <PdfViewer file={output.file} />
+              <ContinueWithPdf file={output} />
+              <PdfViewer file={output} />
             </section>
           ) : null}
         </div>
@@ -828,9 +908,11 @@ function AnnotationPage({
 
 function SignatureCreator({
   onCreate,
+  onDraftChange,
   onError,
 }: {
   onCreate: (asset: ImageAsset) => void;
+  onDraftChange: (pending: boolean) => void;
   onError: (message: string) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -854,6 +936,7 @@ function SignatureCreator({
     } else {
       context.lineTo(x, y);
       context.stroke();
+      onDraftChange(true);
       hasInk.current = true;
     }
   }
@@ -894,7 +977,10 @@ function SignatureCreator({
           className={fieldClass}
           maxLength={100}
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => {
+            setName(event.target.value);
+            onDraftChange(Boolean(event.target.value.trim() || hasInk.current));
+          }}
         />
       </label>
       <Button type="button" variant="secondary" onClick={useTyped}>
@@ -938,6 +1024,7 @@ function SignatureCreator({
               ?.getContext("2d")
               ?.clearRect(0, 0, canvas.width, canvas.height);
             hasInk.current = false;
+            onDraftChange(Boolean(name.trim()));
           }}
         >
           Clear drawing

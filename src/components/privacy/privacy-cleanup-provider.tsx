@@ -8,21 +8,12 @@ import { startNetworkDiagnostics } from "@/lib/privacy/network-diagnostics";
 export function PrivacyCleanupProvider() {
   useEffect(() => {
     const stopDiagnostics = startNetworkDiagnostics();
-    function handlePageHide(event: PageTransitionEvent) {
-      if (event.persisted) {
-        return;
-      }
-
-      runTemporaryCleanup();
-    }
-
-    window.addEventListener("pagehide", handlePageHide);
-    window.addEventListener("beforeunload", runTemporaryCleanup);
+    // A beforeunload prompt can be cancelled while the user is still editing.
+    window.addEventListener("pagehide", runTemporaryCleanup);
 
     return () => {
       stopDiagnostics();
-      window.removeEventListener("pagehide", handlePageHide);
-      window.removeEventListener("beforeunload", runTemporaryCleanup);
+      window.removeEventListener("pagehide", runTemporaryCleanup);
       runTemporaryCleanup();
     };
   }, []);

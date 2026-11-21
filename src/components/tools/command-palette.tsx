@@ -14,7 +14,11 @@ import {
   selectedToolClassName,
   ToolIconBadge,
 } from "@/components/tools/tool-icon-badge";
-import { getWorkspaceHref } from "@/lib/privacy/tool-location";
+import {
+  captureWorkspaceToolSlug,
+  getWorkspaceHref,
+} from "@/lib/privacy/tool-location";
+import { requestEditorSwitch } from "@/lib/tools/request-editor-switch";
 import { searchTools } from "@/lib/tools/search-tools";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +68,8 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        if (!dialogRef.current?.open && document.querySelector("dialog[open]"))
+          return;
         event.preventDefault();
         if (dialogRef.current?.open) close();
         else show();
@@ -99,10 +105,13 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
     close();
     if (onSelect) {
       onSelect(slug);
-    } else if (window.location.pathname === "/workspace") {
-      window.location.hash = slug;
     } else {
-      window.location.assign(getWorkspaceHref(slug));
+      const workspace = window.location.pathname === "/workspace";
+      if (workspace && captureWorkspaceToolSlug() === slug) return;
+      requestEditorSwitch(() => {
+        if (workspace) window.location.hash = slug;
+        else window.location.assign(getWorkspaceHref(slug));
+      });
     }
   }
 

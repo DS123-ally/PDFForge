@@ -79,6 +79,8 @@ test("fills a flat form without another upload", async ({ page }) => {
   await page.getByRole("button", { name: "Fill flat or scanned form" }).click();
   await page.getByLabel("Overlay text", { exact: true }).fill("Form answer");
   await page.getByRole("button", { name: "Add overlay", exact: true }).click();
+  await page.getByRole("button", { name: "Back to form fields" }).click();
+  await page.getByRole("button", { name: "Keep editing" }).click();
   await page.getByRole("button", { name: "Export annotated PDF" }).click();
   await expect(
     page.getByRole("heading", { name: "Annotated PDF ready" }),
@@ -100,6 +102,9 @@ test("edits and reopens XFA data without removing its template", async ({
   const answer = page.locator(".xfaLayer").getByRole("textbox").first();
   await expect(answer).toHaveValue("Original XFA");
   await answer.fill("Filled XFA answer");
+  await page.getByRole("link", { name: "Workspace Hub" }).click();
+  await page.getByRole("button", { name: "Keep editing" }).click();
+  await expect(answer).toHaveValue("Filled XFA answer");
   await page
     .getByRole("button", { name: "Save filled XFA PDF", exact: true })
     .click();
@@ -121,7 +126,13 @@ test("edits and reopens XFA data without removing its template", async ({
       );
   }
   expect(datasets).toContain("Filled XFA answer");
+  await expect(
+    page.getByText("Continue with this PDF", { exact: true }),
+  ).toBeVisible();
   await answer.fill("Changed after save");
+  await expect(
+    page.getByText("Continue with this PDF", { exact: true }),
+  ).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Download filled XFA PDF", exact: true }),
   ).toHaveCount(0);
