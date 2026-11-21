@@ -1,6 +1,53 @@
 import { expect, test } from "./local-test";
 import { createPdfBytes } from "../fixtures/pdf";
 
+test("copies the tool support address on a phone and offers manual copying when the clipboard is unavailable", async ({
+  page,
+}) => {
+  const address = "PdfForge.Support@gmail.com";
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/tools/merge-pdf");
+  // Keep the test clipboard inside this page.
+  await page.evaluate(() => {
+    let contents = "";
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: {
+        async writeText(text: string) {
+          contents = text;
+        },
+        async readText() {
+          return contents;
+        },
+      },
+    });
+  });
+  const footer = page.getByRole("contentinfo");
+  const email = footer.getByRole("link", { name: "Email support" });
+  const copy = footer.getByRole("button", { name: "Copy email address" });
+  await expect(email).toHaveAttribute(
+    "href",
+    `mailto:${address}?subject=PDFForge%20support`,
+  );
+  await copy.press("Enter");
+  await expect(footer.getByRole("status")).toHaveText("Email address copied.");
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    address,
+  );
+
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, "clipboard", { value: undefined });
+  });
+  await copy.click();
+  const field = footer.getByRole("textbox", { name: "Support email address" });
+  await expect(field).toHaveValue(address);
+  await expect(field).toBeFocused();
+  expect(await footer.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  await expect(page).toHaveURL(/\/tools\/merge-pdf$/);
+});
+
 test("workspace routes tools, separates settings, and resizes panels with the keyboard", async ({
   page,
 }) => {

@@ -2,6 +2,7 @@ import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/brand-mark";
+import { CopySupportEmail } from "@/components/layout/copy-support-email";
 import { ToolDirectoryLink } from "@/components/tools/tool-directory-link";
 import { comparisons } from "@/config/comparisons";
 import { industries } from "@/config/industries";
@@ -62,13 +63,19 @@ export function SiteFooter({
             <Link className={linkClassName} href="/privacy" prefetch={false}>
               Privacy
             </Link>
-            <a
-              className={linkClassName}
-              href={supportHref}
-              title={supportEmail}
-            >
-              Email support
-            </a>
+            <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-3">
+              <a
+                className={linkClassName}
+                href={supportHref}
+                title={supportEmail}
+              >
+                Email support
+              </a>
+              <CopySupportEmail
+                address={supportEmail}
+                className={linkClassName}
+              />
+            </div>
           </nav>
         </div>
       </footer>
