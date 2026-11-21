@@ -28,8 +28,28 @@ jobs:
       - run: npm run build
 
   e2e:
+    name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            browser: chromium
+            script: test:e2e
+          - project: firefox
+            browser: firefox
+            script: test:e2e
+          - project: webkit
+            browser: webkit
+            script: test:e2e
+          - project: android-chrome
+            browser: chromium
+            script: test:mobile
+          - project: ios-safari
+            browser: webkit
+            script: test:mobile
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -38,6 +58,5 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:e2e
-      - run: npm run test:mobile
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm run ${{ matrix.script }} -- --project=${{ matrix.project }}

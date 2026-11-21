@@ -31,7 +31,8 @@ export function PwaProvider() {
       return;
     }
 
-    let cancelled = false;
+    const lifecycle = new AbortController();
+    const { signal } = lifecycle;
 
     async function register() {
       const registration = await navigator.serviceWorker.register("/sw.js", {
@@ -39,34 +40,39 @@ export function PwaProvider() {
         updateViaCache: "none",
       });
 
-      if (cancelled) {
-        return;
+      if (signal.aborted) return;
+      function syncWaitingUpdate() {
+        const { active, waiting } = registration;
+        // A first install can briefly be waiting before it activates.
+        setUpdateWorker(
+          active &&
+            waiting &&
+            active !== waiting &&
+            waiting.state === "installed"
+            ? waiting
+            : null,
+        );
       }
-      if (registration.waiting) setUpdateWorker(registration.waiting);
-
-      registration.addEventListener("updatefound", () => {
-        const worker = registration.installing;
-        if (!worker) {
-          return;
-        }
-
-        worker.addEventListener("statechange", () => {
-          if (
-            worker.state === "installed" &&
-            navigator.serviceWorker.controller
-          ) {
-            setUpdateWorker(worker);
-          }
-        });
+      function watchInstallation() {
+        const worker = registration.installing ?? registration.waiting;
+        worker?.addEventListener("statechange", syncWaitingUpdate, { signal });
+        syncWaitingUpdate();
+      }
+      registration.addEventListener("updatefound", watchInstallation, {
+        signal,
       });
+      navigator.serviceWorker.addEventListener(
+        "controllerchange",
+        syncWaitingUpdate,
+        { signal },
+      );
+      watchInstallation();
     }
 
     // The readiness panel exposes unavailable/failed setup without logging URLs.
     void register().catch(() => undefined);
 
-    return () => {
-      cancelled = true;
-    };
+    return () => lifecycle.abort();
   }, []);
 
   if (!updateWorker) {

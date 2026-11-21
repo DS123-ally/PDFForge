@@ -16,23 +16,19 @@ test("reads the public form guide and downloads a CSV batch in the workspace", a
     page.getByText(/Save the sheet as UTF-8 CSV with field names as headers/),
   ).toBeVisible();
   await page.goto("/workspace#fill-pdf-forms");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({
-      name: "application.pdf",
-      mimeType: "application/pdf",
-      buffer: Buffer.from(await createFillablePdf()),
-    });
+  await page.locator("input[type=file]").setInputFiles({
+    name: "application.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from(await createFillablePdf()),
+  });
   await page
     .getByText("Fill multiple copies from CSV", { exact: true })
     .click();
-  await page
-    .getByLabel("CSV answers")
-    .setInputFiles({
-      name: "answers.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("Full name,Consent\nAlice,false\nBob,true"),
-    });
+  await page.getByLabel("CSV answers").setInputFiles({
+    name: "answers.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Full name,Consent\nAlice,false\nBob,true"),
+  });
   await page.getByRole("button", { name: "Build filled PDFs" }).click();
   const event = page.waitForEvent("download");
   await page
@@ -46,13 +42,11 @@ test("reads the public form guide and downloads a CSV batch in the workspace", a
     )
   ).getForm();
   expect(second.getTextField("Full name").getText()).toBe("Bob");
-  await page
-    .getByLabel("CSV answers")
-    .setInputFiles({
-      name: "invalid.csv",
-      mimeType: "text/csv",
-      buffer: Buffer.from("Missing\nBob"),
-    });
+  await page.getByLabel("CSV answers").setInputFiles({
+    name: "invalid.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("Missing\nBob"),
+  });
   await expect(page.getByRole("button", { name: /as ZIP/ })).toHaveCount(0);
   await page.getByRole("button", { name: "Build filled PDFs" }).click();
   await expect(

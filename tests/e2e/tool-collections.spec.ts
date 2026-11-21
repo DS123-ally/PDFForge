@@ -77,12 +77,15 @@ test("collection navigation resets filters and legacy category links still work"
   );
 });
 
-test("the main pages fit a phone with text enlarged to 200 percent", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  for (const route of ["/", "/tools", "/workspace"]) {
+for (const route of ["/", "/tools", "/workspace"]) {
+  test(`${route} fits a phone with text enlarged to 200 percent`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(route);
+    await expect(
+      page.getByRole("button", { name: "Find a tool", exact: true }),
+    ).toBeEnabled();
     await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
     expect(
       await page.evaluate(
@@ -92,8 +95,8 @@ test("the main pages fit a phone with text enlarged to 200 percent", async ({
       ),
       route,
     ).toBe(true);
-  }
-});
+  });
+}
 
 test("workspace search and the command palette still open advanced tools", async ({
   page,
@@ -147,6 +150,9 @@ test("every tool search understands the same everyday tasks", async ({
   page,
 }) => {
   await page.goto("/tools");
+  await expect(
+    page.getByRole("button", { name: "Find a tool", exact: true }),
+  ).toBeEnabled();
   await page
     .getByRole("searchbox", { name: "Search PDF tools" })
     .fill("JPG to PDF");
@@ -159,7 +165,11 @@ test("every tool search understands the same everyday tasks", async ({
     page.getByRole("region", { name: "Main tools" }).getByRole("link"),
   ).toHaveCount(10);
 
-  await page.goto("/workspace");
+  await page
+    .getByRole("banner")
+    .getByRole("link", { name: "Workspace", exact: true })
+    .click();
+  await expect(page).toHaveURL(/\/workspace$/);
   const hubSearch = page.getByRole("searchbox", {
     name: "Filter workspace tools",
   });
