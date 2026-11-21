@@ -171,9 +171,9 @@ export function HomeHero() {
                 <button
                   aria-pressed={activeTab === tool.slug}
                   className={cn(
-                    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-all disabled:cursor-wait disabled:opacity-60",
+                    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-none disabled:cursor-wait disabled:opacity-60",
                     activeTab === tool.slug
-                      ? "bg-zinc-900 text-white shadow-2xs"
+                      ? "bg-zinc-900 text-white shadow-2xs brightness-150 motion-safe:transition-[filter] motion-safe:duration-150 motion-safe:ease-out"
                       : "bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900",
                   )}
                   disabled={opening}
