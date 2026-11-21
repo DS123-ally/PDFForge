@@ -70,6 +70,11 @@ describe("PDF chat answer controls", () => {
   const writeText = vi.fn();
   beforeEach(() => {
     localStorage.clear();
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     Object.defineProperty(HTMLElement.prototype, "scrollIntoView", {
       configurable: true,
       value: vi.fn(),
@@ -86,12 +91,16 @@ describe("PDF chat answer controls", () => {
           streamAnswer("Revenue was 42. [report.pdf, page 3]").response,
       );
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
 
   async function setup(
     files = [new File(["pdf"], "report.pdf", { type: "application/pdf" })],
   ) {
     const result = render(<ChatWithPdf />);
+    await screen.findByRole("button", { name: "Save connection" });
     fireEvent.change(screen.getByLabelText("Model ID"), {
       target: { value: "my-text-model" },
     });
@@ -99,6 +108,10 @@ describe("PDF chat answer controls", () => {
       target: { value: "fake-key-for-tests" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save connection" }));
+    expect(screen.getByRole("button", { name: /Settings/ })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
     fireEvent.change(result.container.querySelector("input[type=file]")!, {
       target: { files },
     });
@@ -249,6 +262,7 @@ describe("PDF chat answer controls", () => {
 
   it("accepts arbitrary model IDs and clears the old key when switching providers", async () => {
     await setup();
+    fireEvent.click(screen.getByRole("button", { name: /Settings/ }));
     fireEvent.change(screen.getByLabelText("Provider"), {
       target: { value: "openai" },
     });
@@ -283,6 +297,7 @@ describe("PDF chat answer controls", () => {
 
   it("requires saving edits and forgets the key when a custom destination changes", async () => {
     await setup();
+    fireEvent.click(screen.getByRole("button", { name: /Settings/ }));
     fireEvent.change(screen.getByLabelText("Model ID"), {
       target: { value: "replacement-model" },
     });
@@ -305,6 +320,7 @@ describe("PDF chat answer controls", () => {
     expect(
       screen.getByRole("textbox", { name: "Ask a question" }),
     ).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: /Settings/ }));
     fireEvent.change(screen.getByLabelText("API base URL"), {
       target: { value: "https://other.example.com/v1" },
     });
@@ -317,6 +333,7 @@ describe("PDF chat answer controls", () => {
 
   it("remembers the whole connection only with consent, then removes it", async () => {
     await setup();
+    fireEvent.click(screen.getByRole("button", { name: /Settings/ }));
     fireEvent.click(
       screen.getByLabelText("Remember connection on this device"),
     );
@@ -355,6 +372,11 @@ describe("PDF chat answer controls", () => {
       }),
     );
     render(<ChatWithPdf />);
+    const settings = await screen.findByRole("button", {
+      name: /Anthropic.*Settings/,
+    });
+    expect(settings).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(settings);
     await waitFor(() =>
       expect(screen.getByLabelText("Provider")).toHaveValue("anthropic"),
     );

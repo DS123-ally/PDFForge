@@ -2,7 +2,6 @@
 
 import {
   Check,
-  ChevronDown,
   Copy,
   FileText,
   KeyRound,
@@ -45,6 +44,10 @@ import { Modal } from "@/components/ui/modal";
 
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const compactProviderNames: Partial<Record<ChatProvider, string>> = {
+  gemini: "Gemini",
+  compatible: "Custom",
+};
 const setupFieldClass =
   "block h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base text-zinc-950 outline-none placeholder:text-zinc-500 focus-visible:border-red-600 focus-visible:ring-2 focus-visible:ring-red-100 disabled:opacity-60 lg:h-10 lg:text-sm";
 
@@ -66,7 +69,11 @@ export function ChatWithPdf() {
     null,
   );
   const [rememberKey, setRememberKey] = useState(false);
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [desktop, setDesktop] = useState<boolean | null>(null);
+  const [settingsExpanded, setSettingsExpanded] = useState<boolean | null>(
+    null,
+  );
+  const setupOpen = settingsExpanded ?? (desktop === true && !connection);
   const connectionReady = Boolean(
     connection &&
     connection.provider === draft.provider &&
@@ -77,6 +84,9 @@ export function ChatWithPdf() {
   const [documents, setDocuments] = useState<Document[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
+  const [composerDialog, setComposerDialog] = useState<
+    "attachments" | "sharing" | null
+  >(null);
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -89,6 +99,8 @@ export function ChatWithPdf() {
   } | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const attachButton = useRef<HTMLButtonElement>(null);
+  const setupToggle = useRef<HTMLButtonElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
 
@@ -101,6 +113,8 @@ export function ChatWithPdf() {
   );
 
   useEffect(() => {
+    const viewport = window.matchMedia("(min-width: 64rem)");
+    const updateLayout = () => setDesktop(viewport.matches);
     const timer = window.setTimeout(() => {
       try {
         const stored = window.localStorage.getItem(CONNECTION_STORAGE);
@@ -119,8 +133,13 @@ export function ChatWithPdf() {
       } catch {
         // Storage can be disabled; the key still works for this tab.
       }
+      updateLayout();
+      viewport.addEventListener("change", updateLayout);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      viewport.removeEventListener("change", updateLayout);
+    };
   }, []);
 
   useEffect(() => {
@@ -165,6 +184,8 @@ export function ChatWithPdf() {
     }
     setConnection(saved);
     setDraft(saved);
+    setSettingsExpanded(false);
+    setupToggle.current?.focus();
     setError("");
     try {
       if (rememberKey)
@@ -258,6 +279,16 @@ export function ChatWithPdf() {
       if (failures.length) setError(failures.join(" "));
     } finally {
       setReading(false);
+    }
+  }
+
+  function removeDocument(id: string) {
+    setDocuments((current) => current.filter((entry) => entry.id !== id));
+    setMessages([]);
+    setCitation(null);
+    if (documents.length === 1) {
+      setComposerDialog(null);
+      requestAnimationFrame(() => attachButton.current?.focus());
     }
   }
 
@@ -373,455 +404,546 @@ export function ChatWithPdf() {
   const citedDocument = documents.find(
     (document) => document.id === citation?.documentId,
   );
+  const provider =
+    connectionReady && connection ? providerLabel(connection.provider) : null;
+  const firstDocument = documents[0];
+  const extraCount = documents.length - 1;
 
   return (
-    <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-sm lg:grid lg:h-[clamp(32rem,calc(100dvh-14rem),54rem)] lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)]">
-      <aside
-        className="min-h-0 min-w-0 border-b border-zinc-200 bg-zinc-50 lg:overflow-y-auto lg:border-r lg:border-b-0"
-        aria-label="Chat setup"
-      >
+    <section
+      aria-label="Chat with PDF"
+      className="mt-4 overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-sm"
+    >
+      <header className="flex min-h-14 items-center justify-between gap-2 border-b border-zinc-200 px-4 py-2 sm:px-6">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <MessageSquareText
+            aria-hidden="true"
+            className="hidden size-4 shrink-0 text-red-600 sm:block"
+          />
+          <div className="min-w-0 sm:flex sm:items-baseline sm:gap-3">
+            <h2 className="text-base font-semibold tracking-tight text-zinc-950">
+              Conversation
+            </h2>
+            <p className="text-xs text-zinc-600" role="status">
+              {reading
+                ? "Reading PDFs…"
+                : documents.length
+                  ? `${documents.length} PDF${documents.length === 1 ? "" : "s"} ready`
+                  : "No PDFs added"}
+            </p>
+          </div>
+        </div>
         <button
           aria-controls="chat-setup-fields"
           aria-expanded={setupOpen}
-          className="flex min-h-12 w-full items-center gap-2.5 px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-red-600 lg:hidden"
-          onClick={() => setSetupOpen((open) => !open)}
+          disabled={desktop === null}
+          className="inline-flex min-h-10 max-w-[56%] min-w-0 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-500 sm:max-w-none sm:text-sm"
+          onClick={() => setSettingsExpanded(!setupOpen)}
+          ref={setupToggle}
           type="button"
         >
-          <Settings2 aria-hidden="true" className="size-4 text-zinc-600" />
-          Connection settings
-          <ChevronDown
+          <Settings2
             aria-hidden="true"
-            className={`ml-auto size-4 transition-transform motion-reduce:transition-none ${setupOpen ? "rotate-180" : ""}`}
+            className="hidden size-4 shrink-0 sm:block"
           />
+          {provider && connection ? (
+            <>
+              <span className="truncate">
+                {compactProviderNames[connection.provider] ?? provider}
+              </span>
+              <span aria-hidden="true">·</span> Settings
+            </>
+          ) : (
+            "Connection settings"
+          )}
         </button>
-        <div
+      </header>
+      <div
+        className={`lg:grid lg:h-[clamp(28rem,calc(100dvh-17.5rem),50.5rem)] ${setupOpen ? "lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)]" : "lg:grid-cols-[minmax(0,1fr)]"}`}
+      >
+        <aside
+          aria-label="Chat setup"
+          className="min-h-0 min-w-0 border-b border-zinc-200 bg-zinc-50 lg:overflow-y-auto lg:border-r lg:border-b-0"
+          hidden={!setupOpen}
           id="chat-setup-fields"
-          className={setupOpen ? "block" : "hidden lg:block"}
         >
-          <section className="border-t border-zinc-200 lg:border-t-0">
-            <header className="flex min-h-14 items-center gap-2.5 border-b border-zinc-200 bg-white px-4 lg:px-5">
-              <KeyRound
-                aria-hidden="true"
-                className="size-4 shrink-0 text-zinc-600"
-              />
-              <h2 className="text-sm font-semibold text-zinc-950">
-                AI connection
-              </h2>
-              {connectionReady && (
-                <span className="ml-auto text-xs font-medium text-emerald-700">
-                  Ready
-                </span>
-              )}
-            </header>
-            <div className="space-y-3 px-4 py-4 lg:px-5">
-              <form onSubmit={saveConnection}>
-                <fieldset
-                  className="min-w-0 space-y-3"
-                  disabled={asking || reading}
-                >
+          <header className="flex items-center gap-2 px-4 pt-4 lg:px-5">
+            <KeyRound
+              aria-hidden="true"
+              className="size-4 shrink-0 text-zinc-600"
+            />
+            <h2 className="text-sm font-semibold text-zinc-950">
+              AI connection
+            </h2>
+            {connectionReady && (
+              <span className="ml-auto text-xs font-medium text-emerald-700">
+                Ready
+              </span>
+            )}
+          </header>
+          <div className="space-y-3 px-4 py-4 lg:px-5">
+            <form onSubmit={saveConnection}>
+              <fieldset
+                className="min-w-0 space-y-3"
+                disabled={asking || reading}
+              >
+                <div>
+                  <label
+                    className="mb-1 block text-sm font-medium text-zinc-800"
+                    htmlFor="chat-provider"
+                  >
+                    Provider
+                  </label>
+                  <select
+                    className={setupFieldClass}
+                    id="chat-provider"
+                    onChange={(event) => {
+                      // Credentials never carry across providers or destinations.
+                      setDraft({
+                        provider: event.target.value as ChatProvider,
+                        model: "",
+                        apiKey: "",
+                      });
+                      setConnection(null);
+                      setError("");
+                    }}
+                    value={draft.provider}
+                  >
+                    {CHAT_PROVIDERS.map(({ id, label }) => (
+                      <option key={id} value={id}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                {draft.provider === "compatible" && (
                   <div>
                     <label
                       className="mb-1 block text-sm font-medium text-zinc-800"
-                      htmlFor="chat-provider"
+                      htmlFor="chat-base-url"
                     >
-                      Provider
-                    </label>
-                    <select
-                      className={setupFieldClass}
-                      id="chat-provider"
-                      onChange={(event) => {
-                        // Credentials never carry across providers or destinations.
-                        setDraft({
-                          provider: event.target.value as ChatProvider,
-                          model: "",
-                          apiKey: "",
-                        });
-                        setConnection(null);
-                        setError("");
-                      }}
-                      value={draft.provider}
-                    >
-                      {CHAT_PROVIDERS.map(({ id, label }) => (
-                        <option key={id} value={id}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {draft.provider === "compatible" && (
-                    <div>
-                      <label
-                        className="mb-1 block text-sm font-medium text-zinc-800"
-                        htmlFor="chat-base-url"
-                      >
-                        API base URL
-                      </label>
-                      <input
-                        autoComplete="off"
-                        className={setupFieldClass}
-                        id="chat-base-url"
-                        maxLength={2000}
-                        onChange={(event) => {
-                          const baseUrl = event.target.value;
-                          setDraft((current) => ({
-                            ...current,
-                            baseUrl,
-                            apiKey: "",
-                          }));
-                          setConnection(null);
-                        }}
-                        placeholder="https://api.example.com/v1"
-                        required
-                        type="url"
-                        value={draft.baseUrl ?? ""}
-                      />
-                      <p className="mt-1.5 text-xs leading-5 text-zinc-500">
-                        Public HTTPS endpoint with streaming Chat Completions
-                        support. Include its API version path; PDFForge adds
-                        /chat/completions.
-                      </p>
-                    </div>
-                  )}
-                  <div>
-                    <label
-                      className="mb-1 block text-sm font-medium text-zinc-800"
-                      htmlFor="chat-model"
-                    >
-                      Model ID
+                      API base URL
                     </label>
                     <input
-                      autoCapitalize="none"
                       autoComplete="off"
                       className={setupFieldClass}
-                      id="chat-model"
-                      maxLength={200}
-                      onChange={(event) =>
+                      id="chat-base-url"
+                      maxLength={2000}
+                      onChange={(event) => {
+                        const baseUrl = event.target.value;
                         setDraft((current) => ({
                           ...current,
-                          model: event.target.value,
-                        }))
-                      }
-                      placeholder="Model ID from your provider"
+                          baseUrl,
+                          apiKey: "",
+                        }));
+                        setConnection(null);
+                      }}
+                      placeholder="https://api.example.com/v1"
                       required
-                      spellCheck={false}
-                      value={draft.model}
+                      type="url"
+                      value={draft.baseUrl ?? ""}
                     />
-                    <p className="mt-1.5 text-xs leading-4.5 text-zinc-600">
-                      Your provider sets model access, pricing, and usage
-                      limits.
+                    <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                      Public HTTPS endpoint with streaming Chat Completions
+                      support. Include its API version path; PDFForge adds
+                      /chat/completions.
                     </p>
                   </div>
-                  <div>
-                    <label
-                      className="mb-1 block text-sm font-medium text-zinc-800"
-                      htmlFor="chat-api-key"
-                    >
-                      API key
-                    </label>
-                    <input
-                      id="chat-api-key"
-                      autoComplete="off"
-                      className={setupFieldClass}
-                      maxLength={2000}
-                      onChange={(event) =>
-                        setDraft((current) => ({
-                          ...current,
-                          apiKey: event.target.value,
-                        }))
-                      }
-                      placeholder="Enter this provider’s API key"
-                      required
-                      type="password"
-                      value={draft.apiKey}
-                    />
-                  </div>
-                  <label className="flex min-h-7 items-center gap-2 text-sm text-zinc-700">
-                    <input
-                      className="size-4 shrink-0 accent-zinc-900"
-                      checked={rememberKey}
-                      onChange={(event) =>
-                        changeRememberKey(event.target.checked)
-                      }
-                      type="checkbox"
-                    />
-                    Remember connection on this device
+                )}
+                <div>
+                  <label
+                    className="mb-1 block text-sm font-medium text-zinc-800"
+                    htmlFor="chat-model"
+                  >
+                    Model ID
                   </label>
-                  <button
-                    className="min-h-10 w-full rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
-                    disabled={
-                      !draft.apiKey.trim() ||
-                      !draft.model.trim() ||
-                      (draft.provider === "compatible" &&
-                        !draft.baseUrl?.trim())
+                  <input
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    className={setupFieldClass}
+                    id="chat-model"
+                    maxLength={200}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        model: event.target.value,
+                      }))
                     }
-                    type="submit"
-                  >
-                    Save connection
-                  </button>
-                </fieldset>
-              </form>
-              {(connection || draft.apiKey || rememberKey) && (
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  {connectionReady && connection && (
-                    <span
-                      className="min-w-0 truncate text-zinc-600"
-                      title={connection.model}
-                    >
-                      {providerLabel(connection.provider)} · {connection.model}
-                    </span>
-                  )}
-                  <button
-                    className="shrink-0 text-zinc-600 underline underline-offset-2 hover:text-red-700"
-                    disabled={asking || reading}
-                    onClick={clearKey}
-                    type="button"
-                  >
-                    Remove key
-                  </button>
+                    placeholder="Model ID from your provider"
+                    required
+                    spellCheck={false}
+                    value={draft.model}
+                  />
+                  <p className="mt-1.5 text-xs leading-4.5 text-zinc-600">
+                    Your provider sets model access, pricing, and usage limits.
+                  </p>
                 </div>
-              )}
-              {rememberKey && (
-                <p className="mt-3 text-xs leading-5 text-zinc-500">
-                  Remembered connections include your API key and are stored
-                  unencrypted in this browser. Avoid this option on a shared
-                  device.
-                </p>
-              )}
-            </div>
-          </section>
-        </div>
-      </aside>
-
-      <section
-        aria-label="Chat with PDF"
-        className="grid h-[clamp(24rem,calc(100dvh-17.5rem),48rem)] min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-zinc-50/60 lg:h-full"
-      >
-        <header className="flex min-h-14 items-center gap-2.5 border-b border-zinc-200 bg-white px-4 sm:px-6">
-          <MessageSquareText
-            aria-hidden="true"
-            className="size-4 shrink-0 text-red-600"
-          />
-          <h2 className="text-base font-semibold tracking-tight text-zinc-950">
-            Conversation
-          </h2>
-          <p
-            className="ml-auto text-xs font-medium text-zinc-600"
-            role="status"
-          >
-            {reading
-              ? "Reading PDFs…"
-              : documents.length
-                ? `${documents.length} PDF${documents.length === 1 ? "" : "s"} ready`
-                : "No PDFs added"}
-          </p>
-        </header>
-        <div
-          aria-label="Conversation messages"
-          className="min-h-0 min-w-0 overflow-y-auto px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 sm:px-6 sm:py-5"
-          onScroll={(event) => {
-            const panel = event.currentTarget;
-            followLatest.current =
-              panel.scrollHeight - panel.scrollTop - panel.clientHeight < 32;
-          }}
-          ref={transcript}
-          role="log"
-          tabIndex={messages.length ? 0 : undefined}
-        >
-          <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-4">
-            {messages.length ? (
-              messages.map((message) => (
-                <div
-                  className={`min-w-0 rounded-2xl px-3.5 py-2.5 text-[0.9375rem] leading-6 wrap-anywhere whitespace-pre-wrap sm:px-4 ${message.role === "user" ? "max-w-[85%] self-end rounded-br-sm bg-zinc-900 text-white" : "max-w-full self-start rounded-bl-sm border border-zinc-200 bg-white text-zinc-900 sm:max-w-[68ch]"}`}
-                  key={message.id}
+                <div>
+                  <label
+                    className="mb-1 block text-sm font-medium text-zinc-800"
+                    htmlFor="chat-api-key"
+                  >
+                    API key
+                  </label>
+                  <input
+                    id="chat-api-key"
+                    autoComplete="off"
+                    className={setupFieldClass}
+                    maxLength={2000}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        apiKey: event.target.value,
+                      }))
+                    }
+                    placeholder="Enter this provider’s API key"
+                    required
+                    type="password"
+                    value={draft.apiKey}
+                  />
+                </div>
+                <label className="flex min-h-7 items-center gap-2 text-sm text-zinc-700">
+                  <input
+                    className="size-4 shrink-0 accent-zinc-900"
+                    checked={rememberKey}
+                    onChange={(event) =>
+                      changeRememberKey(event.target.checked)
+                    }
+                    type="checkbox"
+                  />
+                  Remember connection on this device
+                </label>
+                <button
+                  className="min-h-10 w-full rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+                  disabled={
+                    !draft.apiKey.trim() ||
+                    !draft.model.trim() ||
+                    (draft.provider === "compatible" && !draft.baseUrl?.trim())
+                  }
+                  type="submit"
                 >
-                  {message.role === "model" ? (
-                    <ChatAnswer
-                      message={message}
-                      documents={documents}
-                      onCitation={(documentId, pageNumber) =>
-                        setCitation({ documentId, pageNumber })
-                      }
-                    />
-                  ) : (
-                    message.text
-                  )}
-                </div>
-              ))
-            ) : (
-              <div className="m-auto max-w-xs text-center">
-                <span className="mx-auto mb-3 grid size-11 place-items-center rounded-xl border border-red-100 bg-red-50 text-red-700">
-                  <MessageSquareText aria-hidden="true" className="size-5" />
-                </span>
-                <h3 className="text-lg font-semibold tracking-tight text-zinc-900">
-                  Start a conversation
-                </h3>
-                <p className="mt-1 text-sm leading-5 text-zinc-600">
-                  {!documents.length
-                    ? "Use + to attach PDFs with selectable text, up to 20 MB each."
-                    : connectionReady
-                      ? "Ask for a summary or a specific detail from your PDFs."
-                      : "Save your AI connection to ask questions about your PDFs."}
-                </p>
+                  Save connection
+                </button>
+              </fieldset>
+            </form>
+            {(connection || draft.apiKey || rememberKey) && (
+              <div className="flex items-center justify-between gap-2 text-xs">
+                {connectionReady && connection && (
+                  <span
+                    className="min-w-0 truncate text-zinc-600"
+                    title={connection.model}
+                  >
+                    {providerLabel(connection.provider)} · {connection.model}
+                  </span>
+                )}
+                <button
+                  className="shrink-0 text-zinc-600 underline underline-offset-2 hover:text-red-700"
+                  disabled={asking || reading}
+                  onClick={clearKey}
+                  type="button"
+                >
+                  Remove key
+                </button>
               </div>
             )}
-            {chatStatus && (
-              <p className="text-sm text-zinc-500" role="status">
-                {chatStatus}
+            {rememberKey && (
+              <p className="mt-3 text-xs leading-5 text-zinc-500">
+                Remembered connections include your API key and are stored
+                unencrypted in this browser. Avoid this option on a shared
+                device.
               </p>
             )}
           </div>
-        </div>
-        <div className="min-w-0 border-t border-zinc-200 bg-white px-3 py-3 sm:px-6 sm:py-4">
-          <div className="mx-auto max-w-3xl">
-            {error && (
-              <p
-                className="mb-2 max-h-24 overflow-y-auto rounded-lg bg-red-50 px-3 py-2 text-sm wrap-anywhere text-red-800"
-                role="alert"
-              >
-                {error}
-              </p>
-            )}
-            <form
-              aria-label="Message composer"
-              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 rounded-xl border border-zinc-300 bg-white p-1 has-[input:focus]:border-zinc-500"
-              onSubmit={sendQuestion}
-            >
-              <input
-                accept=".pdf,application/pdf"
-                aria-label="PDFs to upload"
-                disabled={attachmentsDisabled}
-                hidden
-                id="chat-pdf-files"
-                multiple
-                onChange={addFiles}
-                ref={fileInput}
-                type="file"
-              />
-              {documents.length > 0 && (
-                <ul
-                  aria-label="Attached PDFs"
-                  className="col-span-full flex min-w-0 gap-2 overflow-x-auto p-1"
+        </aside>
+        <div className="grid h-[clamp(16rem,calc(100dvh-18.5rem),48rem)] min-h-0 min-w-0 grid-rows-[minmax(0,1fr)_auto] bg-zinc-50/60 lg:h-full">
+          <div
+            aria-label="Conversation messages"
+            className="min-h-0 min-w-0 overflow-y-auto px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 sm:px-6 sm:py-5"
+            onScroll={(event) => {
+              const panel = event.currentTarget;
+              followLatest.current =
+                panel.scrollHeight - panel.scrollTop - panel.clientHeight < 32;
+            }}
+            ref={transcript}
+            role="log"
+            tabIndex={messages.length ? 0 : undefined}
+          >
+            <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col">
+              {messages.length ? (
+                messages.map((message) => (
+                  <div
+                    className={`min-w-0 rounded-2xl px-3.5 py-2.5 text-[0.9375rem] leading-6 wrap-anywhere whitespace-pre-wrap sm:px-4 ${message.role === "user" ? "mt-6 max-w-[85%] self-end rounded-br-sm bg-zinc-900 text-white first:mt-0" : "mt-2 max-w-full self-start rounded-bl-sm border border-zinc-200 bg-white text-zinc-900 sm:max-w-[68ch]"}`}
+                    key={message.id}
+                  >
+                    {message.role === "model" ? (
+                      <ChatAnswer
+                        message={message}
+                        documents={documents}
+                        onCitation={(documentId, pageNumber) =>
+                          setCitation({ documentId, pageNumber })
+                        }
+                      />
+                    ) : (
+                      message.text
+                    )}
+                  </div>
+                ))
+              ) : (
+                <div className="m-auto max-w-xs text-center">
+                  <span className="mx-auto mb-3 grid size-11 place-items-center rounded-xl border border-red-100 bg-red-50 text-red-700">
+                    <MessageSquareText aria-hidden="true" className="size-5" />
+                  </span>
+                  <h3 className="text-lg font-semibold tracking-tight text-zinc-900">
+                    Start a conversation
+                  </h3>
+                  <p className="mt-1 text-sm leading-5 text-zinc-600">
+                    {!documents.length
+                      ? "Use + to attach PDFs with selectable text, up to 20 MB each."
+                      : connectionReady
+                        ? "Ask for a summary or a specific detail from your PDFs."
+                        : "Save your AI connection to ask questions about your PDFs."}
+                  </p>
+                </div>
+              )}
+              {chatStatus && (
+                <p className="mt-2 text-sm text-zinc-500" role="status">
+                  {chatStatus}
+                </p>
+              )}
+            </div>
+          </div>
+          <div className="min-w-0 border-t border-zinc-200 bg-white px-4 py-3 sm:px-6 sm:py-4">
+            <div className="mx-auto max-w-3xl">
+              {error && (
+                <p
+                  className="mb-2 max-h-24 overflow-y-auto rounded-lg bg-red-50 px-3 py-2 text-sm wrap-anywhere text-red-800"
+                  role="alert"
                 >
-                  {documents.map((document) => (
-                    <li
-                      key={document.id}
-                      className="flex max-w-[85%] shrink-0 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 py-0.5 pr-0.5 pl-2.5 only:max-w-full"
-                    >
+                  {error}
+                </p>
+              )}
+              <form
+                aria-label="Message composer"
+                className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-end gap-x-1 rounded-xl border border-zinc-300 bg-white p-1 has-[textarea:focus]:border-zinc-500"
+                onSubmit={sendQuestion}
+              >
+                <input
+                  accept=".pdf,application/pdf"
+                  aria-label="PDFs to upload"
+                  disabled={attachmentsDisabled}
+                  hidden
+                  id="chat-pdf-files"
+                  multiple
+                  onChange={addFiles}
+                  ref={fileInput}
+                  type="file"
+                />
+                {firstDocument && (
+                  <div className="col-span-full m-1 flex min-w-0 items-center gap-1">
+                    <div className="flex min-w-0 items-center gap-2 rounded-lg bg-zinc-100 pl-2.5">
                       <FileText
                         aria-hidden="true"
-                        className="size-4 shrink-0 text-red-700"
+                        className="size-4 shrink-0 text-zinc-600"
                       />
-                      <span className="max-w-40 min-w-0 sm:max-w-48">
-                        <span
-                          className="block truncate text-xs font-semibold text-zinc-900"
-                          title={document.name}
-                        >
-                          {document.name}
-                        </span>
-                        <span className="block text-xs text-zinc-600">
-                          {document.pages.length} text{" "}
-                          {document.pages.length === 1 ? "page" : "pages"}
-                        </span>
+                      <span
+                        className="max-w-64 truncate text-xs font-medium text-zinc-800"
+                        title={firstDocument.name}
+                      >
+                        {firstDocument.name}
                       </span>
                       <button
-                        aria-label={`Remove ${document.name}`}
-                        title={`Remove ${document.name}`}
-                        className="grid size-10 shrink-0 place-items-center rounded-md text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50 sm:size-8"
+                        aria-label={`Remove ${firstDocument.name}`}
+                        title={`Remove ${firstDocument.name}`}
+                        className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50"
                         disabled={asking || reading}
-                        onClick={() => {
-                          setDocuments((current) =>
-                            current.filter((entry) => entry.id !== document.id),
-                          );
-                          setMessages([]);
-                          setCitation(null);
-                        }}
+                        onClick={() => removeDocument(firstDocument.id)}
                         type="button"
                       >
                         <X aria-hidden="true" className="size-4" />
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <button
-                aria-label="Attach PDFs"
-                title={
-                  documents.length >= MAX_FILES
-                    ? "Remove a PDF to attach another"
-                    : `Attach PDFs (up to ${MAX_FILES} files, 20 MB each)`
-                }
-                className="grid size-11 place-items-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:text-zinc-400"
-                disabled={attachmentsDisabled}
-                onClick={() => fileInput.current?.click()}
-                type="button"
-              >
-                {reading ? (
-                  <LoaderCircle
-                    aria-hidden="true"
-                    className="size-5 animate-spin motion-reduce:animate-none"
-                  />
-                ) : (
-                  <Plus aria-hidden="true" className="size-5.5" />
+                    </div>
+                    <button
+                      aria-haspopup="dialog"
+                      className="min-h-9 shrink-0 rounded-lg px-2 text-xs font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500"
+                      onClick={(event) => {
+                        event.currentTarget.focus();
+                        setComposerDialog("attachments");
+                      }}
+                      title="View attached PDFs"
+                      type="button"
+                    >
+                      {extraCount
+                        ? `${extraCount} more ${extraCount === 1 ? "PDF" : "PDFs"}`
+                        : "Details"}
+                    </button>
+                  </div>
                 )}
-              </button>
-              <label className="sr-only" htmlFor="pdf-question">
-                Ask a question
-              </label>
-              <input
-                className="min-h-11 min-w-0 bg-transparent px-1 text-base text-zinc-950 outline-hidden placeholder:text-zinc-500"
-                disabled={
-                  !connectionReady || !documents.length || reading || asking
-                }
-                id="pdf-question"
-                maxLength={2000}
-                onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Ask a question…"
-                value={question}
-              />
-              {asking ? (
                 <button
-                  aria-label="Stop generating"
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
-                  key="stop"
+                  aria-label="Attach PDFs"
+                  title={
+                    documents.length >= MAX_FILES
+                      ? "Remove a PDF to attach another"
+                      : `Attach PDFs (up to ${MAX_FILES} files, 20 MB each)`
+                  }
+                  className="grid size-11 place-items-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:text-zinc-400"
+                  disabled={attachmentsDisabled}
+                  onClick={() => fileInput.current?.click()}
+                  ref={attachButton}
+                  type="button"
+                >
+                  {reading ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="size-5 animate-spin motion-reduce:animate-none"
+                    />
+                  ) : (
+                    <Plus aria-hidden="true" className="size-5.5" />
+                  )}
+                </button>
+                <label className="sr-only" htmlFor="pdf-question">
+                  Ask a question
+                </label>
+                <div className="relative min-w-0 text-base leading-6">
+                  {/* The mirror follows soft wraps and trailing newlines, including when the panel resizes. */}
+                  <div
+                    aria-hidden="true"
+                    className="invisible max-h-[7.25rem] min-h-11 overflow-hidden px-1 py-2.5 wrap-anywhere whitespace-pre-wrap"
+                  >
+                    {question}
+                    {"\u200b"}
+                  </div>
+                  <textarea
+                    className="absolute inset-0 size-full resize-none bg-transparent px-1 py-2.5 leading-6 wrap-anywhere text-zinc-950 outline-hidden placeholder:text-zinc-500"
+                    disabled={
+                      !connectionReady || !documents.length || reading || asking
+                    }
+                    enterKeyHint="send"
+                    id="pdf-question"
+                    maxLength={2000}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (
+                        event.key === "Enter" &&
+                        !event.shiftKey &&
+                        !event.nativeEvent.isComposing &&
+                        event.nativeEvent.keyCode !== 229
+                      ) {
+                        event.preventDefault();
+                        event.currentTarget.form?.requestSubmit();
+                      }
+                    }}
+                    placeholder="Ask a question…"
+                    rows={1}
+                    value={question}
+                  />
+                </div>
+                {asking ? (
+                  <button
+                    aria-label="Stop generating"
+                    className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
+                    key="stop"
+                    onClick={(event) => {
+                      event.preventDefault();
+                      activeRequest.current?.abort();
+                    }}
+                    type="button"
+                  >
+                    <Square aria-hidden="true" className="size-4" />
+                    <span className="hidden sm:inline">Stop generating</span>
+                  </button>
+                ) : (
+                  <button
+                    aria-label="Send question"
+                    key="send"
+                    className="bg-primary grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
+                    disabled={
+                      !question.trim() ||
+                      !connectionReady ||
+                      !documents.length ||
+                      reading ||
+                      asking
+                    }
+                    type="submit"
+                  >
+                    <Send aria-hidden="true" className="size-5" />
+                  </button>
+                )}
+              </form>
+              <p className="mt-2 text-xs leading-5 text-zinc-600">
+                Questions and PDF excerpts go to{" "}
+                {provider ?? "your selected provider"}.{" "}
+                <button
+                  aria-haspopup="dialog"
+                  className="rounded-sm font-medium whitespace-nowrap text-zinc-700 underline underline-offset-2 hover:text-zinc-950 focus-visible:outline-2 focus-visible:outline-zinc-500"
                   onClick={(event) => {
-                    event.preventDefault();
-                    activeRequest.current?.abort();
+                    event.currentTarget.focus();
+                    setComposerDialog("sharing");
                   }}
                   type="button"
                 >
-                  <Square aria-hidden="true" className="size-4" />
-                  <span className="hidden sm:inline">Stop generating</span>
+                  What’s shared?
                 </button>
-              ) : (
-                <button
-                  aria-label="Send question"
-                  key="send"
-                  className="bg-primary grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
-                  disabled={
-                    !question.trim() ||
-                    !connectionReady ||
-                    !documents.length ||
-                    reading ||
-                    asking
-                  }
-                  type="submit"
-                >
-                  <Send aria-hidden="true" className="size-5" />
-                </button>
-              )}
-            </form>
-            <p className="mt-2 text-xs leading-4.5 text-zinc-600">
-              PDFForge sends your question, recent chat, selected PDF text,
-              filenames, page numbers, and your API key to{" "}
-              {connectionReady && connection
-                ? providerLabel(connection.provider)
-                : "your selected provider"}
-              . Your PDF stays on this device. Answers may miss details outside
-              the selected text.
-            </p>
+              </p>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
+      <Modal
+        open={composerDialog !== null}
+        title={
+          composerDialog === "attachments" ? "Attached PDFs" : "What’s shared?"
+        }
+        onClose={() => setComposerDialog(null)}
+      >
+        {composerDialog === "attachments" ? (
+          <ul aria-label="Attached PDFs" className="divide-y divide-zinc-200">
+            {documents.map((doc) => (
+              <li className="flex items-center gap-3 py-2" key={doc.id}>
+                <FileText
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-zinc-600"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium wrap-anywhere text-zinc-900">
+                    {doc.name}
+                  </p>
+                  <p className="text-xs text-zinc-600">
+                    {doc.pages.length} text{" "}
+                    {doc.pages.length === 1 ? "page" : "pages"}
+                  </p>
+                </div>
+                <button
+                  aria-label={`Remove ${doc.name}`}
+                  className="grid size-11 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-zinc-500 disabled:opacity-50"
+                  disabled={asking || reading}
+                  onClick={(event) => {
+                    const row = event.currentTarget.closest("li");
+                    const neighbor =
+                      row?.nextElementSibling ?? row?.previousElementSibling;
+                    neighbor?.querySelector("button")?.focus();
+                    removeDocument(doc.id);
+                  }}
+                  type="button"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <p>
+              When you send a question, PDFForge sends your question, recent
+              chat, selected PDF text, filenames, page numbers, and your API key
+              through its server to {provider ?? "your selected provider"}.
+            </p>
+            <p className="mt-3">
+              Your PDF stays on this device. Answers may miss details outside
+              the selected text.
+            </p>
+          </>
+        )}
+      </Modal>
       <Modal
         className="max-w-5xl"
         open={Boolean(citedDocument && citation)}
@@ -841,7 +963,7 @@ export function ChatWithPdf() {
           />
         ) : null}
       </Modal>
-    </div>
+    </section>
   );
 }
 

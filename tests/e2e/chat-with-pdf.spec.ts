@@ -164,7 +164,9 @@ async function setupChat(
     page.getByRole("button", { name: "Find a tool", exact: true }),
   ).toBeEnabled();
   const setupToggle = page.getByRole("button", { name: "Connection settings" });
-  if (await setupToggle.isVisible()) await setupToggle.click();
+  await expect(setupToggle).toBeEnabled();
+  if ((await setupToggle.getAttribute("aria-expanded")) === "false")
+    await setupToggle.click();
   await page.getByLabel("Provider", { exact: true }).selectOption(provider);
   if (provider === "compatible")
     await page
@@ -177,7 +179,10 @@ async function setupChat(
   await page
     .getByRole("button", { name: "Save connection", exact: true })
     .click();
-  if (await setupToggle.isVisible()) await setupToggle.click();
+  await expect(page.getByRole("button", { name: /Settings/ })).toHaveAttribute(
+    "aria-expanded",
+    "false",
+  );
   const files = [
     {
       name: "report.pdf",
@@ -218,14 +223,14 @@ test("aligns the setup and conversation panels and keeps the question box in rea
   await page.goto("/ai-tools/chat-with-pdf");
   const chat = page.getByRole("region", { name: "Chat with PDF", exact: true });
   const setup = page.getByRole("complementary", { name: "Chat setup" });
+  await expect(setup).toBeVisible();
   const log = chat.getByRole("log");
   const question = chat.getByRole("textbox", { name: "Ask a question" });
   const [left, right] = await Promise.all([
     setup.boundingBox(),
-    chat.boundingBox(),
+    log.boundingBox(),
   ]);
   expect(left!.y).toBeCloseTo(right!.y, 0);
-  expect(left!.y + left!.height).toBeCloseTo(right!.y + right!.height, 0);
   expect(left!.x + left!.width).toBeCloseTo(right!.x, 0);
   expect(
     await log.evaluate((el) => el.scrollHeight - el.clientHeight),
@@ -233,7 +238,7 @@ test("aligns the setup and conversation panels and keeps the question box in rea
   await page.screenshot({ path: testInfo.outputPath("desktop-layout.png") });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const toggle = setup.getByRole("button", { name: "Connection settings" });
+  const toggle = chat.getByRole("button", { name: "Connection settings" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(setup.getByLabel("Model ID")).toBeHidden();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -256,6 +261,21 @@ test("aligns the setup and conversation panels and keeps the question box in rea
     ),
   ).toBe(true);
   expect((await log.boundingBox())!.height).toBeGreaterThan(100);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await toggle.click();
+  await setup.getByLabel("API key", { exact: true }).fill("layout-test-key");
+  await setup.getByLabel("Remember connection on this device").check();
+  await setup.getByRole("button", { name: "Save connection" }).click();
+  const savedSettings = chat.getByRole("button", { name: /Gemini.*Settings/ });
+  await expect(savedSettings).toBeFocused();
+  await expect(setup).toBeHidden();
+  expect((await log.boundingBox())!.width).toBeGreaterThan(right!.width + 280);
+  await page.reload();
+  await expect(savedSettings).toHaveAttribute("aria-expanded", "false");
+  await expect(setup).toBeHidden();
+  await savedSettings.click();
+  await expect(setup.getByLabel("Model ID")).toHaveValue("chosen-model");
 });
 
 test("attaches and removes PDFs from the mobile composer before connecting", async ({
@@ -284,32 +304,144 @@ test("attaches and removes PDFs from the mobile composer before connecting", asy
     "application/pdf",
   );
   await chooser.setFiles(
-    [name, "notes.pdf"].map((filename) => ({
+    [name, "notes.pdf", "budget.pdf", "receipts.pdf"].map((filename) => ({
       name: filename,
       buffer,
       mimeType: "application/pdf",
     })),
   );
-  const attached = composer.getByRole("list", { name: "Attached PDFs" });
-  await expect(attached.getByRole("listitem")).toHaveCount(2);
-  await expect(page.getByText("2 PDFs ready", { exact: true })).toBeVisible();
+  const summary = composer.getByRole("button", { name: /3 more PDFs/ });
+  await expect(summary).toBeVisible();
+  await expect(page.getByText("4 PDFs ready", { exact: true })).toBeVisible();
   expect(
     await composer.evaluate((el) => el.scrollWidth <= el.clientWidth),
   ).toBe(true);
   await composer.screenshot({
     path: testInfo.outputPath("mobile-attachments.png"),
   });
-  await attached
-    .getByRole("button", { name: `Remove ${name}`, exact: true })
-    .click();
-  await expect(attached.getByRole("listitem")).toHaveCount(1);
+  await summary.press("Enter");
+  const attached = page.getByRole("dialog", { name: "Attached PDFs" });
+  await expect(attached.getByRole("listitem")).toHaveCount(4);
+  await expect(attached.getByText(name, { exact: true })).toBeVisible();
+  await expect(attached.getByText("3 text pages", { exact: true })).toHaveCount(
+    4,
+  );
+  expect(
+    await attached.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
   await attached.getByRole("button", { name: "Remove notes.pdf" }).click();
-  await expect(attached).toHaveCount(0);
-  await expect(attach).toBeEnabled();
+  await expect(
+    attached.getByRole("button", { name: "Remove budget.pdf" }),
+  ).toBeFocused();
+  await page.keyboard.press("Escape");
+  const remaining = composer.getByRole("button", { name: /2 more PDFs/ });
+  await expect(remaining).toBeFocused();
+  await remaining.click();
+  for (const filename of [name, "budget.pdf"])
+    await attached
+      .getByRole("button", { name: `Remove ${filename}`, exact: true })
+      .click();
+  await page.keyboard.press("Escape");
+  const details = composer.getByRole("button", {
+    name: "Details",
+    exact: true,
+  });
+  await expect(details).toBeFocused();
+  await details.press("Enter");
+  await attached.getByRole("button", { name: "Remove receipts.pdf" }).click();
+  await expect(attached).toBeHidden();
+  await expect(attach).toBeFocused();
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   expect(await page.evaluate(() => window.__pdfChatTest.requests)).toHaveLength(
     0,
   );
+});
+
+test("grows a multiline question, groups exchanges, and explains sharing before sending", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupChat(page);
+  const sharing = page.getByRole("button", { name: "What’s shared?" });
+  await expect(
+    page.getByText("Questions and PDF excerpts go to Google Gemini.", {
+      exact: false,
+    }),
+  ).toBeVisible();
+  await sharing.press("Enter");
+  const disclosure = page.getByRole("dialog", { name: "What’s shared?" });
+  await expect(disclosure).toContainText(
+    "recent chat, selected PDF text, filenames, page numbers, and your API key",
+  );
+  await page.keyboard.press("Escape");
+  await expect(sharing).toBeFocused();
+  const composer = page.getByRole("form", { name: "Message composer" });
+  const field = composer.getByRole("textbox", { name: "Ask a question" });
+  const send = composer.getByRole("button", { name: "Send question" });
+  const attach = composer.getByRole("button", { name: "Attach PDFs" });
+  const log = page.getByRole("log", { name: "Conversation messages" });
+  const single = (await field.boundingBox())!;
+  const lineHeight = await field.evaluate((el) =>
+    parseFloat(getComputedStyle(el).lineHeight),
+  );
+  expect((await composer.boundingBox())!.x - (await log.boundingBox())!.x).toBe(
+    16,
+  );
+  await field.fill("What changed in the report? ".repeat(6));
+  expect((await field.boundingBox())!.height).toBeGreaterThan(single.height);
+  await field.fill("First question");
+  await field.press("Shift+Enter");
+  await expect(field).toHaveValue("First question\n");
+  expect((await field.boundingBox())!.height).toBeCloseTo(
+    single.height + lineHeight,
+    0,
+  );
+  expect(await page.evaluate(() => window.__pdfChatTest.requests.length)).toBe(
+    0,
+  );
+  const prompt =
+    "Review the results.\nFind the revenue figure.\nUse the report only.\nInclude the page.\nKeep it brief.";
+  await field.fill(prompt);
+  const full = (await field.boundingBox())!;
+  expect(full.height).toBeCloseTo(single.height + 3 * lineHeight, 0);
+  expect(await field.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(
+    true,
+  );
+  for (const control of [attach, send]) {
+    const box = (await control.boundingBox())!;
+    expect(box.y + box.height).toBeCloseTo(full.y + full.height, 0);
+  }
+  await field.press("Enter");
+  await expect(log.getByRole("button", { name: "Copy answer" })).toHaveCount(1);
+  expect((await field.boundingBox())!.height).toBeCloseTo(single.height, 0);
+  expect(
+    await page.evaluate(() => window.__pdfChatTest.requests[0].question),
+  ).toBe(prompt);
+  await page.evaluate(() => {
+    window.__pdfChatTest.answer =
+      "Page 3 lists the revenue figure. [report.pdf, page 3]";
+  });
+  await ask(page, "Which page confirms it?");
+  await expect(log.getByRole("button", { name: "Copy answer" })).toHaveCount(2);
+  const bubbles = log.locator(":scope > div > div");
+  const [q1, a1, q2, a2] = await bubbles.evaluateAll((items) =>
+    items.map((el) => el.getBoundingClientRect().toJSON()),
+  );
+  expect(a1.y - q1.bottom).toBeCloseTo(8, 0);
+  expect(q2.y - a1.bottom).toBeCloseTo(24, 0);
+  expect(a2.y - q2.bottom).toBeCloseTo(8, 0);
+  expect(a2.x).toBeCloseTo((await composer.boundingBox())!.x, 0);
+  const chat = page.getByRole("region", { name: "Chat with PDF", exact: true });
+  await chat.screenshot({
+    path: testInfo.outputPath("mobile-conversation.png"),
+  });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(
+    chat.getByRole("button", { name: /Gemini.*Settings/ }),
+  ).toHaveAttribute("aria-expanded", "false");
+  await chat.screenshot({
+    path: testInfo.outputPath("desktop-conversation.png"),
+  });
 });
 
 test("long streaming answers scroll inside the conversation and preserve a reader's place", async ({
@@ -523,6 +655,7 @@ for (const provider of ["openai", "anthropic", "compatible"]) {
     expect(requests[0].baseUrl).toBe(
       provider === "compatible" ? "https://api.example.com/v1" : undefined,
     );
+    await page.getByRole("button", { name: /Settings/ }).click();
     await page
       .getByLabel("Provider", { exact: true })
       .selectOption(provider === "openai" ? "anthropic" : "openai");
