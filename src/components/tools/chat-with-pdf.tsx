@@ -683,7 +683,7 @@ export function ChatWithPdf() {
             )}
             <form
               aria-label="Message composer"
-              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 rounded-xl border border-zinc-300 bg-white p-1 focus-within:border-red-600 focus-within:ring-2 focus-within:ring-red-100"
+              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 rounded-xl border border-zinc-300 bg-white p-1 has-[input:focus]:border-zinc-500"
               onSubmit={sendQuestion}
             >
               <input
@@ -726,7 +726,7 @@ export function ChatWithPdf() {
                       <button
                         aria-label={`Remove ${document.name}`}
                         title={`Remove ${document.name}`}
-                        className="grid size-10 shrink-0 place-items-center rounded-md text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50 sm:size-8"
+                        className="grid size-10 shrink-0 place-items-center rounded-md text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500 disabled:opacity-50 sm:size-8"
                         disabled={asking || reading}
                         onClick={() => {
                           setDocuments((current) =>
@@ -750,7 +750,7 @@ export function ChatWithPdf() {
                     ? "Remove a PDF to attach another"
                     : `Attach PDFs (up to ${MAX_FILES} files, 20 MB each)`
                 }
-                className="grid size-11 place-items-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:text-zinc-400"
+                className="grid size-11 place-items-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:text-zinc-400"
                 disabled={attachmentsDisabled}
                 onClick={() => fileInput.current?.click()}
                 type="button"
@@ -768,7 +768,7 @@ export function ChatWithPdf() {
                 Ask a question
               </label>
               <input
-                className="min-h-11 min-w-0 bg-transparent px-1 text-base text-zinc-950 outline-none placeholder:text-zinc-500"
+                className="min-h-11 min-w-0 bg-transparent px-1 text-base text-zinc-950 outline-hidden placeholder:text-zinc-500"
                 disabled={
                   !connectionReady || !documents.length || reading || asking
                 }
@@ -781,7 +781,7 @@ export function ChatWithPdf() {
               {asking ? (
                 <button
                   aria-label="Stop generating"
-                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-red-600"
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500"
                   key="stop"
                   onClick={(event) => {
                     event.preventDefault();
@@ -796,7 +796,7 @@ export function ChatWithPdf() {
                 <button
                   aria-label="Send question"
                   key="send"
-                  className="bg-primary grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
+                  className="bg-primary grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-500 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
                   disabled={
                     !question.trim() ||
                     !connectionReady ||
