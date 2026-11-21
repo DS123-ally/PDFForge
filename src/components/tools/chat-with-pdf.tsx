@@ -6,12 +6,13 @@ import {
   Copy,
   FileText,
   KeyRound,
+  LoaderCircle,
   MessageSquareText,
+  Plus,
   Send,
   Settings2,
   Square,
-  Trash2,
-  Upload,
+  X,
 } from "lucide-react";
 import {
   useEffect,
@@ -79,6 +80,8 @@ export function ChatWithPdf() {
   const [error, setError] = useState("");
   const [reading, setReading] = useState(false);
   const [asking, setAsking] = useState(false);
+  const attachmentsDisabled =
+    reading || asking || documents.length >= MAX_FILES;
   const [chatStatus, setChatStatus] = useState("");
   const [citation, setCitation] = useState<{
     documentId: string;
@@ -208,7 +211,7 @@ export function ChatWithPdf() {
   async function addFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!files.length) return;
+    if (!files.length || reading || asking) return;
     if (files.length + documents.length > MAX_FILES) {
       setError(`Choose up to ${MAX_FILES} PDFs in total.`);
       return;
@@ -385,7 +388,7 @@ export function ChatWithPdf() {
           type="button"
         >
           <Settings2 aria-hidden="true" className="size-4 text-zinc-600" />
-          Connection and PDFs
+          Connection settings
           <ChevronDown
             aria-hidden="true"
             className={`ml-auto size-4 transition-transform motion-reduce:transition-none ${setupOpen ? "rotate-180" : ""}`}
@@ -586,77 +589,6 @@ export function ChatWithPdf() {
               )}
             </div>
           </section>
-
-          <section className="border-t border-zinc-200 px-4 py-4 lg:px-5">
-            <div className="flex items-center gap-2.5">
-              <FileText aria-hidden="true" className="size-4 text-zinc-600" />
-              <h2 className="text-sm font-semibold text-zinc-950">PDFs</h2>
-              <span className="ml-auto text-xs font-medium text-zinc-600 tabular-nums">
-                {documents.length} / {MAX_FILES}
-              </span>
-            </div>
-            <input
-              accept=".pdf,application/pdf"
-              aria-label="PDFs to upload"
-              className="hidden"
-              disabled={reading || asking || documents.length >= MAX_FILES}
-              id="chat-pdf-files"
-              multiple
-              onChange={addFiles}
-              ref={fileInput}
-              type="file"
-            />
-            <button
-              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-400 bg-white px-3 text-sm font-medium text-zinc-800 hover:border-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={reading || asking || documents.length >= MAX_FILES}
-              onClick={() => fileInput.current?.click()}
-              type="button"
-            >
-              <Upload aria-hidden="true" className="size-4" />
-              {reading ? "Reading PDFs..." : "Upload PDFs"}
-            </button>
-            {documents.length ? (
-              <ul className="mt-3 divide-y divide-zinc-200">
-                {documents.map((document) => (
-                  <li
-                    className="flex min-w-0 items-center justify-between gap-2 py-1 text-sm"
-                    key={document.id}
-                  >
-                    <span className="min-w-0">
-                      <span
-                        className="block truncate font-medium"
-                        title={document.name}
-                      >
-                        {document.name}
-                      </span>
-                      <span className="block text-xs text-zinc-600">
-                        {document.pages.length} text{" "}
-                        {document.pages.length === 1 ? "page" : "pages"}
-                      </span>
-                    </span>
-                    <button
-                      aria-label={`Remove ${document.name}`}
-                      className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-red-600"
-                      disabled={asking || reading}
-                      onClick={() => {
-                        setDocuments((current) =>
-                          current.filter((entry) => entry.id !== document.id),
-                        );
-                        setMessages([]);
-                        setCitation(null);
-                      }}
-                      type="button"
-                    >
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="mt-2 text-xs leading-4.5 text-zinc-600">
-              Up to 20 MB per PDF. Scanned pages need selectable text from OCR.
-            </p>
-          </section>
         </div>
       </aside>
 
@@ -672,10 +604,15 @@ export function ChatWithPdf() {
           <h2 className="text-base font-semibold tracking-tight text-zinc-950">
             Conversation
           </h2>
-          <p className="ml-auto text-xs font-medium text-zinc-600">
-            {documents.length
-              ? `${documents.length} PDF${documents.length === 1 ? "" : "s"} ready`
-              : "No PDFs added"}
+          <p
+            className="ml-auto text-xs font-medium text-zinc-600"
+            role="status"
+          >
+            {reading
+              ? "Reading PDFs…"
+              : documents.length
+                ? `${documents.length} PDF${documents.length === 1 ? "" : "s"} ready`
+                : "No PDFs added"}
           </p>
         </header>
         <div
@@ -719,11 +656,11 @@ export function ChatWithPdf() {
                   Start a conversation
                 </h3>
                 <p className="mt-1 text-sm leading-5 text-zinc-600">
-                  {!connectionReady
-                    ? "Save your AI connection to ask questions about your PDFs."
-                    : documents.length
+                  {!documents.length
+                    ? "Use + to attach PDFs with selectable text, up to 20 MB each."
+                    : connectionReady
                       ? "Ask for a summary or a specific detail from your PDFs."
-                      : "Upload a PDF with selectable text to ask your first question."}
+                      : "Save your AI connection to ask questions about your PDFs."}
                 </p>
               </div>
             )}
@@ -745,21 +682,100 @@ export function ChatWithPdf() {
               </p>
             )}
             <form
-              className="flex min-w-0 items-center gap-1 rounded-xl border border-zinc-300 bg-white p-1 focus-within:border-red-600 focus-within:ring-2 focus-within:ring-red-100"
+              aria-label="Message composer"
+              className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 rounded-xl border border-zinc-300 bg-white p-1 focus-within:border-red-600 focus-within:ring-2 focus-within:ring-red-100"
               onSubmit={sendQuestion}
             >
+              <input
+                accept=".pdf,application/pdf"
+                aria-label="PDFs to upload"
+                disabled={attachmentsDisabled}
+                hidden
+                id="chat-pdf-files"
+                multiple
+                onChange={addFiles}
+                ref={fileInput}
+                type="file"
+              />
+              {documents.length > 0 && (
+                <ul
+                  aria-label="Attached PDFs"
+                  className="col-span-full flex min-w-0 gap-2 overflow-x-auto p-1"
+                >
+                  {documents.map((document) => (
+                    <li
+                      key={document.id}
+                      className="flex max-w-[85%] shrink-0 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 py-0.5 pr-0.5 pl-2.5 only:max-w-full"
+                    >
+                      <FileText
+                        aria-hidden="true"
+                        className="size-4 shrink-0 text-red-700"
+                      />
+                      <span className="max-w-40 min-w-0 sm:max-w-48">
+                        <span
+                          className="block truncate text-xs font-semibold text-zinc-900"
+                          title={document.name}
+                        >
+                          {document.name}
+                        </span>
+                        <span className="block text-xs text-zinc-600">
+                          {document.pages.length} text{" "}
+                          {document.pages.length === 1 ? "page" : "pages"}
+                        </span>
+                      </span>
+                      <button
+                        aria-label={`Remove ${document.name}`}
+                        title={`Remove ${document.name}`}
+                        className="grid size-10 shrink-0 place-items-center rounded-md text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 disabled:opacity-50 sm:size-8"
+                        disabled={asking || reading}
+                        onClick={() => {
+                          setDocuments((current) =>
+                            current.filter((entry) => entry.id !== document.id),
+                          );
+                          setMessages([]);
+                          setCitation(null);
+                        }}
+                        type="button"
+                      >
+                        <X aria-hidden="true" className="size-4" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <button
+                aria-label="Attach PDFs"
+                title={
+                  documents.length >= MAX_FILES
+                    ? "Remove a PDF to attach another"
+                    : `Attach PDFs (up to ${MAX_FILES} files, 20 MB each)`
+                }
+                className="grid size-11 place-items-center rounded-full text-zinc-700 hover:bg-zinc-100 hover:text-zinc-950 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:text-zinc-400"
+                disabled={attachmentsDisabled}
+                onClick={() => fileInput.current?.click()}
+                type="button"
+              >
+                {reading ? (
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="size-5 animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <Plus aria-hidden="true" className="size-5.5" />
+                )}
+              </button>
               <label className="sr-only" htmlFor="pdf-question">
                 Ask a question
               </label>
               <input
-                className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base text-zinc-950 outline-none placeholder:text-zinc-500 sm:px-3"
+                className="min-h-11 min-w-0 bg-transparent px-1 text-base text-zinc-950 outline-none placeholder:text-zinc-500"
                 disabled={
                   !connectionReady || !documents.length || reading || asking
                 }
                 id="pdf-question"
                 maxLength={2000}
                 onChange={(event) => setQuestion(event.target.value)}
-                placeholder="Ask about your PDFs…"
+                placeholder="Ask a question…"
                 value={question}
               />
               {asking ? (

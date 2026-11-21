@@ -163,7 +163,7 @@ async function setupChat(
   await expect(
     page.getByRole("button", { name: "Find a tool", exact: true }),
   ).toBeEnabled();
-  const setupToggle = page.getByRole("button", { name: "Connection and PDFs" });
+  const setupToggle = page.getByRole("button", { name: "Connection settings" });
   if (await setupToggle.isVisible()) await setupToggle.click();
   await page.getByLabel("Provider", { exact: true }).selectOption(provider);
   if (provider === "compatible")
@@ -177,6 +177,7 @@ async function setupChat(
   await page
     .getByRole("button", { name: "Save connection", exact: true })
     .click();
+  if (await setupToggle.isVisible()) await setupToggle.click();
   const files = [
     {
       name: "report.pdf",
@@ -190,11 +191,15 @@ async function setupChat(
       mimeType: "application/pdf",
       buffer: await sourcePdf(true),
     });
-  await page.locator("#chat-pdf-files").setInputFiles(files);
+  const choosing = page.waitForEvent("filechooser");
+  await page
+    .getByRole("form", { name: "Message composer" })
+    .getByRole("button", { name: "Attach PDFs" })
+    .click();
+  await (await choosing).setFiles(files);
   await expect(
     page.getByText(duplicate ? "2 PDFs ready" : "1 PDF ready", { exact: true }),
   ).toBeVisible();
-  if (await setupToggle.isVisible()) await setupToggle.click();
 }
 
 async function ask(page: Page, question = "What was the revenue?") {
@@ -228,7 +233,7 @@ test("aligns the setup and conversation panels and keeps the question box in rea
   await page.screenshot({ path: testInfo.outputPath("desktop-layout.png") });
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const toggle = setup.getByRole("button", { name: "Connection and PDFs" });
+  const toggle = setup.getByRole("button", { name: "Connection settings" });
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
   await expect(setup.getByLabel("Model ID")).toBeHidden();
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -251,6 +256,60 @@ test("aligns the setup and conversation panels and keeps the question box in rea
     ),
   ).toBe(true);
   expect((await log.boundingBox())!.height).toBeGreaterThan(100);
+});
+
+test("attaches and removes PDFs from the mobile composer before connecting", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/ai-tools/chat-with-pdf");
+  await expect(
+    page.getByRole("button", { name: "Find a tool", exact: true }),
+  ).toBeEnabled();
+  const toggle = page.getByRole("button", { name: "Connection settings" });
+  const composer = page.getByRole("form", { name: "Message composer" });
+  const attach = composer.getByRole("button", { name: "Attach PDFs" });
+  const name = "Quarterly-report-".repeat(8) + "budget.pdf";
+  const buffer = await sourcePdf();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(
+    composer.getByRole("textbox", { name: "Ask a question" }),
+  ).toBeDisabled();
+  const choosing = page.waitForEvent("filechooser");
+  await attach.focus();
+  await attach.press("Enter");
+  const chooser = await choosing;
+  expect(chooser.isMultiple()).toBe(true);
+  expect(await chooser.element().getAttribute("accept")).toContain(
+    "application/pdf",
+  );
+  await chooser.setFiles(
+    [name, "notes.pdf"].map((filename) => ({
+      name: filename,
+      buffer,
+      mimeType: "application/pdf",
+    })),
+  );
+  const attached = composer.getByRole("list", { name: "Attached PDFs" });
+  await expect(attached.getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByText("2 PDFs ready", { exact: true })).toBeVisible();
+  expect(
+    await composer.evaluate((el) => el.scrollWidth <= el.clientWidth),
+  ).toBe(true);
+  await composer.screenshot({
+    path: testInfo.outputPath("mobile-attachments.png"),
+  });
+  await attached
+    .getByRole("button", { name: `Remove ${name}`, exact: true })
+    .click();
+  await expect(attached.getByRole("listitem")).toHaveCount(1);
+  await attached.getByRole("button", { name: "Remove notes.pdf" }).click();
+  await expect(attached).toHaveCount(0);
+  await expect(attach).toBeEnabled();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(await page.evaluate(() => window.__pdfChatTest.requests)).toHaveLength(
+    0,
+  );
 });
 
 test("long streaming answers scroll inside the conversation and preserve a reader's place", async ({
@@ -370,6 +429,9 @@ test("Stop retains a partial answer, cancels the stream, and allows another ques
   await expect(
     page.getByText("First part of the answer.", { exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Attach PDFs" }),
+  ).toBeDisabled();
   await page
     .getByRole("button", { name: "Stop generating", exact: true })
     .click();

@@ -103,7 +103,7 @@ describe("PDF chat answer controls", () => {
       target: { files },
     });
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "Upload PDFs" })).toBeEnabled(),
+      expect(screen.getByRole("button", { name: "Attach PDFs" })).toBeEnabled(),
     );
     expect(
       screen.getByText(
@@ -118,6 +118,31 @@ describe("PDF chat answer controls", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   }
+
+  it("enables the attachment picker again after removing a PDF at the limit", async () => {
+    render(<ChatWithPdf />);
+    const picker = screen.getByLabelText("PDFs to upload");
+    const attach = screen.getByRole("button", { name: "Attach PDFs" });
+    const files = Array.from(
+      { length: 10 },
+      (_, index) =>
+        new File(["pdf"], `report-${index}.pdf`, { type: "application/pdf" }),
+    );
+    fireEvent.change(picker, { target: { files } });
+    await screen.findByText("10 PDFs ready");
+    expect(attach).toBeDisabled();
+    expect(picker).toBeDisabled();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Remove report-0.pdf" }),
+    );
+    expect(attach).toBeEnabled();
+    expect(picker).toBeEnabled();
+    fireEvent.change(picker, { target: { files: files.slice(0, 2) } });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Choose up to 10 PDFs in total.",
+    );
+    expect(screen.getByText("9 PDFs ready")).toBeInTheDocument();
+  });
 
   it("copies the answer as plain text and opens the exact cited page", async () => {
     await setup();
