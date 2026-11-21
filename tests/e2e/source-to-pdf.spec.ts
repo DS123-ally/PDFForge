@@ -8,11 +8,14 @@ const pages = [
   ["/tools/csv-to-pdf", "Table fidelity"],
 ];
 
-test("source converters show their fidelity before a local PDF is created", async ({
-  page,
-}) => {
-  for (const [path, label] of pages) {
+for (const [path, label] of pages) {
+  test(`${path} shows its fidelity before a local PDF is created`, async ({
+    page,
+  }) => {
     await page.goto(path);
+    await expect(
+      page.getByRole("button", { name: "Find a tool", exact: true }),
+    ).toBeEnabled();
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("Fidelity", { exact: true })).toBeVisible();
     await expect(
@@ -24,5 +27,5 @@ test("source converters show their fidelity before a local PDF is created", asyn
     await expect(
       page.getByRole("button", { name: "Create PDF" }).first(),
     ).toBeDisabled();
-  }
-});
+  });
+}
