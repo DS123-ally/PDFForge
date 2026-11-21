@@ -109,12 +109,6 @@ export function HomeHero() {
 
   return (
     <section className="bg-background relative overflow-hidden px-5 pt-12 pb-20 sm:px-8 sm:pt-16">
-      {/* Background Reframe subtle grid pattern */}
-      <div
-        aria-hidden="true"
-        className="reframe-grid-bg pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_20%,#000_70%,transparent_100%)] opacity-70"
-      />
-
       <div className="relative mx-auto max-w-6xl">
         {/* Eyebrow badge */}
         <div className="flex justify-center">
@@ -165,7 +159,7 @@ export function HomeHero() {
         </div>
 
         {/* Reframe Studio Canvas / Interactive Dropzone Box */}
-        <div className="border-border/90 relative mx-auto mt-14 max-w-4xl rounded-3xl border bg-white p-3 shadow-lg ring-1 ring-black/[0.03] sm:p-5">
+        <div className="home-uploader border-border/90 relative mx-auto mt-14 max-w-4xl rounded-3xl border bg-white p-3 shadow-lg ring-1 ring-black/[0.03] sm:p-5">
           {/* Top Canvas Bar */}
           <div className="border-border/70 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
             <div

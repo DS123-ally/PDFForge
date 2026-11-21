@@ -110,11 +110,45 @@ textarea {
   outline-offset: 3px;
 }
 
-.reframe-grid-bg {
+.reframe-grid-bg,
+.home-uploader::before,
+.home-uploader::after {
   background-image:
     linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+.home-uploader::before,
+.home-uploader::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset-block: -2rem;
+  width: clamp(6rem, 16vw, 14rem);
+  background-position: 8px center;
+  mask-image: radial-gradient(
+    ellipse 100% 50% at left center,
+    black 20%,
+    transparent
+  );
+  opacity: 0.45;
+}
+
+.home-uploader::before {
+  right: 100%;
+  transform: scaleX(-1);
+}
+
+.home-uploader::after {
+  left: 100%;
+}
+
+@media (min-width: 40rem) {
+  .home-uploader::before,
+  .home-uploader::after {
+    opacity: 1;
+  }
 }
 
 .reframe-dot-bg {
