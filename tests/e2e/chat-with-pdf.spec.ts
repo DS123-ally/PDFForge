@@ -163,6 +163,8 @@ async function setupChat(
   await expect(
     page.getByRole("button", { name: "Find a tool", exact: true }),
   ).toBeEnabled();
+  const setupToggle = page.getByRole("button", { name: "Connection and PDFs" });
+  if (await setupToggle.isVisible()) await setupToggle.click();
   await page.getByLabel("Provider", { exact: true }).selectOption(provider);
   if (provider === "compatible")
     await page
@@ -192,6 +194,7 @@ async function setupChat(
   await expect(
     page.getByText(duplicate ? "2 PDFs ready" : "1 PDF ready", { exact: true }),
   ).toBeVisible();
+  if (await setupToggle.isVisible()) await setupToggle.click();
 }
 
 async function ask(page: Page, question = "What was the revenue?") {
@@ -202,6 +205,95 @@ async function ask(page: Page, question = "What was the revenue?") {
     .getByRole("button", { name: "Send question", exact: true })
     .click();
 }
+
+test("aligns the setup and conversation panels and keeps the question box in reach on phones", async ({
+  page,
+}, testInfo) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/ai-tools/chat-with-pdf");
+  const chat = page.getByRole("region", { name: "Chat with PDF", exact: true });
+  const setup = page.getByRole("complementary", { name: "Chat setup" });
+  const log = chat.getByRole("log");
+  const question = chat.getByRole("textbox", { name: "Ask a question" });
+  const [left, right] = await Promise.all([
+    setup.boundingBox(),
+    chat.boundingBox(),
+  ]);
+  expect(left!.y).toBeCloseTo(right!.y, 0);
+  expect(left!.y + left!.height).toBeCloseTo(right!.y + right!.height, 0);
+  expect(left!.x + left!.width).toBeCloseTo(right!.x, 0);
+  expect(
+    await log.evaluate((el) => el.scrollHeight - el.clientHeight),
+  ).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: testInfo.outputPath("desktop-layout.png") });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const toggle = setup.getByRole("button", { name: "Connection and PDFs" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(setup.getByLabel("Model ID")).toBeHidden();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const box = await question.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(844);
+  await page.screenshot({ path: testInfo.outputPath("phone-layout.png") });
+  await toggle.focus();
+  await page.keyboard.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await setup.getByLabel("Model ID").fill("chosen-model");
+  await toggle.click();
+  await toggle.click();
+  await expect(setup.getByLabel("Model ID")).toHaveValue("chosen-model");
+  await toggle.click();
+
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  expect((await log.boundingBox())!.height).toBeGreaterThan(100);
+});
+
+test("long streaming answers scroll inside the conversation and preserve a reader's place", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await setupChat(page);
+  await page.evaluate(() => {
+    window.__pdfChatTest.mode = "stream";
+    window.__pdfChatTest.answer =
+      "Supporting detail.\n".repeat(80) + "A".repeat(300);
+  });
+  await ask(page, "Q".repeat(200));
+  const log = page.getByRole("log", { name: "Conversation messages" });
+  await expect(log).toContainText("Supporting detail.");
+  await expect
+    .poll(() => log.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(100);
+  expect(await log.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+  const question = page.getByRole("textbox", { name: "Ask a question" });
+  const before = await question.boundingBox();
+  await log.evaluate(
+    (el) =>
+      new Promise<void>((resolve) => {
+        el.addEventListener(
+          "scroll",
+          () => requestAnimationFrame(() => resolve()),
+          { once: true },
+        );
+        el.scrollTop = 0;
+      }),
+  );
+  await page.evaluate(() => window.__pdfChatTest.emit("More details arrived."));
+  await expect(log).toContainText("More details arrived.");
+  await expect.poll(() => log.evaluate((el) => el.scrollTop)).toBe(0);
+  expect((await question.boundingBox())!.y).toBeCloseTo(before!.y, 0);
+  await page.evaluate(() => window.__pdfChatTest.finish());
+  await expect(
+    page.getByRole("button", { name: "Send question" }),
+  ).toBeVisible();
+});
 
 test("copies an answer and opens the cited page of the correct duplicate PDF on desktop and mobile", async ({
   page,

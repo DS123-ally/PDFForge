@@ -2,11 +2,13 @@
 
 import {
   Check,
+  ChevronDown,
   Copy,
   FileText,
   KeyRound,
   MessageSquareText,
   Send,
+  Settings2,
   Square,
   Trash2,
   Upload,
@@ -42,6 +44,8 @@ import { Modal } from "@/components/ui/modal";
 
 const MAX_FILES = 10;
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
+const setupFieldClass =
+  "block h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base text-zinc-950 outline-none placeholder:text-zinc-500 focus-visible:border-red-600 focus-visible:ring-2 focus-visible:ring-red-100 disabled:opacity-60 lg:h-10 lg:text-sm";
 
 type Document = { id: string; name: string; file: File; pages: PdfPageText[] };
 type Message = {
@@ -61,6 +65,7 @@ export function ChatWithPdf() {
     null,
   );
   const [rememberKey, setRememberKey] = useState(false);
+  const [setupOpen, setSetupOpen] = useState(false);
   const connectionReady = Boolean(
     connection &&
     connection.provider === draft.provider &&
@@ -81,7 +86,8 @@ export function ChatWithPdf() {
   } | null>(null);
   const activeRequest = useRef<AbortController | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  const chatEnd = useRef<HTMLDivElement>(null);
+  const transcript = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
 
   useEffect(
     () => () => {
@@ -115,8 +121,10 @@ export function ChatWithPdf() {
   }, []);
 
   useEffect(() => {
-    chatEnd.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  }, [messages, asking]);
+    const panel = transcript.current;
+    if (panel && messages.length && followLatest.current)
+      panel.scrollTop = panel.scrollHeight;
+  }, [messages, chatStatus]);
 
   function saveConnection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -280,6 +288,7 @@ export function ChatWithPdf() {
     const questionId = crypto.randomUUID();
     const answerId = crypto.randomUUID();
     activeRequest.current = controller;
+    followLatest.current = true;
     setMessages((current) => [
       ...current,
       { id: questionId, role: "user", text: prompt },
@@ -363,387 +372,438 @@ export function ChatWithPdf() {
   );
 
   return (
-    <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(280px,360px)_minmax(0,1fr)]">
-      <aside className="space-y-5" aria-label="Chat setup">
-        <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-3">
-            <span className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-              <KeyRound aria-hidden="true" className="size-5" />
-            </span>
-            <div>
-              <h2 className="font-semibold">AI connection</h2>
-              <p className="text-sm text-zinc-500">
-                {connectionReady ? "Ready" : "Save your settings to connect"}
-              </p>
-            </div>
-          </div>
-          <form className="mt-4" onSubmit={saveConnection}>
-            <fieldset className="space-y-3" disabled={asking || reading}>
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium"
-                  htmlFor="chat-provider"
-                >
-                  Provider
-                </label>
-                <select
-                  className="w-full min-w-0 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
-                  id="chat-provider"
-                  onChange={(event) => {
-                    // Credentials never carry across providers or destinations.
-                    setDraft({
-                      provider: event.target.value as ChatProvider,
-                      model: "",
-                      apiKey: "",
-                    });
-                    setConnection(null);
-                    setError("");
-                  }}
-                  value={draft.provider}
-                >
-                  {CHAT_PROVIDERS.map(({ id, label }) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              {draft.provider === "compatible" && (
-                <div>
-                  <label
-                    className="mb-1.5 block text-sm font-medium"
-                    htmlFor="chat-base-url"
-                  >
-                    API base URL
-                  </label>
-                  <input
-                    autoComplete="off"
-                    className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
-                    id="chat-base-url"
-                    maxLength={2000}
-                    onChange={(event) => {
-                      const baseUrl = event.target.value;
-                      setDraft((current) => ({
-                        ...current,
-                        baseUrl,
-                        apiKey: "",
-                      }));
-                      setConnection(null);
-                    }}
-                    placeholder="https://api.example.com/v1"
-                    required
-                    type="url"
-                    value={draft.baseUrl ?? ""}
-                  />
-                  <p className="mt-1.5 text-xs leading-5 text-zinc-500">
-                    Public HTTPS endpoint with streaming Chat Completions
-                    support. Include its API version path; PDFForge adds
-                    /chat/completions.
-                  </p>
-                </div>
-              )}
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium"
-                  htmlFor="chat-model"
-                >
-                  Model ID
-                </label>
-                <input
-                  autoCapitalize="none"
-                  autoComplete="off"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
-                  id="chat-model"
-                  maxLength={200}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      model: event.target.value,
-                    }))
-                  }
-                  placeholder="Enter a model ID from your provider"
-                  required
-                  spellCheck={false}
-                  value={draft.model}
-                />
-                <p className="mt-1.5 text-xs leading-5 text-zinc-500">
-                  Use any text model your account can access through the
-                  selected API. Availability, usage charges, and limits depend
-                  on your provider.
-                </p>
-              </div>
-              <div>
-                <label
-                  className="mb-1.5 block text-sm font-medium"
-                  htmlFor="chat-api-key"
-                >
-                  API key
-                </label>
-                <input
-                  id="chat-api-key"
-                  autoComplete="off"
-                  className="w-full rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-3 text-sm outline-none focus:border-red-500"
-                  maxLength={2000}
-                  onChange={(event) =>
-                    setDraft((current) => ({
-                      ...current,
-                      apiKey: event.target.value,
-                    }))
-                  }
-                  placeholder="Enter this provider’s API key"
-                  required
-                  type="password"
-                  value={draft.apiKey}
-                />
-              </div>
-              <label className="flex items-center gap-2 text-sm text-zinc-700">
-                <input
-                  checked={rememberKey}
-                  onChange={(event) => changeRememberKey(event.target.checked)}
-                  type="checkbox"
-                />
-                Remember connection on this device
-              </label>
-              <button
-                className="w-full rounded-xl bg-zinc-950 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
-                disabled={
-                  !draft.apiKey.trim() ||
-                  !draft.model.trim() ||
-                  (draft.provider === "compatible" && !draft.baseUrl?.trim())
-                }
-                type="submit"
-              >
-                Save connection
-              </button>
-            </fieldset>
-          </form>
-          <div className="mt-3 flex items-center justify-between text-sm">
-            {connectionReady && connection && (
-              <span
-                className="min-w-0 truncate pr-2 text-zinc-500"
-                title={connection.model}
-              >
-                {providerLabel(connection.provider)} · {connection.model}
-              </span>
-            )}
-            {(connection || draft.apiKey || rememberKey) && (
-              <button
-                className="text-zinc-500 underline hover:text-red-700"
-                disabled={asking || reading}
-                onClick={clearKey}
-                type="button"
-              >
-                Remove key
-              </button>
-            )}
-          </div>
-          {rememberKey && (
-            <p className="mt-3 text-xs leading-5 text-zinc-500">
-              Remembered connections include your API key and are stored
-              unencrypted in this browser. Avoid this option on a shared device.
-            </p>
-          )}
-        </section>
-
-        <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-xs">
-          <div className="flex items-center gap-3">
-            <FileText aria-hidden="true" className="size-5" />
-            <h2 className="font-semibold">PDFs</h2>
-            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-600">
-              {documents.length}/{MAX_FILES}
-            </span>
-          </div>
-          <input
-            accept=".pdf,application/pdf"
-            className="sr-only"
-            disabled={reading || asking || documents.length >= MAX_FILES}
-            id="chat-pdf-files"
-            multiple
-            onChange={addFiles}
-            ref={fileInput}
-            type="file"
+    <div className="mt-4 overflow-hidden rounded-2xl border border-zinc-300 bg-white shadow-sm lg:grid lg:h-[clamp(32rem,calc(100dvh-14rem),54rem)] lg:grid-cols-[19rem_minmax(0,1fr)] xl:grid-cols-[20rem_minmax(0,1fr)]">
+      <aside
+        className="min-h-0 min-w-0 border-b border-zinc-200 bg-zinc-50 lg:overflow-y-auto lg:border-r lg:border-b-0"
+        aria-label="Chat setup"
+      >
+        <button
+          aria-controls="chat-setup-fields"
+          aria-expanded={setupOpen}
+          className="flex min-h-12 w-full items-center gap-2.5 px-4 text-sm font-semibold text-zinc-800 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-red-600 lg:hidden"
+          onClick={() => setSetupOpen((open) => !open)}
+          type="button"
+        >
+          <Settings2 aria-hidden="true" className="size-4 text-zinc-600" />
+          Connection and PDFs
+          <ChevronDown
+            aria-hidden="true"
+            className={`ml-auto size-4 transition-transform motion-reduce:transition-none ${setupOpen ? "rotate-180" : ""}`}
           />
-          <button
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 text-sm font-medium hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={reading || asking || documents.length >= MAX_FILES}
-            onClick={() => fileInput.current?.click()}
-            type="button"
-          >
-            <Upload aria-hidden="true" className="size-4" />
-            {reading ? "Reading PDFs..." : "Upload PDFs"}
-          </button>
-          {documents.length ? (
-            <ul className="mt-4 space-y-2">
-              {documents.map((document) => (
-                <li
-                  className="flex items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 text-sm"
-                  key={document.id}
+        </button>
+        <div
+          id="chat-setup-fields"
+          className={setupOpen ? "block" : "hidden lg:block"}
+        >
+          <section className="border-t border-zinc-200 lg:border-t-0">
+            <header className="flex min-h-14 items-center gap-2.5 border-b border-zinc-200 bg-white px-4 lg:px-5">
+              <KeyRound
+                aria-hidden="true"
+                className="size-4 shrink-0 text-zinc-600"
+              />
+              <h2 className="text-sm font-semibold text-zinc-950">
+                AI connection
+              </h2>
+              {connectionReady && (
+                <span className="ml-auto text-xs font-medium text-emerald-700">
+                  Ready
+                </span>
+              )}
+            </header>
+            <div className="space-y-3 px-4 py-4 lg:px-5">
+              <form onSubmit={saveConnection}>
+                <fieldset
+                  className="min-w-0 space-y-3"
+                  disabled={asking || reading}
                 >
-                  <span className="min-w-0 truncate" title={document.name}>
-                    {document.name}
-                    <span className="ml-1 text-zinc-500">
-                      ({document.pages.length} text pages)
-                    </span>
-                  </span>
+                  <div>
+                    <label
+                      className="mb-1 block text-sm font-medium text-zinc-800"
+                      htmlFor="chat-provider"
+                    >
+                      Provider
+                    </label>
+                    <select
+                      className={setupFieldClass}
+                      id="chat-provider"
+                      onChange={(event) => {
+                        // Credentials never carry across providers or destinations.
+                        setDraft({
+                          provider: event.target.value as ChatProvider,
+                          model: "",
+                          apiKey: "",
+                        });
+                        setConnection(null);
+                        setError("");
+                      }}
+                      value={draft.provider}
+                    >
+                      {CHAT_PROVIDERS.map(({ id, label }) => (
+                        <option key={id} value={id}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {draft.provider === "compatible" && (
+                    <div>
+                      <label
+                        className="mb-1 block text-sm font-medium text-zinc-800"
+                        htmlFor="chat-base-url"
+                      >
+                        API base URL
+                      </label>
+                      <input
+                        autoComplete="off"
+                        className={setupFieldClass}
+                        id="chat-base-url"
+                        maxLength={2000}
+                        onChange={(event) => {
+                          const baseUrl = event.target.value;
+                          setDraft((current) => ({
+                            ...current,
+                            baseUrl,
+                            apiKey: "",
+                          }));
+                          setConnection(null);
+                        }}
+                        placeholder="https://api.example.com/v1"
+                        required
+                        type="url"
+                        value={draft.baseUrl ?? ""}
+                      />
+                      <p className="mt-1.5 text-xs leading-5 text-zinc-500">
+                        Public HTTPS endpoint with streaming Chat Completions
+                        support. Include its API version path; PDFForge adds
+                        /chat/completions.
+                      </p>
+                    </div>
+                  )}
+                  <div>
+                    <label
+                      className="mb-1 block text-sm font-medium text-zinc-800"
+                      htmlFor="chat-model"
+                    >
+                      Model ID
+                    </label>
+                    <input
+                      autoCapitalize="none"
+                      autoComplete="off"
+                      className={setupFieldClass}
+                      id="chat-model"
+                      maxLength={200}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          model: event.target.value,
+                        }))
+                      }
+                      placeholder="Model ID from your provider"
+                      required
+                      spellCheck={false}
+                      value={draft.model}
+                    />
+                    <p className="mt-1.5 text-xs leading-4.5 text-zinc-600">
+                      Your provider sets model access, pricing, and usage
+                      limits.
+                    </p>
+                  </div>
+                  <div>
+                    <label
+                      className="mb-1 block text-sm font-medium text-zinc-800"
+                      htmlFor="chat-api-key"
+                    >
+                      API key
+                    </label>
+                    <input
+                      id="chat-api-key"
+                      autoComplete="off"
+                      className={setupFieldClass}
+                      maxLength={2000}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          apiKey: event.target.value,
+                        }))
+                      }
+                      placeholder="Enter this provider’s API key"
+                      required
+                      type="password"
+                      value={draft.apiKey}
+                    />
+                  </div>
+                  <label className="flex min-h-7 items-center gap-2 text-sm text-zinc-700">
+                    <input
+                      className="size-4 shrink-0 accent-zinc-900"
+                      checked={rememberKey}
+                      onChange={(event) =>
+                        changeRememberKey(event.target.checked)
+                      }
+                      type="checkbox"
+                    />
+                    Remember connection on this device
+                  </label>
                   <button
-                    aria-label={`Remove ${document.name}`}
-                    className="shrink-0 rounded p-1 hover:bg-zinc-200"
+                    className="min-h-10 w-full rounded-lg bg-zinc-900 px-3 text-sm font-semibold text-white hover:bg-zinc-800 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:bg-zinc-200 disabled:text-zinc-500"
+                    disabled={
+                      !draft.apiKey.trim() ||
+                      !draft.model.trim() ||
+                      (draft.provider === "compatible" &&
+                        !draft.baseUrl?.trim())
+                    }
+                    type="submit"
+                  >
+                    Save connection
+                  </button>
+                </fieldset>
+              </form>
+              {(connection || draft.apiKey || rememberKey) && (
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  {connectionReady && connection && (
+                    <span
+                      className="min-w-0 truncate text-zinc-600"
+                      title={connection.model}
+                    >
+                      {providerLabel(connection.provider)} · {connection.model}
+                    </span>
+                  )}
+                  <button
+                    className="shrink-0 text-zinc-600 underline underline-offset-2 hover:text-red-700"
                     disabled={asking || reading}
-                    onClick={() => {
-                      setDocuments((current) =>
-                        current.filter((entry) => entry.id !== document.id),
-                      );
-                      setMessages([]);
-                      setCitation(null);
-                    }}
+                    onClick={clearKey}
                     type="button"
                   >
-                    <Trash2 aria-hidden="true" className="size-4" />
+                    Remove key
                   </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="flex min-h-40 flex-col items-center justify-center gap-3 text-zinc-500">
-              <FileText aria-hidden="true" className="size-11" />
-              <p>No PDFs uploaded</p>
+                </div>
+              )}
+              {rememberKey && (
+                <p className="mt-3 text-xs leading-5 text-zinc-500">
+                  Remembered connections include your API key and are stored
+                  unencrypted in this browser. Avoid this option on a shared
+                  device.
+                </p>
+              )}
             </div>
-          )}
-          <p className="mt-3 text-xs leading-5 text-zinc-500">
-            Each file can be up to 20 MB. Scanned pages without selectable text
-            need OCR first.
-          </p>
-        </section>
+          </section>
+
+          <section className="border-t border-zinc-200 px-4 py-4 lg:px-5">
+            <div className="flex items-center gap-2.5">
+              <FileText aria-hidden="true" className="size-4 text-zinc-600" />
+              <h2 className="text-sm font-semibold text-zinc-950">PDFs</h2>
+              <span className="ml-auto text-xs font-medium text-zinc-600 tabular-nums">
+                {documents.length} / {MAX_FILES}
+              </span>
+            </div>
+            <input
+              accept=".pdf,application/pdf"
+              aria-label="PDFs to upload"
+              className="hidden"
+              disabled={reading || asking || documents.length >= MAX_FILES}
+              id="chat-pdf-files"
+              multiple
+              onChange={addFiles}
+              ref={fileInput}
+              type="file"
+            />
+            <button
+              className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-dashed border-zinc-400 bg-white px-3 text-sm font-medium text-zinc-800 hover:border-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+              disabled={reading || asking || documents.length >= MAX_FILES}
+              onClick={() => fileInput.current?.click()}
+              type="button"
+            >
+              <Upload aria-hidden="true" className="size-4" />
+              {reading ? "Reading PDFs..." : "Upload PDFs"}
+            </button>
+            {documents.length ? (
+              <ul className="mt-3 divide-y divide-zinc-200">
+                {documents.map((document) => (
+                  <li
+                    className="flex min-w-0 items-center justify-between gap-2 py-1 text-sm"
+                    key={document.id}
+                  >
+                    <span className="min-w-0">
+                      <span
+                        className="block truncate font-medium"
+                        title={document.name}
+                      >
+                        {document.name}
+                      </span>
+                      <span className="block text-xs text-zinc-600">
+                        {document.pages.length} text{" "}
+                        {document.pages.length === 1 ? "page" : "pages"}
+                      </span>
+                    </span>
+                    <button
+                      aria-label={`Remove ${document.name}`}
+                      className="grid size-10 shrink-0 place-items-center rounded-lg text-zinc-600 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-red-600"
+                      disabled={asking || reading}
+                      onClick={() => {
+                        setDocuments((current) =>
+                          current.filter((entry) => entry.id !== document.id),
+                        );
+                        setMessages([]);
+                        setCitation(null);
+                      }}
+                      type="button"
+                    >
+                      <Trash2 aria-hidden="true" className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <p className="mt-2 text-xs leading-4.5 text-zinc-600">
+              Up to 20 MB per PDF. Scanned pages need selectable text from OCR.
+            </p>
+          </section>
+        </div>
       </aside>
 
       <section
         aria-label="Chat with PDF"
-        className="flex h-[540px] min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-xs sm:h-[560px]"
+        className="grid h-[clamp(24rem,calc(100dvh-17.5rem),48rem)] min-h-0 min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] bg-zinc-50/60 lg:h-full"
       >
-        <header className="flex items-center gap-3 border-b border-zinc-200 p-5">
-          <span className="rounded-xl border border-zinc-200 bg-zinc-50 p-3">
-            <MessageSquareText aria-hidden="true" className="size-5" />
-          </span>
-          <div>
-            <h2 className="font-semibold">Chat with PDF</h2>
-            <p className="text-sm text-zinc-500">
-              {documents.length
-                ? `${documents.length} PDF${documents.length === 1 ? "" : "s"} ready`
-                : "Upload PDFs to start"}
-            </p>
-          </div>
+        <header className="flex min-h-14 items-center gap-2.5 border-b border-zinc-200 bg-white px-4 sm:px-6">
+          <MessageSquareText
+            aria-hidden="true"
+            className="size-4 shrink-0 text-red-600"
+          />
+          <h2 className="text-base font-semibold tracking-tight text-zinc-950">
+            Conversation
+          </h2>
+          <p className="ml-auto text-xs font-medium text-zinc-600">
+            {documents.length
+              ? `${documents.length} PDF${documents.length === 1 ? "" : "s"} ready`
+              : "No PDFs added"}
+          </p>
         </header>
         <div
-          aria-live="polite"
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto p-5 sm:p-6"
+          aria-label="Conversation messages"
+          className="min-h-0 min-w-0 overflow-y-auto px-4 py-4 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-red-600 sm:px-6 sm:py-5"
+          onScroll={(event) => {
+            const panel = event.currentTarget;
+            followLatest.current =
+              panel.scrollHeight - panel.scrollTop - panel.clientHeight < 32;
+          }}
+          ref={transcript}
+          role="log"
+          tabIndex={messages.length ? 0 : undefined}
         >
-          {messages.length ? (
-            messages.map((message) => (
-              <div
-                className={`max-w-[90%] rounded-2xl px-4 py-3 text-sm leading-6 whitespace-pre-wrap ${message.role === "user" ? "ml-auto bg-zinc-900 text-white" : "border border-zinc-200 bg-zinc-50 text-zinc-900"}`}
-                key={message.id}
-              >
-                {message.role === "model" ? (
-                  <ChatAnswer
-                    message={message}
-                    documents={documents}
-                    onCitation={(documentId, pageNumber) =>
-                      setCitation({ documentId, pageNumber })
-                    }
-                  />
-                ) : (
-                  message.text
-                )}
-              </div>
-            ))
-          ) : (
-            <div className="flex h-full min-h-72 flex-col items-center justify-center text-center">
-              <MessageSquareText
-                aria-hidden="true"
-                className="size-12 text-zinc-400"
-              />
-              <h3 className="mt-5 text-xl font-semibold">Ready to Chat</h3>
-              <p className="mt-2 text-zinc-500">
-                {!connectionReady
-                  ? "Choose a provider and save your connection to start"
-                  : documents.length
-                    ? "Ask a question about your PDFs"
-                    : "Upload PDFs to start"}
-              </p>
-            </div>
-          )}
-          {chatStatus && (
-            <p className="text-sm text-zinc-500" role="status">
-              {chatStatus}
-            </p>
-          )}
-          <div ref={chatEnd} />
-        </div>
-        <div className="border-t border-zinc-200 p-4 sm:p-5">
-          {error && (
-            <p
-              className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800"
-              role="alert"
-            >
-              {error}
-            </p>
-          )}
-          <p className="mb-3 text-xs leading-5 text-zinc-600">
-            When you ask, selected PDF text, source names and page numbers, your
-            question, recent chat history, and your API key pass through
-            PDFForge to{" "}
-            {connectionReady && connection
-              ? providerLabel(connection.provider)
-              : "your selected provider"}
-            . The original PDF stays on your device. Answers use selected
-            excerpts and may miss information elsewhere in the files.
-          </p>
-          <form className="flex gap-2" onSubmit={sendQuestion}>
-            <label className="sr-only" htmlFor="pdf-question">
-              Ask a question
-            </label>
-            <input
-              className="min-w-0 flex-1 rounded-xl border border-zinc-200 bg-zinc-50 px-4 py-3 outline-none focus:border-red-500 disabled:opacity-50"
-              disabled={
-                !connectionReady || !documents.length || reading || asking
-              }
-              id="pdf-question"
-              maxLength={2000}
-              onChange={(event) => setQuestion(event.target.value)}
-              placeholder="Ask anything about your PDFs..."
-              value={question}
-            />
-            {asking ? (
-              <button
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-zinc-300 bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
-                key="stop"
-                onClick={(event) => {
-                  event.preventDefault();
-                  activeRequest.current?.abort();
-                }}
-                type="button"
-              >
-                <Square aria-hidden="true" className="size-4" />
-                Stop generating
-              </button>
+          <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col gap-4">
+            {messages.length ? (
+              messages.map((message) => (
+                <div
+                  className={`min-w-0 rounded-2xl px-3.5 py-2.5 text-[0.9375rem] leading-6 wrap-anywhere whitespace-pre-wrap sm:px-4 ${message.role === "user" ? "max-w-[85%] self-end rounded-br-sm bg-zinc-900 text-white" : "max-w-full self-start rounded-bl-sm border border-zinc-200 bg-white text-zinc-900 sm:max-w-[68ch]"}`}
+                  key={message.id}
+                >
+                  {message.role === "model" ? (
+                    <ChatAnswer
+                      message={message}
+                      documents={documents}
+                      onCitation={(documentId, pageNumber) =>
+                        setCitation({ documentId, pageNumber })
+                      }
+                    />
+                  ) : (
+                    message.text
+                  )}
+                </div>
+              ))
             ) : (
-              <button
-                aria-label="Send question"
-                key="send"
-                className="rounded-xl bg-zinc-950 px-4 text-white disabled:cursor-not-allowed disabled:bg-zinc-400"
-                disabled={
-                  !question.trim() ||
-                  !connectionReady ||
-                  !documents.length ||
-                  reading ||
-                  asking
-                }
-                type="submit"
-              >
-                <Send aria-hidden="true" className="size-5" />
-              </button>
+              <div className="m-auto max-w-xs text-center">
+                <span className="mx-auto mb-3 grid size-11 place-items-center rounded-xl border border-red-100 bg-red-50 text-red-700">
+                  <MessageSquareText aria-hidden="true" className="size-5" />
+                </span>
+                <h3 className="text-lg font-semibold tracking-tight text-zinc-900">
+                  Start a conversation
+                </h3>
+                <p className="mt-1 text-sm leading-5 text-zinc-600">
+                  {!connectionReady
+                    ? "Save your AI connection to ask questions about your PDFs."
+                    : documents.length
+                      ? "Ask for a summary or a specific detail from your PDFs."
+                      : "Upload a PDF with selectable text to ask your first question."}
+                </p>
+              </div>
             )}
-          </form>
+            {chatStatus && (
+              <p className="text-sm text-zinc-500" role="status">
+                {chatStatus}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="min-w-0 border-t border-zinc-200 bg-white px-3 py-3 sm:px-6 sm:py-4">
+          <div className="mx-auto max-w-3xl">
+            {error && (
+              <p
+                className="mb-2 max-h-24 overflow-y-auto rounded-lg bg-red-50 px-3 py-2 text-sm wrap-anywhere text-red-800"
+                role="alert"
+              >
+                {error}
+              </p>
+            )}
+            <form
+              className="flex min-w-0 items-center gap-1 rounded-xl border border-zinc-300 bg-white p-1 focus-within:border-red-600 focus-within:ring-2 focus-within:ring-red-100"
+              onSubmit={sendQuestion}
+            >
+              <label className="sr-only" htmlFor="pdf-question">
+                Ask a question
+              </label>
+              <input
+                className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base text-zinc-950 outline-none placeholder:text-zinc-500 sm:px-3"
+                disabled={
+                  !connectionReady || !documents.length || reading || asking
+                }
+                id="pdf-question"
+                maxLength={2000}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder="Ask about your PDFs…"
+                value={question}
+              />
+              {asking ? (
+                <button
+                  aria-label="Stop generating"
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-zinc-100 px-3 text-sm font-medium text-zinc-900 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-red-600"
+                  key="stop"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    activeRequest.current?.abort();
+                  }}
+                  type="button"
+                >
+                  <Square aria-hidden="true" className="size-4" />
+                  <span className="hidden sm:inline">Stop generating</span>
+                </button>
+              ) : (
+                <button
+                  aria-label="Send question"
+                  key="send"
+                  className="bg-primary grid size-11 shrink-0 place-items-center rounded-lg text-white hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:text-zinc-500"
+                  disabled={
+                    !question.trim() ||
+                    !connectionReady ||
+                    !documents.length ||
+                    reading ||
+                    asking
+                  }
+                  type="submit"
+                >
+                  <Send aria-hidden="true" className="size-5" />
+                </button>
+              )}
+            </form>
+            <p className="mt-2 text-xs leading-4.5 text-zinc-600">
+              PDFForge sends your question, recent chat, selected PDF text,
+              filenames, page numbers, and your API key to{" "}
+              {connectionReady && connection
+                ? providerLabel(connection.provider)
+                : "your selected provider"}
+              . Your PDF stays on this device. Answers may miss details outside
+              the selected text.
+            </p>
+          </div>
         </div>
       </section>
       <Modal
@@ -793,12 +853,12 @@ function ChatAnswer({
 
   return (
     <>
-      <div className="break-words">
+      <div className="min-w-0 wrap-anywhere">
         {parsePdfCitations(message.text, documents).map((part, index) =>
           part.type === "citation" ? (
             <button
               aria-label={`Open ${part.text.slice(1, -1)}`}
-              className="inline rounded px-0.5 text-left font-medium text-red-700 underline decoration-red-300 underline-offset-2 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
+              className="inline max-w-full rounded px-0.5 text-left font-medium wrap-anywhere text-red-700 underline decoration-red-300 underline-offset-2 hover:bg-red-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
               key={index}
               onClick={(event) => {
                 event.currentTarget.focus();

@@ -26,10 +26,13 @@ export default function ChatWithPdfPage() {
   return (
     <PageShell footer="compact">
       <main
-        className="mx-auto max-w-7xl px-5 py-6 sm:px-8 sm:py-8"
+        className="mx-auto w-full max-w-[76rem] px-4 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8"
         id="main-content"
       >
-        <nav aria-label="Breadcrumb" className="text-sm text-zinc-600">
+        <nav
+          aria-label="Breadcrumb"
+          className="flex flex-wrap items-center gap-x-2 text-xs leading-5 text-zinc-600"
+        >
           <Link className="hover:text-red-700" href="/">
             Home
           </Link>
@@ -42,13 +45,12 @@ export default function ChatWithPdfPage() {
             Chat with PDF
           </span>
         </nav>
-        <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
           Chat with PDF
         </h1>
-        <p className="mt-2 max-w-3xl text-zinc-600">
-          Choose up to 10 PDFs with selectable text. When you ask a question,
-          your AI provider receives your question and text from the documents.
-          Click a citation to open the source page.
+        <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-base">
+          Ask questions about up to 10 PDFs and open the pages cited in each
+          answer.
         </p>
         <ChatWithPdf />
       </main>
