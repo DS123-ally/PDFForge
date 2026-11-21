@@ -119,6 +119,12 @@ textarea {
   background-size: 32px 32px;
 }
 
+.home-uploader {
+  box-shadow:
+    0 10px 20px -12px rgb(39 39 42 / 20%),
+    0 22px 32px -18px color-mix(in srgb, var(--brand) 14%, transparent);
+}
+
 .home-uploader::before,
 .home-uploader::after {
   content: "";

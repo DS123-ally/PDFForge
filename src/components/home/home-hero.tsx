@@ -159,7 +159,7 @@ export function HomeHero() {
         </div>
 
         {/* Reframe Studio Canvas / Interactive Dropzone Box */}
-        <div className="home-uploader border-border/90 relative mx-auto mt-14 max-w-4xl rounded-3xl border bg-white p-3 shadow-lg ring-1 ring-black/[0.03] sm:p-5">
+        <div className="home-uploader border-border/90 relative mx-auto mt-14 max-w-4xl rounded-3xl border border-t-white bg-white p-3 sm:p-5">
           {/* Top Canvas Bar */}
           <div className="border-border/70 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
             <div
