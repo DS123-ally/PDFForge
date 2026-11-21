@@ -35,20 +35,16 @@ test("aligns an inserted scanned cover and lets the reader correct a repeated fo
     return Buffer.from(await pdf.save());
   }
   const inputs = page.locator('input[type="file"]');
-  await inputs
-    .nth(0)
-    .setInputFiles({
-      name: "original-scans.pdf",
-      mimeType: "application/pdf",
-      buffer: await scannedPdf([1, 2, 2, 3]),
-    });
-  await inputs
-    .nth(1)
-    .setInputFiles({
-      name: "revised-scans.pdf",
-      mimeType: "application/pdf",
-      buffer: await scannedPdf([0, 1, 2, 2, 2, 3]),
-    });
+  await inputs.nth(0).setInputFiles({
+    name: "original-scans.pdf",
+    mimeType: "application/pdf",
+    buffer: await scannedPdf([1, 2, 2, 3]),
+  });
+  await inputs.nth(1).setInputFiles({
+    name: "revised-scans.pdf",
+    mimeType: "application/pdf",
+    buffer: await scannedPdf([0, 1, 2, 2, 2, 3]),
+  });
   await page.getByRole("button", { name: "Compare PDFs", exact: true }).click();
   const results = page.getByRole("region", { name: "Text comparison results" });
   const rows = page.getByRole("combobox", {
@@ -314,24 +310,20 @@ test("shows an inserted cover separately from renumbered page labels", async ({
 }) => {
   await page.goto("/workspace#compare-pdf");
   const inputs = page.locator('input[type="file"]');
-  await inputs
-    .nth(0)
-    .setInputFiles({
-      name: "before.pdf",
-      mimeType: "application/pdf",
-      buffer: await comparisonPdf(["Shipping Page 1", "Billing Page 2"]),
-    });
-  await inputs
-    .nth(1)
-    .setInputFiles({
-      name: "after.pdf",
-      mimeType: "application/pdf",
-      buffer: await comparisonPdf([
-        "Notice Page 1",
-        "Shipping Page 2",
-        "Billing Page 3",
-      ]),
-    });
+  await inputs.nth(0).setInputFiles({
+    name: "before.pdf",
+    mimeType: "application/pdf",
+    buffer: await comparisonPdf(["Shipping Page 1", "Billing Page 2"]),
+  });
+  await inputs.nth(1).setInputFiles({
+    name: "after.pdf",
+    mimeType: "application/pdf",
+    buffer: await comparisonPdf([
+      "Notice Page 1",
+      "Shipping Page 2",
+      "Billing Page 3",
+    ]),
+  });
   await page.getByRole("button", { name: "Compare PDFs", exact: true }).click();
   const result = page.getByRole("region", { name: "Text comparison results" });
   await expect(

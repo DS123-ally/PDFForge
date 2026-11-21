@@ -13,28 +13,26 @@ describe("ToolDirectory", () => {
     render(<ToolDirectory />);
     const main = screen.getByRole("region", { name: "Main tools" });
     const advanced = screen.getByRole("region", { name: "Advanced tools" });
+    const mainLinks = within(main).getAllByRole("link");
+    const advancedLinks = within(advanced).getAllByRole("link");
+    const links = [...mainLinks, ...advancedLinks];
     expect(
-      within(advanced).getByRole("link", { name: /Bookmark Editor/ }),
-    ).toHaveAttribute("href", "/tools/bookmark-editor");
-    const links = [
-      ...within(main).getAllByRole("link"),
-      ...within(advanced).getAllByRole("link"),
-    ];
+      advancedLinks.find(
+        (link) => link.getAttribute("href") === "/tools/bookmark-editor",
+      ),
+    ).toHaveAccessibleName(/Bookmark Editor/);
 
-    expect(within(main).getAllByRole("link")).toHaveLength(10);
-    expect(within(advanced).getAllByRole("link")).toHaveLength(
-      advancedTools.length,
-    );
+    expect(mainLinks).toHaveLength(10);
+    expect(advancedLinks).toHaveLength(advancedTools.length);
     expect(new Set(links.map((link) => link.getAttribute("href"))).size).toBe(
       tools.length,
     );
-    expect(within(main).getAllByRole("link")[0]).toHaveAttribute(
-      "href",
-      "/tools/merge-pdf",
-    );
+    expect(mainLinks[0]).toHaveAttribute("href", "/tools/merge-pdf");
     expect(
-      within(advanced).getByRole("link", { name: /PDF Workflows/ }),
-    ).toHaveAttribute("href", "/tools/private-recipes");
+      advancedLinks.find(
+        (link) => link.getAttribute("href") === "/tools/private-recipes",
+      ),
+    ).toHaveAccessibleName(/PDF Workflows/);
   });
 
   it("filters both collections and restores every tool when filters are cleared", async () => {

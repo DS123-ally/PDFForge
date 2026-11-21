@@ -1,3 +1,5 @@
+import type { APIResponse } from "@playwright/test";
+
 import { expect, test, type Page } from "./local-test";
 
 import { createPdfBytes } from "../fixtures/pdf";
@@ -156,11 +158,11 @@ test.describe("network-blocked processing", () => {
     await page.getByRole("button", { name: "Clear all" }).click();
     await expect(page.getByText("2 files ready")).toHaveCount(0);
 
-    const cachedScripts = new Map<string, Buffer>();
+    const cachedScripts = new Map<string, APIResponse>();
     for (const url of scriptUrls) {
       const response = await page.request.get(url);
       expect(response.ok()).toBe(true);
-      cachedScripts.set(url, await response.body());
+      cachedScripts.set(url, response);
     }
     expect(cachedScripts.size).toBeGreaterThan(0);
 
@@ -176,10 +178,8 @@ test.describe("network-blocked processing", () => {
       const cachedScript = cachedScripts.get(route.request().url());
       if (route.request().method() === "GET" && cachedScript) {
         servedCachedScripts += 1;
-        await route.fulfill({
-          body: cachedScript,
-          contentType: "text/javascript",
-        });
+        // Dedicated workers must retain the app's cross-origin isolation headers.
+        await route.fulfill({ response: cachedScript });
         return;
       }
       attemptedRequests.push(
