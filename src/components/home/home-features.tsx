@@ -7,11 +7,13 @@ import { advancedTools, mainTools } from "@/config/tools";
 
 export function HomeFeatures() {
   return (
-    <section
-      aria-labelledby="tools-title"
-      className="border-border/80 border-t bg-zinc-50/50 px-5 py-20 sm:px-8 sm:py-24"
-    >
-      <div className="mx-auto max-w-6xl">
+    <div className="border-border/80 border-t bg-zinc-50/50 px-5 py-20 sm:px-8 sm:py-24">
+      <section
+        aria-labelledby="tools-title"
+        className="mx-auto max-w-6xl scroll-mt-28"
+        id="main-tools"
+        tabIndex={-1}
+      >
         <SectionHeading
           eyebrow="Main tools"
           id="tools-title"
@@ -49,7 +51,7 @@ export function HomeFeatures() {
             <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

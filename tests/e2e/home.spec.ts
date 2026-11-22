@@ -60,6 +60,34 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("Explore jumps to the homepage tool grid and places keyboard focus there", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  const documentStart = await page.evaluate(() => performance.timeOrigin);
+  const explore = page.getByRole("link", { name: "Explore 10 main tools" });
+  const grid = page.getByRole("region", {
+    name: "10 tools for everyday PDF work",
+  });
+
+  await explore.press("Enter");
+  await expect(page).toHaveURL(/\/#main-tools$/);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
+  await expect(grid).toBeFocused();
+  const heading = grid.getByRole("heading", { level: 2 });
+  await expect(heading).toBeInViewport({ ratio: 1 });
+  const headerBottom = await page
+    .getByRole("banner")
+    .evaluate((el) => el.getBoundingClientRect().bottom);
+  expect(
+    await heading.evaluate((el) => el.getBoundingClientRect().top),
+  ).toBeGreaterThanOrEqual(headerBottom);
+  await expect(grid.getByRole("link").first()).toBeInViewport();
+  await page.goBack();
+  await expect(page).toHaveURL("/");
+});
+
 test("shows the PDF picker above the folder action and fits a phone viewport", async ({
   page,
 }) => {

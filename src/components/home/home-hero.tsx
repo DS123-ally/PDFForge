@@ -164,12 +164,9 @@ export function HomeHero() {
               <ArrowRight className="size-4" />
             </Link>
             <InstallPwaButton />
-            <Link
-              className={buttonStyles("secondary", "lg")}
-              href="/tools#main-tools"
-            >
-              <span>Explore {mainTools.length} main tools</span>
-            </Link>
+            <a className={buttonStyles("secondary", "lg")} href="#main-tools">
+              Explore {mainTools.length} main tools
+            </a>
           </div>
         </div>
 
