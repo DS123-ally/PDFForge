@@ -116,6 +116,60 @@ for (const [label, slug] of [
   });
 }
 
+test("homepage tool pills stay on one line and fade only while more tools are offscreen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/");
+  const row = page.getByRole("group", { name: "Choose a tool for your files" });
+  const pills = row.getByRole("button");
+  await expect(row).toHaveCSS("mask-image", "none");
+  expect(await row.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true,
+  );
+
+  await page.setViewportSize({ width: 320, height: 720 });
+  await row.scrollIntoViewIfNeeded();
+  await expect(row).toHaveCSS("mask-image", /linear-gradient/);
+  const layout = await pills.evaluateAll((buttons) =>
+    buttons.map((button) => {
+      const rect = button.getBoundingClientRect();
+      const label = document.createRange();
+      label.selectNodeContents(button.querySelector("span") ?? button);
+      return {
+        top: rect.top,
+        height: rect.height,
+        lines: label.getClientRects().length,
+      };
+    }),
+  );
+  expect(new Set(layout.map((pill) => pill.top)).size).toBe(1);
+  for (const pill of layout) {
+    expect(pill.height).toBeGreaterThanOrEqual(44);
+    expect(pill.lines).toBe(1);
+  }
+
+  await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
+  await expect(row).toHaveCSS("mask-image", "none");
+  const images = row.getByRole("button", { name: "Images to PDF" });
+  await expect(images).toBeInViewport({ ratio: 1 });
+  await images.click();
+  await expect(images).toHaveAttribute("aria-pressed", "true");
+
+  await row.evaluate((el) => el.scrollTo({ left: 0 }));
+  await expect(row).toHaveCSS("mask-image", /linear-gradient/);
+  const protect = row.getByRole("button", { name: "Protect & Lock" });
+  await protect.press("Tab");
+  await expect(images).toBeFocused();
+  await expect(images).toBeInViewport({ ratio: 1 });
+  await expect(row).toHaveCSS("mask-image", "none");
+
+  await row.evaluate((el) => el.scrollTo({ left: 0 }));
+  await expect(row).toHaveCSS("mask-image", /linear-gradient/);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(row).toHaveCSS("mask-image", "none");
+});
+
 test("Images to PDF accepts and carries multiple images from the homepage", async ({
   page,
 }) => {

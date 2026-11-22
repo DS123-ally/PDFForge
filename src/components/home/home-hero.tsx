@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { FormatLogo, formatLogos } from "@/components/home/format-logos";
 import {
@@ -79,9 +79,24 @@ export function HomeHero() {
   const [activeTab, setActiveTab] = useState("merge-pdf");
   const [opening, setOpening] = useState(false);
   const [navigationError, setNavigationError] = useState("");
+  const [moreToolsToRight, setMoreToolsToRight] = useState(false);
+  const toolRow = useRef<HTMLDivElement>(null);
   const navigating = useRef(false);
   const router = useRouter();
   const selectedTool = getTool(activeTab) ?? mainTools[0];
+
+  useEffect(() => {
+    const row = toolRow.current;
+    const lastTool = row?.lastElementChild;
+    if (!row || !lastTool) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => setMoreToolsToRight(entry.intersectionRatio < 1),
+      { root: row, rootMargin: "0px 1px 0px 0px", threshold: 1 },
+    );
+    observer.observe(lastTool);
+    return () => observer.disconnect();
+  }, []);
 
   const openSelectedTool = useCallback(
     (files: LocalUploadedFile[]) => {
@@ -164,14 +179,26 @@ export function HomeHero() {
           <div className="border-border/70 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
             <div
               aria-label="Choose a tool for your files"
-              className="flex w-full min-w-0 items-center gap-2 overflow-x-auto py-1"
+              className={cn(
+                "flex w-full min-w-0 scroll-pr-6 items-center gap-2 overflow-x-auto overscroll-x-contain p-1.5",
+                moreToolsToRight && "home-tool-row-fade",
+              )}
+              onFocus={(event) => {
+                if (event.target.matches(":focus-visible")) {
+                  event.target.scrollIntoView({
+                    block: "nearest",
+                    inline: "nearest",
+                  });
+                }
+              }}
+              ref={toolRow}
               role="group"
             >
               {quickTools.map((tool) => (
                 <button
                   aria-pressed={activeTab === tool.slug}
                   className={cn(
-                    "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-none disabled:cursor-wait disabled:opacity-60",
+                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 text-xs font-medium whitespace-nowrap transition-none disabled:cursor-wait disabled:opacity-60",
                     activeTab === tool.slug
                       ? "bg-zinc-900 text-white shadow-2xs brightness-150 motion-safe:transition-[filter] motion-safe:duration-150 motion-safe:ease-out"
                       : "bg-zinc-100/80 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900",

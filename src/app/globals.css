@@ -125,6 +125,14 @@ textarea {
     0 22px 32px -18px color-mix(in srgb, var(--brand) 14%, transparent);
 }
 
+.home-tool-row-fade {
+  mask-image: linear-gradient(
+    to right,
+    black calc(100% - 1.5rem),
+    rgb(0 0 0 / 20%)
+  );
+}
+
 .home-uploader::before,
 .home-uploader::after {
   content: "";
