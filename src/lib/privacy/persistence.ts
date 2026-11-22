@@ -1,6 +1,7 @@
 export const persistencePolicy = {
   indexedDB: false,
-  localStorage: "opt-in",
+  localStorage: "recent-tool-names-and-opt-in-settings",
+  recentToolLimit: 3,
   sessionStorage: false,
   analytics: false,
   cookies: false,

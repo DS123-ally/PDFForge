@@ -19,7 +19,9 @@ import {
   getWorkspaceHref,
 } from "@/lib/privacy/tool-location";
 import { requestEditorSwitch } from "@/lib/tools/request-editor-switch";
+import { readRecentTools } from "@/lib/tools/recent-tools";
 import { searchTools } from "@/lib/tools/search-tools";
+import type { ToolDefinition } from "@/config/tools";
 import { cn } from "@/lib/utils";
 
 type CommandPaletteProps = {
@@ -40,12 +42,27 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
   );
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [recentTools, setRecentTools] = useState<ToolDefinition[]>([]);
   const [activeIndex, setActiveIndex] = useState(0);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const id = useId();
-  const matches = searchTools(query);
+  const searching = Boolean(query.trim());
+  const recent = searching ? [] : recentTools;
+  const groups = [
+    { label: "Recently used", tools: recent, startIndex: 0 },
+    {
+      label: searching
+        ? "Search results"
+        : recent.length
+          ? "Other tools"
+          : "All tools",
+      tools: searchTools(query).filter((tool) => !recent.includes(tool)),
+      startIndex: recent.length,
+    },
+  ];
+  const matches = groups.flatMap((group) => group.tools);
   const shortcut =
     hydrated && /Mac|iPhone|iPad/i.test(navigator.platform) ? "⌘ K" : "Ctrl K";
   const selectedIndex = Math.min(activeIndex, Math.max(0, matches.length - 1));
@@ -61,6 +78,7 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
         ? document.activeElement
         : null);
     setQuery("");
+    setRecentTools(readRecentTools());
     setActiveIndex(0);
     setOpen(true);
   }, []);
@@ -96,6 +114,10 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
 
   useEffect(() => {
     if (!open) return;
+    if (selectedIndex === 0) {
+      document.getElementById(`${id}-results`)?.scrollTo({ top: 0 });
+      return;
+    }
     document
       .getElementById(`${id}-option-${selectedIndex}`)
       ?.scrollIntoView({ block: "nearest" });
@@ -239,54 +261,61 @@ export function CommandPalette({ onSelect, className }: CommandPaletteProps) {
             </kbd>
           </button>
         </div>
-        <p
-          aria-hidden="true"
-          className="px-5 pt-5 pb-2 text-xs font-medium text-stone-500"
-        >
-          {query.trim() ? "Search results" : "All tools"}
-        </p>
         <div
           aria-label="Workspace tools"
-          className="max-h-[min(55dvh,28rem)] space-y-0.5 overflow-y-auto overscroll-contain px-2 pb-3"
+          className="max-h-[min(55dvh,28rem)] overflow-y-auto overscroll-contain px-2 pb-3"
           id={`${id}-results`}
           role="listbox"
         >
-          {matches.map((tool, index) => {
-            return (
-              <div
-                aria-selected={index === selectedIndex}
-                className={cn(
-                  "group flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-zinc-900 transition-colors",
-                  index === selectedIndex
-                    ? selectedToolClassName
-                    : "border-transparent hover:bg-stone-100",
-                )}
-                id={`${id}-option-${index}`}
-                key={tool.slug}
-                onClick={() => selectTool(tool.slug)}
-                onMouseEnter={() => setActiveIndex(index)}
-                role="option"
-              >
-                <ToolIconBadge
-                  selected={index === selectedIndex}
-                  slug={tool.slug}
-                />
-                <div className="min-w-0 flex-1">
-                  <span className="text-sm font-semibold sm:text-base">
-                    {tool.title}
-                  </span>
-                  <p className="mt-0.5 text-xs leading-5 text-stone-600 sm:text-sm">
-                    {tool.shortDescription}
-                  </p>
-                </div>
-                <ChevronRight
+          {groups
+            .filter((group) => group.tools.length > 0)
+            .map((group) => (
+              <div aria-label={group.label} key={group.label} role="group">
+                <p
                   aria-hidden="true"
-                  className="size-5 shrink-0 text-stone-500"
-                  strokeWidth={1.8}
-                />
+                  className="px-3 pt-4 pb-2 text-xs font-medium text-stone-500"
+                >
+                  {group.label}
+                </p>
+                {group.tools.map((tool, groupIndex) => {
+                  const index = group.startIndex + groupIndex;
+                  return (
+                    <div
+                      aria-selected={index === selectedIndex}
+                      className={cn(
+                        "group flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-3 text-zinc-900 transition-colors",
+                        index === selectedIndex
+                          ? selectedToolClassName
+                          : "border-transparent hover:bg-stone-100",
+                      )}
+                      id={`${id}-option-${index}`}
+                      key={tool.slug}
+                      onClick={() => selectTool(tool.slug)}
+                      onMouseEnter={() => setActiveIndex(index)}
+                      role="option"
+                    >
+                      <ToolIconBadge
+                        selected={index === selectedIndex}
+                        slug={tool.slug}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <span className="text-sm font-semibold sm:text-base">
+                          {tool.title}
+                        </span>
+                        <p className="mt-0.5 text-xs leading-5 text-stone-600 sm:text-sm">
+                          {tool.shortDescription}
+                        </p>
+                      </div>
+                      <ChevronRight
+                        aria-hidden="true"
+                        className="size-5 shrink-0 text-stone-500"
+                        strokeWidth={1.8}
+                      />
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            ))}
         </div>
         {!matches.length ? (
           <p className="px-5 pb-6 text-sm text-zinc-600" role="status">

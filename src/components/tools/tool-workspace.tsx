@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { LocalQueueStatus } from "@/components/tools/local-job-controls";
 import { ComparePdfWorkspace } from "@/components/tools/compare-pdf-workspace";
 import { AnnotatePdfWorkspace } from "@/components/tools/annotate-pdf-workspace";
@@ -44,8 +44,13 @@ import type { ToolDefinition } from "@/config/tools";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
 import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
+import { rememberTool } from "@/lib/tools/recent-tools";
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
+  useEffect(() => {
+    rememberTool(tool.slug);
+  }, [tool.slug]);
+
   return (
     <>
       <LocalQueueStatus />

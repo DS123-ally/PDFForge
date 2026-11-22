@@ -68,6 +68,7 @@ No ads, auth, ORM, or error-monitoring packages are present. CI runs `npm audit 
 - Explicit offline preparation uses a `forge.offline.v1` build manifest containing app assets and six allowlisted files for each optional engine, English OCR and Office layout. Each saved asset is checked against its byte length and SHA-256. Prepared caches use `pdfforge-offline-v1-*`. The setup marker records the manifest, preparation time and selected engines. A completed package stays available until its replacement passes verification.
 - Readiness checks inspect the actual saved entries, optionally rehash them, and check the current manifest version when connected. Missing/corrupt assets cannot produce a ready result. Users can repair or remove the prepared package. Browser storage eviction remains possible after any successful check. Offline HTML is restricted to public shell paths; all tools run through `/workspace#slug`.
 - `localStorage` is unused for documents. PDF Workflows may store opt-in step settings in `forge.private-recipes.v1` with passwords and PDF bytes stripped.
+- Find a tool stores up to three registry tool titles in `forge.recent-tools.v1`, newest first.
 
 ## 7. Threat-model follow-up
 

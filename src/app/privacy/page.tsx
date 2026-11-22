@@ -14,7 +14,7 @@ export default function PrivacyPage() {
   return (
     <ContentPage
       eyebrow="Privacy policy"
-      intro="PDFForge's standard tools process documents locally. Optional Chat with PDF sends selected document text and your question through PDFForge to the AI provider you choose. This policy describes the product behaviour as of 17 November 2026."
+      intro="PDFForge's standard tools process documents locally. Optional Chat with PDF sends selected document text and your question through PDFForge to the AI provider you choose. This policy describes the product behaviour as of 22 November 2026."
       title="Your PDF files stay on this device"
     >
       <section>
@@ -103,6 +103,11 @@ export default function PrivacyPage() {
         <h2 className="text-2xl font-bold text-zinc-950">
           Temporary browser data
         </h2>
+        <p className="mt-4">
+          Find a tool remembers the names of the last three tools you opened in
+          this browser. This list stays on your device. Clearing site data
+          removes it.
+        </p>
         <p className="mt-4">
           Previews use short-lived object URLs. Those URLs, worker jobs, and
           in-memory buffers are released when you clear files, finish or cancel

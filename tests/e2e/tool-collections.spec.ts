@@ -121,7 +121,15 @@ test("workspace search and the command palette still open advanced tools", async
   await page.getByRole("button", { name: "Find a tool", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Find a tool" });
   await expect(dialog.getByRole("option")).toHaveCount(tools.length);
-  await expect(dialog.getByRole("option").first()).toContainText("Merge PDF");
+  await expect(
+    dialog.getByRole("group", { name: "Recently used" }).getByRole("option"),
+  ).toContainText("PDF Workflows");
+  await expect(
+    dialog
+      .getByRole("group", { name: "Other tools" })
+      .getByRole("option")
+      .first(),
+  ).toContainText("Merge PDF");
   const search = dialog.getByRole("combobox", {
     name: "Search workspace tools",
   });

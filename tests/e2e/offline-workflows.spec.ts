@@ -307,7 +307,7 @@ test("inspects, sanitizes, reviews native and scanned PII, redacts and checks ou
       "databases" in indexedDB ? await indexedDB.databases() : [];
     return {
       cacheKeys,
-      local: Object.keys(localStorage),
+      local: Object.fromEntries(Object.entries(localStorage)),
       session: Object.keys(sessionStorage),
       databases: databases.map((db) => db.name),
     };
@@ -332,7 +332,12 @@ test("inspects, sanitizes, reviews native and scanned PII, redacts and checks ou
   expect(
     storage.cacheKeys.filter((path) => !allowedCachePaths.has(path)),
   ).toEqual([]);
-  expect(storage.local).toEqual([]);
+  expect(storage.local).toEqual({
+    "forge.recent-tools.v1": JSON.stringify([
+      "Find and Redact PII",
+      "Privacy Inspector",
+    ]),
+  });
   expect(storage.session).toEqual([]);
   expect(storage.databases).toEqual([]);
 });

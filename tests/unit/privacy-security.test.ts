@@ -51,7 +51,10 @@ describe("security headers", () => {
 describe("privacy persistence policy", () => {
   it("does not enable document storage or analytics", () => {
     expect(persistencePolicy.indexedDB).toBe(false);
-    expect(persistencePolicy.localStorage).toBe("opt-in");
+    expect(persistencePolicy.localStorage).toBe(
+      "recent-tool-names-and-opt-in-settings",
+    );
+    expect(persistencePolicy.recentToolLimit).toBe(3);
     expect(persistencePolicy.analytics).toBe(false);
     expect(persistencePolicy.cookies).toBe(false);
     expect(persistencePolicy.recipeSettings).toBe("opt-in");
