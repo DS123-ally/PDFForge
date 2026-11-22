@@ -14,7 +14,7 @@ test("opens the selected workspace tool after navigation and reload", async ({
   await expect(page.getByTestId("privacy-diagnostics")).toHaveCount(0);
   await merge.click();
   const picker = page.getByRole("button", {
-    name: "Choose PDF files",
+    name: "Choose PDFs",
     exact: true,
   });
   await expect(picker).toBeVisible();
@@ -60,9 +60,24 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("has no horizontal overflow on a phone viewport", async ({ page }) => {
+test("shows the PDF picker above the folder action and fits a phone viewport", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
+
+  const picker = page.getByRole("button", { name: "Choose PDFs", exact: true });
+  const folder = page.getByRole("button", {
+    name: "Choose folder",
+    exact: true,
+  });
+  await expect(picker).toBeVisible();
+  await expect(folder).toBeVisible();
+  const pickerBounds = (await picker.boundingBox())!;
+  const folderBounds = (await folder.boundingBox())!;
+  expect(folderBounds.y).toBeGreaterThanOrEqual(
+    pickerBounds.y + pickerBounds.height,
+  );
 
   const hasOverflow = await page.evaluate(
     () =>
@@ -71,6 +86,15 @@ test("has no horizontal overflow on a phone viewport", async ({ page }) => {
   );
 
   expect(hasOverflow).toBe(false);
+
+  await page
+    .getByRole("group", { name: "Choose a tool for your files" })
+    .getByRole("button", { name: "Compress", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "Choose PDF", exact: true }),
+  ).toBeVisible();
+  await expect(folder).toHaveCount(0);
 });
 
 test.describe("mobile navigation", () => {

@@ -21,7 +21,9 @@ test("imports nested PDFs through the directory input and restores normal browsi
   );
   await page.goto("/workspace#merge-pdf");
   const choosing = page.waitForEvent("filechooser");
-  await page.getByRole("button", { name: "Select Folder" }).click();
+  await page
+    .getByRole("button", { name: "Choose folder", exact: true })
+    .click();
   await (await choosing).setFiles(folder);
   await expect(page.getByText("2 files ready", { exact: true })).toBeVisible();
   const items = page.getByRole("listitem").filter({ hasText: "same.pdf" });

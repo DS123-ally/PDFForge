@@ -410,7 +410,9 @@ test("selects PDFs recursively from a folder and keeps duplicate filenames separ
   }, pdf);
   await page.goto("/workspace#private-recipes");
   await page.getByRole("button", { name: "Batch / separate outputs" }).click();
-  await page.getByRole("button", { name: "Select Folder" }).click();
+  await page
+    .getByRole("button", { name: "Choose folder", exact: true })
+    .click();
   await expect(page.getByText("2 files ready")).toBeVisible({
     timeout: 15_000,
   });

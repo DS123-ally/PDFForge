@@ -140,7 +140,7 @@ test("tool page remains usable with text enlarged to 200 percent", async ({
       page.getByRole("heading", { level: 1, name: "Merge PDF" }),
     ).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Choose PDF files" }),
+      page.getByRole("button", { name: "Choose PDFs", exact: true }),
     ).toBeVisible();
     const pdf = Buffer.from(await createPdfBytes({ pageCount: 1 }));
     await page.locator("input[type=file]").setInputFiles([

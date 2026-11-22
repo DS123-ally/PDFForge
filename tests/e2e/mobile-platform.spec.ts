@@ -146,9 +146,11 @@ test("mobile tool pages put the right file picker before privacy details", async
   page,
 }) => {
   await page.goto("/tools/merge-pdf");
-  await expect(
-    page.getByRole("button", { name: "Choose PDF files" }),
-  ).toBeVisible();
+  const choosePdfs = page.getByRole("button", {
+    name: "Choose PDFs",
+    exact: true,
+  });
+  await expect(choosePdfs).toBeVisible();
   await expect(page.getByRole("button", { name: "Merge PDFs" })).toHaveCount(0);
   expect(
     await page.evaluate(() => {
@@ -166,7 +168,11 @@ test("mobile tool pages put the right file picker before privacy details", async
   ).toBe(true);
 
   const pdf = Buffer.from(await createPdfBytes({ pageCount: 1 }));
-  await page.locator("input[type=file]").setInputFiles([
+  const choosing = page.waitForEvent("filechooser");
+  await choosePdfs.click();
+  const chooser = await choosing;
+  expect(chooser.isMultiple()).toBe(true);
+  await chooser.setFiles([
     { buffer: pdf, mimeType: "application/pdf", name: "first.pdf" },
     { buffer: pdf, mimeType: "application/pdf", name: "second.pdf" },
   ]);

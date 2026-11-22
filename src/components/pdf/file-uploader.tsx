@@ -466,7 +466,7 @@ export function FileUploader({
         <input
           ref={inputRef}
           accept={accept}
-          className="sr-only"
+          hidden
           id={inputId}
           multiple={multiple}
           onChange={(event) => {
@@ -524,8 +524,9 @@ export function FileUploader({
             {multiple ? " per file" : ""}
           </p>
 
-          <div className="mt-4 flex items-center gap-2">
+          <div className="mt-4 flex max-w-full flex-col items-center gap-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3">
             <Button
+              aria-describedby={`${inputId}-helper`}
               className="min-h-11 px-5 text-base"
               disabled={isChecking}
               onClick={(e) => {
@@ -539,16 +540,16 @@ export function FileUploader({
                 ? "Checking files…"
                 : multiple
                   ? pdfOnly
-                    ? "Choose PDF files"
+                    ? "Choose PDFs"
                     : "Choose files"
                   : pdfOnly
-                    ? "Choose PDF file"
+                    ? "Choose PDF"
                     : "Choose file"}
             </Button>
             {(allowDirectorySelection ?? (multiple && pdfOnly)) &&
             supportsDirectoryPicker ? (
               <Button
-                className="min-h-11 px-5 text-base"
+                className="min-h-11"
                 disabled={isChecking}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -556,9 +557,9 @@ export function FileUploader({
                 }}
                 size="sm"
                 type="button"
-                variant="secondary"
+                variant="ghost"
               >
-                Select Folder
+                Choose folder
               </Button>
             ) : null}
           </div>
