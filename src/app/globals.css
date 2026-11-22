@@ -183,7 +183,8 @@ textarea {
   animation: format-flow 36s linear infinite;
 }
 
-.format-flow:hover {
+.format-flow:hover,
+.format-flow[data-paused="true"] {
   animation-play-state: paused;
 }
 

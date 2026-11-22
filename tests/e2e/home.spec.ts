@@ -60,6 +60,53 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("browses supported formats beside the strip and on a phone", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const formats = page.getByRole("region", { name: "Supported file formats" });
+  const show = formats.getByRole("button", { name: "See all formats" });
+  const hide = formats.getByRole("button", { name: "Hide formats" });
+  const sheets = formats.getByRole("list", { name: "Spreadsheets" });
+
+  await expect(show).toHaveAttribute("aria-expanded", "false");
+  await expect(sheets).toBeHidden();
+  await show.click();
+  await expect(hide).toHaveAttribute("aria-expanded", "true");
+  await expect(sheets.getByRole("listitem")).toHaveText(["XLSX", "CSV"]);
+  await expect(formats.getByRole("list", { name: "Documents" })).toContainText(
+    "HTML (export only)",
+  );
+  await expect(formats.getByRole("list", { name: "Slides" })).toHaveText(
+    "PPTX",
+  );
+  await expect(
+    formats.getByRole("list", { name: "Images" }).getByRole("listitem"),
+  ).toHaveText(["JPG / JPEG", "PNG"]);
+  await expect(formats.locator(".format-flow")).toHaveCSS(
+    "animation-play-state",
+    "paused",
+  );
+  await hide.press("Space");
+  await expect(sheets).toBeHidden();
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await show.press("Enter");
+  await expect(sheets.getByText("XLSX", { exact: true })).toBeVisible();
+  await expect(formats.locator(".format-flow")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  expect(
+    await formats.evaluate(
+      (section) => section.scrollWidth <= section.clientWidth,
+    ),
+  ).toBe(true);
+  await hide.click();
+  await expect(show).toHaveAttribute("aria-expanded", "false");
+});
+
 test("Explore jumps to the homepage tool grid and places keyboard focus there", async ({
   page,
 }) => {
