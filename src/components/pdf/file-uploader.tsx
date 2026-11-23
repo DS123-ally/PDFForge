@@ -452,7 +452,8 @@ export function FileUploader({
           dragActive
             ? "border-primary ring-primary/10 bg-red-50/50 ring-4"
             : "border-border/90 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-50/80",
-          tone === "soft" && "border-zinc-200/90 bg-white hover:bg-zinc-50/40",
+          tone === "soft" &&
+            "border-zinc-200/90 bg-white hover:bg-zinc-50/40 max-sm:p-4",
         )}
         onClick={(e) => {
           if (!(e.target as Element).closest("button,input")) {
@@ -495,7 +496,12 @@ export function FileUploader({
         />
 
         <div className="flex flex-col items-center">
-          <span className="grid size-12 place-items-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-2xs transition-transform group-hover:scale-105">
+          <span
+            className={cn(
+              "grid size-12 place-items-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-2xs transition-transform group-hover:scale-105",
+              tone === "soft" && "max-sm:hidden",
+            )}
+          >
             <UploadCloud
               aria-hidden="true"
               className="group-hover:text-primary size-6 text-zinc-700 transition-colors"
@@ -504,7 +510,10 @@ export function FileUploader({
 
           <h2
             id={`${inputId}-title`}
-            className="mt-4 text-base font-semibold tracking-tight text-zinc-950"
+            className={cn(
+              "mt-4 text-base font-semibold tracking-tight text-zinc-950",
+              tone === "soft" && "max-sm:mt-0",
+            )}
           >
             {pdfOnly
               ? multiple

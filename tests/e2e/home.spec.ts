@@ -31,6 +31,9 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
 
   await expect(page).toHaveTitle(/PDFForge/);
   await expect(
+    page.getByRole("main").getByRole("button", { name: "Install PDFForge" }),
+  ).toBeVisible();
+  await expect(
     page.getByRole("heading", {
       level: 1,
       name: /merge, organize, and protect on your device/i,
@@ -138,10 +141,17 @@ test("Explore jumps to the homepage tool grid and places keyboard focus there", 
 test("shows the PDF picker above the folder action and fits a phone viewport", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
-
   const picker = page.getByRole("button", { name: "Choose PDFs", exact: true });
+  for (const [width, height] of [
+    [360, 740],
+    [375, 667],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    await expect(picker).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  }
   const folder = page.getByRole("button", {
     name: "Choose folder",
     exact: true,

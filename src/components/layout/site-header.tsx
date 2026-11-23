@@ -2,6 +2,7 @@
 
 import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type MouseEvent } from "react";
 
 import { BrandMark } from "@/components/layout/brand-mark";
@@ -36,6 +37,7 @@ export function Brand() {
 }
 
 export function SiteHeader() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const { canInstall, installed, install } = usePwaInstall();
 
@@ -57,8 +59,8 @@ export function SiteHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-50 w-full px-4 py-3 sm:px-6">
-      <div className="border-border/80 mx-auto flex max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 rounded-3xl border bg-white/85 px-4 py-2 shadow-xs backdrop-blur-md">
+    <header className="sticky top-0 z-50 w-full px-3 py-3 sm:px-6">
+      <div className="border-border/80 mx-auto flex max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 rounded-3xl border bg-white/85 px-3 py-2 shadow-xs backdrop-blur-md sm:px-4">
         <div className="flex shrink-0 items-center gap-3">
           <Brand />
         </div>
@@ -158,13 +160,15 @@ export function SiteHeader() {
                   !event.altKey
                 ) {
                   event.preventDefault();
-                  void install();
+                  void install().then((result) => {
+                    if (result === "unavailable" || result === "error") {
+                      router.push("/offline#install");
+                    }
+                  });
                 }
               }}
             >
-              {canInstall && !installed
-                ? "Install PDFForge"
-                : "Installation steps & offline"}
+              {installed ? "Offline setup" : "Install PDFForge"}
             </Link>
             <Link
               className="text-primary flex items-center rounded-lg px-3 py-2 text-sm font-medium hover:bg-red-50"

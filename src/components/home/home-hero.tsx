@@ -123,10 +123,10 @@ export function HomeHero() {
   );
 
   return (
-    <section className="bg-background relative overflow-hidden px-5 pt-12 pb-20 sm:px-8 sm:pt-16">
+    <section className="bg-background relative overflow-hidden px-5 pt-4 pb-20 sm:px-8 sm:pt-16">
       <div className="relative mx-auto max-w-6xl">
         {/* Eyebrow badge */}
-        <div className="flex justify-center">
+        <div className="hidden justify-center sm:flex">
           <Link
             className="group border-border/80 inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1 text-xs font-medium text-zinc-800 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs"
             href="/workspace"
@@ -142,36 +142,51 @@ export function HomeHero() {
         </div>
 
         {/* Hero Title */}
-        <div className="mx-auto mt-6 max-w-3xl text-center">
-          <h1 className="text-4xl font-semibold tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
+        <div className="mx-auto max-w-3xl text-center sm:mt-6">
+          <h1 className="text-[2rem] leading-9 font-semibold tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
             Merge, organize, and protect{" "}
             <span className="block font-normal text-zinc-500 sm:mt-1">
               on your device.
             </span>
           </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base leading-7 text-zinc-600 sm:text-lg">
-            Everyday PDF tools that work in your browser. Combine files, arrange
-            pages, and protect your PDFs without uploading your documents.
+          <p className="mx-auto mt-3 max-w-2xl text-base leading-6 text-zinc-600 sm:mt-6 sm:text-lg sm:leading-7">
+            Everyday PDF tools that work in your browser.
+            <span className="hidden sm:inline">
+              {" "}
+              Combine files, arrange pages, and protect your PDFs without
+              uploading your documents.
+            </span>
           </p>
 
           {/* Action buttons */}
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:mt-8 sm:gap-3">
             <Link
-              className={cn(buttonStyles("primary", "lg"), "shadow-sm")}
+              className={cn(
+                buttonStyles("primary", "lg"),
+                "shadow-sm max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:text-sm",
+              )}
               href="/workspace"
             >
               <span>Open Workspace</span>
-              <ArrowRight className="size-4" />
+              <ArrowRight className="hidden size-4 sm:block" />
             </Link>
-            <InstallPwaButton />
-            <a className={buttonStyles("secondary", "lg")} href="#main-tools">
+            <div className="hidden sm:contents">
+              <InstallPwaButton />
+            </div>
+            <a
+              className={cn(
+                buttonStyles("secondary", "lg"),
+                "max-sm:min-h-11 max-sm:px-3 max-sm:py-2 max-sm:text-sm",
+              )}
+              href="#main-tools"
+            >
               Explore {mainTools.length} main tools
             </a>
           </div>
         </div>
 
         {/* Reframe Studio Canvas / Interactive Dropzone Box */}
-        <div className="home-uploader border-border/90 relative mx-auto mt-14 max-w-4xl rounded-3xl border border-t-white bg-white p-3 sm:p-5">
+        <div className="home-uploader border-border/90 relative mx-auto mt-4 max-w-4xl rounded-3xl border border-t-white bg-white p-3 sm:mt-14 sm:p-5">
           {/* Top Canvas Bar */}
           <div className="border-border/70 flex flex-wrap items-center justify-between gap-3 border-b pb-3">
             <div
@@ -217,8 +232,8 @@ export function HomeHero() {
           </div>
 
           {/* Center Dropzone */}
-          <div className="mt-4" id="drop-files">
-            <p className="mb-3 text-sm leading-6 text-zinc-600">
+          <div className="mt-3 sm:mt-4" id="drop-files">
+            <p className="mb-2 text-sm leading-5 text-zinc-600 sm:mb-3 sm:leading-6">
               Select files to open {selectedTool.title} in the workspace.{" "}
               {selectedTool.acceptsMultiple
                 ? "You can choose multiple files."

@@ -20,7 +20,7 @@ test.describe("Samsung Internet installation guidance", () => {
       const event = new Event("beforeinstallprompt", { cancelable: true });
       Object.assign(event, {
         prompt: () => {
-          document.documentElement.dataset.pwaPromptCalled = "yes";
+          sessionStorage.setItem("test-install-prompt", "called");
           return Promise.resolve();
         },
         userChoice: Promise.resolve({ outcome: "accepted" }),
@@ -28,23 +28,25 @@ test.describe("Samsung Internet installation guidance", () => {
       window.dispatchEvent(event);
     });
 
-    await page.getByRole("button", { name: "Install PDFForge" }).click();
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await page
+      .getByRole("navigation", { name: "Mobile navigation" })
+      .getByRole("link", { name: "Install PDFForge" })
+      .click();
+    await expect(page).toHaveURL(/\/offline#install$/);
     await expect(
       page.getByText(/Samsung Internet may create an Android app/),
     ).toBeVisible();
-    await expect(page.locator("html")).not.toHaveAttribute(
-      "data-pwa-prompt-called",
-      "yes",
-    );
-
-    await page.goto("/offline#install");
+    expect(
+      await page.evaluate(() => sessionStorage.getItem("test-install-prompt")),
+    ).toBeNull();
     await expect(
       page.getByText(/Open this site in Chrome to install PDFForge/),
     ).toBeVisible();
   });
 });
 
-test("mobile install menu explains when Chrome has no install prompt", async ({
+test("mobile install menu offers browser instructions when there is no install prompt", async ({
   page,
 }) => {
   await page.goto("/");
@@ -54,13 +56,15 @@ test("mobile install menu explains when Chrome has no install prompt", async ({
     .click();
   await page
     .getByRole("navigation", { name: "Mobile navigation" })
-    .getByRole("link", { name: "Installation steps & offline" })
+    .getByRole("link", { name: "Install PDFForge" })
     .click();
 
   await expect(page).toHaveURL(/\/offline#install$/);
   await expect(
     page.getByText(/A one-tap install prompt is not available right now/),
   ).toBeVisible();
+  await expect(page.getByText(/Open this site in Safari/)).toBeVisible();
+  await expect(page.getByText(/Open this site in Chrome/)).toBeVisible();
 });
 
 test("mobile install prompt remains available after navigation", async ({
@@ -100,18 +104,22 @@ test("mobile install prompt remains available after navigation", async ({
   await expect(page).toHaveURL(/\/workspace$/);
 });
 
-test("install action explains mobile browser installation without a prompt", async ({
+test("installed mobile app offers offline setup in the navigation menu", async ({
   page,
 }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "standalone", { value: true }),
+  );
   await page.goto("/");
-  await page.getByRole("button", { name: "Install PDFForge" }).click();
-
-  await expect(page).toHaveURL(/\/$/);
+  await page.getByRole("button", { name: "Open navigation" }).click();
+  await page
+    .getByRole("navigation", { name: "Mobile navigation" })
+    .getByRole("link", { name: "Offline setup" })
+    .click();
+  await expect(page).toHaveURL(/\/offline#install$/);
   await expect(
-    page.getByText("Add PDFForge to your home screen"),
+    page.getByText("PDFForge is open as an installed app."),
   ).toBeVisible();
-  await expect(page.getByText(/Open this site in Safari/)).toBeVisible();
-  await expect(page.getByText(/Open this site in Chrome/)).toBeVisible();
 });
 
 test("phone layouts stay within the viewport and expose installation steps", async ({
@@ -120,6 +128,18 @@ test("phone layouts stay within the viewport and expose installation steps", asy
   for (const path of ["/", "/tools", "/workspace#merge-pdf", "/offline"]) {
     await page.goto(path);
     await expect(page.locator("header")).toBeVisible();
+    if (path === "/") {
+      await page.evaluate(() => document.fonts.ready);
+      await expect(
+        page.getByRole("button", { name: "Choose PDFs", exact: true }),
+      ).toBeInViewport({ ratio: 1 });
+      await expect(
+        page
+          .getByRole("main")
+          .getByRole("button", { name: "Install PDFForge" }),
+      ).toHaveCount(0);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    }
     expect(
       await page.evaluate(
         () =>
