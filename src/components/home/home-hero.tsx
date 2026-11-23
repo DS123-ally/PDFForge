@@ -139,7 +139,7 @@ export function HomeHero() {
 
       <div className="mx-auto max-w-3xl text-center sm:mt-6">
         <h1 className="text-[2rem] leading-9 font-semibold tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
-          Merge, organize and protect{" "}
+          Merge, organize, and protect{" "}
           <span className="block font-normal text-zinc-500 sm:mt-1">
             on your device.
           </span>
@@ -213,7 +213,7 @@ export function HomeHero() {
         <MergedDocument />
       </div>
 
-      <div className="mx-auto mt-3 flex max-w-2xl flex-wrap items-center justify-center gap-x-5 gap-y-1">
+      <div className="mx-auto mt-5 flex max-w-2xl flex-wrap items-center justify-center gap-3 sm:gap-4">
         <InstallPwaButton />
         <a
           className="focus-visible:outline-primary inline-flex min-h-11 items-center gap-1.5 rounded-sm text-sm font-medium text-zinc-600 hover:text-zinc-950 hover:underline focus-visible:outline-2"

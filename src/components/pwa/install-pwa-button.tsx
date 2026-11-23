@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
+import { buttonStyles } from "@/components/ui/button";
 
 const installLinkStyles =
   "focus-visible:outline-primary inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-zinc-600 hover:text-zinc-950 hover:underline focus-visible:outline-2";
@@ -33,7 +34,7 @@ export function InstallPwaButton() {
             showInstructions ? "home-install-instructions" : undefined
           }
           aria-expanded={showInstructions}
-          className={installLinkStyles}
+          className={buttonStyles("secondary", "lg")}
           onClick={() => void handleInstall()}
           type="button"
         >
