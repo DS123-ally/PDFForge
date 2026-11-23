@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { PageShell } from "@/components/layout/page-shell";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
 import { ProcessingCard } from "@/components/tools/processing-card";
 import { noIndex } from "@/config/site";
@@ -29,7 +30,7 @@ export default function MergeStatesPage() {
             UI reference
           </p>
           <h1 className="mt-3 text-4xl font-black tracking-tight">
-            Processing and complete states
+            <EditorialTitle>Processing and complete states</EditorialTitle>
           </h1>
           <div className="mt-10 grid gap-6 md:grid-cols-2">
             <ProcessingCard state={processingState} />

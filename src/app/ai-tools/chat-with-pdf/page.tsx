@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { ChatWithPdf } from "@/components/tools/chat-with-pdf";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 
 const path = "/ai-tools/chat-with-pdf";
 const title = "Chat with PDF using your own AI model";
@@ -46,7 +47,7 @@ export default function ChatWithPdfPage() {
           </span>
         </nav>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          Chat with PDF
+          <EditorialTitle>Chat with PDF</EditorialTitle>
         </h1>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-base">
           Ask questions about up to 10 PDFs and open the pages cited in each

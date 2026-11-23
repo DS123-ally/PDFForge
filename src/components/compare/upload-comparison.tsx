@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { buttonStyles } from "@/components/ui/button";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 import {
   comparisons,
   pdfForgeProcessing,
@@ -19,7 +20,7 @@ export function UploadComparisonPage({ page }: { page: UploadComparison }) {
             Comparison
           </p>
           <h1 className="mt-3 text-4xl font-black tracking-tight text-balance sm:text-5xl">
-            {page.title}
+            <EditorialTitle>{page.title}</EditorialTitle>
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-600">
             {page.intro}

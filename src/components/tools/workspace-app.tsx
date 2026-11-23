@@ -13,6 +13,7 @@ import {
   ToolIconBadge,
 } from "@/components/tools/tool-icon-badge";
 import { WorkspaceStudio } from "@/components/tools/workspace-studio";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 import {
   directoryGroups,
   getTool,
@@ -87,7 +88,7 @@ export function WorkspaceApp() {
           </div>
 
           <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
-            Your PDF workspace
+            <EditorialTitle>Your PDF workspace</EditorialTitle>
           </h1>
           <p className="max-w-2xl text-base leading-7 text-zinc-700">
             Start with the main tools or explore advanced tasks. All{" "}
@@ -216,7 +217,7 @@ export function WorkspaceApp() {
           </div>
 
           <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
-            {tool.title}
+            <EditorialTitle>{tool.title}</EditorialTitle>
           </h1>
           <p className="mt-1 max-w-2xl text-base leading-7 text-zinc-700">
             {tool.description}

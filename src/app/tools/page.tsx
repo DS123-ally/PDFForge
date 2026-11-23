@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { ToolDirectory } from "@/components/tools/tool-directory";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 import { mainTools, advancedTools } from "@/config/tools";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default function ToolsPage() {
             Private browser tools
           </p>
           <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
-            All PDF tools
+            <EditorialTitle>All PDF tools</EditorialTitle>
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-zinc-600">
             {mainTools.length} main tools for everyday tasks, plus{" "}

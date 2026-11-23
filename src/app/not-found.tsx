@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { buttonStyles } from "@/components/ui/button";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 import { noIndex } from "@/config/site";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default function NotFound() {
             404 error
           </p>
           <h1 className="mt-4 text-5xl font-black tracking-tight">
-            That page is missing
+            <EditorialTitle>That page is missing</EditorialTitle>
           </h1>
           <p className="mx-auto mt-4 max-w-lg leading-7 text-zinc-600">
             The page may have moved, or the tool may not be available yet.

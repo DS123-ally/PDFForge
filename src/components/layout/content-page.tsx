@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { PageShell } from "@/components/layout/page-shell";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 
 type ContentPageProps = {
   eyebrow: string;
@@ -23,7 +24,7 @@ export function ContentPage({
             {eyebrow}
           </p>
           <h1 className="mt-3 text-4xl font-black tracking-tight text-balance sm:text-5xl">
-            {title}
+            <EditorialTitle>{title}</EditorialTitle>
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-600">{intro}</p>
           <div className="mt-10 space-y-10 text-base leading-7 text-zinc-700">

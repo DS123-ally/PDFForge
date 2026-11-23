@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PageShell } from "@/components/layout/page-shell";
+import { EditorialTitle } from "@/components/ui/editorial-title";
 import { ToolSeoSections } from "@/components/tools/tool-seo-sections";
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
@@ -95,7 +96,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
               </li>
               <li aria-hidden="true">/</li>
               <li aria-current="page" className="font-semibold text-zinc-950">
-                {tool.title}
+                <EditorialTitle>{tool.title}</EditorialTitle>
               </li>
             </ol>
           </nav>

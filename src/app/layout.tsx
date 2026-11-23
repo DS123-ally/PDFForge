@@ -8,6 +8,7 @@ import "@fontsource/inter/600.css";
 import "@fontsource/inter/700.css";
 import "@fontsource/inter/800.css";
 import "@fontsource/inter/900.css";
+import "@fontsource/libre-caslon-text/400-italic.css";
 
 import { ExtensionGuard } from "@/components/privacy/extension-guard";
 import { PrivateMetrics } from "@/components/monitoring/private-metrics";
