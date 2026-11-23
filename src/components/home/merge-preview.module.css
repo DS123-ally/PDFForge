@@ -1,0 +1,153 @@
+.preview {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .preview {
+    display: block;
+    container-type: inline-size;
+    width: 100%;
+    max-width: 14.75rem;
+    justify-self: center;
+    align-self: start;
+    pointer-events: none;
+    user-select: none;
+  }
+}
+
+.papers {
+  position: relative;
+  height: 102cqw;
+  font-size: 5cqw;
+  color: #26262a;
+}
+
+.sheet {
+  position: absolute;
+  width: 68%;
+  padding: 1.25em;
+  aspect-ratio: 0.76;
+  overflow: hidden;
+  border: 1px solid #dedee2;
+  border-radius: 0.45em;
+  background: white;
+  box-shadow:
+    0 1px 2px #09090b0d,
+    0 14px 22px -12px #09090b38;
+}
+
+.letter {
+  top: -8%;
+  right: 2%;
+  transform: rotate(7deg);
+}
+
+.resume {
+  top: 27%;
+  left: 3%;
+  transform: rotate(-9deg);
+}
+
+.letterhead {
+  font: 600 0.66em/1.4 var(--font-mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.title {
+  display: block;
+  margin-top: 0.3em;
+  font-size: 1.8em;
+  line-height: 1;
+  letter-spacing: -0.065em;
+}
+
+.resume p,
+.letter p,
+.letter i {
+  margin-top: 0.7em;
+  font-size: 0.8em;
+}
+
+.resume p {
+  padding-bottom: 0.85em;
+  border-bottom: 2px solid var(--primary);
+  color: var(--primary);
+}
+
+.resume b {
+  display: block;
+  margin-top: 1em;
+  font-size: 0.8em;
+}
+
+.lines {
+  width: 100%;
+  height: 1.65em;
+  margin-top: 0.55em;
+  background:
+    linear-gradient(#d5d5d9, #d5d5d9) left top / 100% 1px,
+    linear-gradient(#d5d5d9, #d5d5d9) left center / 86% 1px,
+    linear-gradient(#d5d5d9, #d5d5d9) left bottom / 62% 1px;
+  background-repeat: no-repeat;
+}
+
+.letter i {
+  display: block;
+  font-family: Georgia, serif;
+}
+
+.packet {
+  top: 10%;
+  left: 12%;
+  width: 78%;
+  padding: 0;
+  transform: rotate(8deg);
+  box-shadow:
+    2px 3px white,
+    3px 4px #d7d7db,
+    5px 6px white,
+    6px 7px #d7d7db,
+    0 18px 28px -12px #09090b40;
+}
+
+.cover {
+  display: flex;
+  height: 55%;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 1.2em;
+  color: white;
+  background:
+    repeating-radial-gradient(
+      circle at 115% -25%,
+      transparent 0 1.15em,
+      #ffffff38 1.18em 1.24em,
+      transparent 1.27em 1.8em
+    ),
+    var(--primary);
+}
+
+.cover .title {
+  font-size: 1.95em;
+}
+
+.contents {
+  padding: 0.9em 1.25em;
+  font-size: 0.85em;
+}
+
+.contents > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.45em 0;
+  border-bottom: 1px solid #e4e4e7;
+}
+
+.filename {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.25em 1.25em;
+  font: 600 0.85em/1 var(--font-mono);
+}

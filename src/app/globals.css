@@ -110,19 +110,11 @@ textarea {
   outline-offset: 3px;
 }
 
-.reframe-grid-bg,
-.home-uploader::before,
-.home-uploader::after {
+.reframe-grid-bg {
   background-image:
     linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
   background-size: 32px 32px;
-}
-
-.home-uploader {
-  box-shadow:
-    0 10px 20px -12px rgb(39 39 42 / 20%),
-    0 22px 32px -18px color-mix(in srgb, var(--brand) 14%, transparent);
 }
 
 .home-tool-row-fade {
@@ -131,38 +123,6 @@ textarea {
     black calc(100% - 1.5rem),
     rgb(0 0 0 / 20%)
   );
-}
-
-.home-uploader::before,
-.home-uploader::after {
-  content: "";
-  position: absolute;
-  pointer-events: none;
-  inset-block: -2rem;
-  width: clamp(6rem, 16vw, 14rem);
-  background-position: 8px center;
-  mask-image: radial-gradient(
-    ellipse 100% 50% at left center,
-    black 20%,
-    transparent
-  );
-  opacity: 0.45;
-}
-
-.home-uploader::before {
-  right: 100%;
-  transform: scaleX(-1);
-}
-
-.home-uploader::after {
-  left: 100%;
-}
-
-@media (min-width: 40rem) {
-  .home-uploader::before,
-  .home-uploader::after {
-    opacity: 1;
-  }
 }
 
 .reframe-dot-bg {

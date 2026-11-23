@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ShieldCheck, UploadCloud } from "lucide-react";
+import { ChevronDown, FilePlus2, ShieldCheck, UploadCloud } from "lucide-react";
 import {
   type DragEvent,
   useEffect,
@@ -440,6 +440,27 @@ export function FileUploader({
     await addFiles(event.dataTransfer.files);
   }
 
+  const privacyNote = (
+    <div
+      className={cn(
+        "flex items-center gap-1.5",
+        tone === "soft"
+          ? "text-left text-xs leading-4 text-zinc-600"
+          : "mt-4 text-sm font-medium text-emerald-800",
+      )}
+      id={`${inputId}-privacy`}
+    >
+      <ShieldCheck
+        aria-hidden="true"
+        className={cn(
+          "size-3.5 shrink-0",
+          tone === "default" && "text-emerald-600",
+        )}
+      />
+      <span>Files stay on your device</span>
+    </div>
+  );
+
   return (
     <div className="w-full">
       <section
@@ -449,11 +470,12 @@ export function FileUploader({
         className={cn(
           "group relative cursor-pointer text-center transition-all duration-200",
           "rounded-2xl border-2 border-dashed p-6 sm:p-8",
+          tone === "soft" && "border px-3 py-6 sm:px-5 sm:py-7",
           dragActive
             ? "border-primary ring-primary/10 bg-red-50/50 ring-4"
-            : "border-border/90 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-50/80",
-          tone === "soft" &&
-            "border-zinc-200/90 bg-white hover:bg-zinc-50/40 max-sm:p-4",
+            : tone === "soft"
+              ? "border-zinc-300 bg-zinc-50/80 hover:border-zinc-400 hover:bg-zinc-50"
+              : "border-border/90 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-50/80",
         )}
         onClick={(e) => {
           if (!(e.target as Element).closest("button,input")) {
@@ -499,7 +521,7 @@ export function FileUploader({
           <span
             className={cn(
               "grid size-12 place-items-center rounded-2xl border border-zinc-200 bg-white text-zinc-900 shadow-2xs transition-transform group-hover:scale-105",
-              tone === "soft" && "max-sm:hidden",
+              tone === "soft" && "hidden",
             )}
           >
             <UploadCloud
@@ -512,31 +534,47 @@ export function FileUploader({
             id={`${inputId}-title`}
             className={cn(
               "mt-4 text-base font-semibold tracking-tight text-zinc-950",
-              tone === "soft" && "max-sm:mt-0",
+              tone === "soft" && "mt-0 text-xl tracking-[-0.04em] sm:text-2xl",
             )}
           >
             {pdfOnly
               ? multiple
-                ? "Drop PDF files here, or browse"
-                : "Drop your PDF file here, or browse"
+                ? "Drop PDF files here"
+                : "Drop your PDF file here"
               : multiple
-                ? "Drop files here, or browse"
-                : "Drop your file here, or browse"}
+                ? "Drop files here"
+                : "Drop your file here"}
+            {tone === "default" && ", or browse"}
           </h2>
 
           <p
-            className="mt-1 text-sm leading-6 text-zinc-700"
+            className={cn(
+              "mt-1 text-sm leading-6 text-zinc-700",
+              tone === "soft" && "text-xs text-zinc-600",
+            )}
             id={`${inputId}-helper`}
           >
-            {getHelperText(acceptedTypes)} • Up to{" "}
-            {formatFileSize(maxFileSizeBytes)}
+            {tone === "soft"
+              ? acceptedTypes.join(", ").toUpperCase()
+              : getHelperText(acceptedTypes)}{" "}
+            • Up to {formatFileSize(maxFileSizeBytes)}
             {multiple ? " per file" : ""}
           </p>
 
-          <div className="mt-4 flex max-w-full flex-col items-center gap-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3">
+          <div
+            className={
+              tone === "soft"
+                ? "mt-5 grid max-w-full grid-cols-[auto_minmax(0,auto)] items-center justify-center gap-x-3 gap-y-1 sm:gap-x-5"
+                : "mt-4 flex max-w-full flex-col items-center gap-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3"
+            }
+          >
             <Button
               aria-describedby={`${inputId}-helper`}
-              className="min-h-11 px-5 text-base"
+              className={cn(
+                "min-h-11 px-5 text-base",
+                tone === "soft" &&
+                  "min-h-12 rounded-xl px-3.5 font-semibold whitespace-nowrap sm:px-5",
+              )}
               disabled={isChecking}
               onClick={(e) => {
                 e.stopPropagation();
@@ -545,6 +583,9 @@ export function FileUploader({
               size="sm"
               type="button"
             >
+              {tone === "soft" && (
+                <FilePlus2 aria-hidden="true" className="size-4" />
+              )}
               {isChecking
                 ? "Checking files…"
                 : multiple
@@ -555,10 +596,15 @@ export function FileUploader({
                     ? "Choose PDF"
                     : "Choose file"}
             </Button>
+            {tone === "soft" && privacyNote}
             {(allowDirectorySelection ?? (multiple && pdfOnly)) &&
             supportsDirectoryPicker ? (
               <Button
-                className="min-h-11"
+                className={cn(
+                  "min-h-11",
+                  tone === "soft" &&
+                    "col-span-2 justify-self-center text-xs text-zinc-600 underline decoration-zinc-300 underline-offset-4",
+                )}
                 disabled={isChecking}
                 onClick={(event) => {
                   event.stopPropagation();
@@ -573,20 +619,14 @@ export function FileUploader({
             ) : null}
           </div>
 
-          <div
-            className="mt-4 flex items-center gap-1.5 text-sm font-medium text-emerald-800"
-            id={`${inputId}-privacy`}
-          >
-            <ShieldCheck
-              aria-hidden="true"
-              className="size-3.5 text-emerald-600"
-            />
-            <span>Files stay on your device</span>
-          </div>
+          {tone === "default" && privacyNote}
         </div>
       </section>
 
-      <div aria-live="polite" className="mt-5">
+      <div
+        aria-live="polite"
+        className={tone === "soft" ? "not-empty:mt-5" : "mt-5"}
+      >
         {checkMessage ? (
           <p className="mb-3 text-xs leading-5 text-zinc-600" role="status">
             {checkMessage}

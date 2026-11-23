@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { usePwaInstall } from "@/components/pwa/pwa-install-provider";
-import { buttonStyles } from "@/components/ui/button";
+
+const installLinkStyles =
+  "focus-visible:outline-primary inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-sm text-sm font-medium text-zinc-600 hover:text-zinc-950 hover:underline focus-visible:outline-2";
 
 export function InstallPwaButton() {
   const { install, installed, useChromeForInstall } = usePwaInstall();
@@ -21,10 +23,7 @@ export function InstallPwaButton() {
   return (
     <>
       {installed ? (
-        <Link
-          className={buttonStyles("secondary", "lg")}
-          href="/offline#install"
-        >
+        <Link className={installLinkStyles} href="/offline#install">
           <Smartphone aria-hidden="true" className="size-4" />
           <span>Offline setup</span>
         </Link>
@@ -34,7 +33,7 @@ export function InstallPwaButton() {
             showInstructions ? "home-install-instructions" : undefined
           }
           aria-expanded={showInstructions}
-          className={buttonStyles("secondary", "lg")}
+          className={installLinkStyles}
           onClick={() => void handleInstall()}
           type="button"
         >

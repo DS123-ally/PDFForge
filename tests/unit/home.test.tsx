@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -8,17 +8,24 @@ vi.mock("next/navigation", () => ({
 import Home from "@/app/page";
 
 describe("Home", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it("renders the privacy-first homepage message", () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
     render(<Home />);
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /merge, organize, and protect on your device/i,
+        name: /Merge, organize, and protect on your device/i,
       }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/protect your PDFs without uploading your documents/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Files stay on your device")).toBeInTheDocument();
   });
 });

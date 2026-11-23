@@ -130,14 +130,19 @@ test("phone layouts stay within the viewport and expose installation steps", asy
     await expect(page.locator("header")).toBeVisible();
     if (path === "/") {
       await page.evaluate(() => document.fonts.ready);
-      await expect(
-        page.getByRole("button", { name: "Choose PDFs", exact: true }),
-      ).toBeInViewport({ ratio: 1 });
-      await expect(
-        page
-          .getByRole("main")
-          .getByRole("button", { name: "Install PDFForge" }),
-      ).toHaveCount(0);
+      const picker = page.getByRole("button", {
+        name: "Choose PDFs",
+        exact: true,
+      });
+      const install = page
+        .getByRole("main")
+        .getByRole("button", { name: "Install PDFForge" });
+      await expect(picker).toBeInViewport({ ratio: 1 });
+      await expect(install).toBeVisible();
+      const pickerBox = (await picker.boundingBox())!;
+      expect((await install.boundingBox())!.y).toBeGreaterThanOrEqual(
+        pickerBox.y + pickerBox.height,
+      );
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     }
     expect(

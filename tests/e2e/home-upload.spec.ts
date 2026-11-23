@@ -103,7 +103,11 @@ for (const [label, slug] of [
     await expect(
       selector.getByRole("button", { name: label, exact: true }),
     ).toHaveAttribute("aria-pressed", "true");
-    await page.locator("#drop-files input[type=file]").setInputFiles({
+    const choosing = page.waitForEvent("filechooser");
+    await page.getByRole("button", { name: "Choose PDF", exact: true }).click();
+    await (
+      await choosing
+    ).setFiles({
       name: "selected.pdf",
       mimeType: "application/pdf",
       buffer: Buffer.from(await createPdfBytes({ pageCount: 2 })),
