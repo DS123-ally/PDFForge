@@ -106,7 +106,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
               <span className="inline-flex items-center gap-1.5 rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-semibold text-zinc-700">
                 {tool.category} tool
               </span>
-              <h1 className="mt-3 text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+              <h1 className="mt-3 text-3xl font-normal tracking-tight text-zinc-950 sm:text-4xl">
                 {tool.title}
               </h1>
               <p className="mt-2 max-w-3xl text-base leading-7 text-zinc-700">

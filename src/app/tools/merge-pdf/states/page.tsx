@@ -29,7 +29,7 @@ export default function MergeStatesPage() {
           <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
             UI reference
           </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight">
+          <h1 className="mt-3 text-4xl font-normal tracking-tight">
             <EditorialTitle>Processing and complete states</EditorialTitle>
           </h1>
           <div className="mt-10 grid gap-6 md:grid-cols-2">

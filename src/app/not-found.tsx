@@ -22,7 +22,7 @@ export default function NotFound() {
           <p className="text-sm font-bold tracking-widest text-red-600 uppercase">
             404 error
           </p>
-          <h1 className="mt-4 text-5xl font-black tracking-tight">
+          <h1 className="mt-4 text-5xl font-normal tracking-tight">
             <EditorialTitle>That page is missing</EditorialTitle>
           </h1>
           <p className="mx-auto mt-4 max-w-lg leading-7 text-zinc-600">

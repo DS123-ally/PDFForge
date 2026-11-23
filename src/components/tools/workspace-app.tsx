@@ -87,7 +87,7 @@ export function WorkspaceApp() {
             <span>Files stay on your device</span>
           </div>
 
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 sm:text-4xl">
+          <h1 className="text-3xl font-normal tracking-tight text-zinc-950 sm:text-4xl">
             <EditorialTitle>Your PDF workspace</EditorialTitle>
           </h1>
           <p className="max-w-2xl text-base leading-7 text-zinc-700">
@@ -216,7 +216,7 @@ export function WorkspaceApp() {
             <span className="font-semibold text-zinc-950">{tool.title}</span>
           </div>
 
-          <h1 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl">
+          <h1 className="mt-2 text-2xl font-normal tracking-tight text-zinc-950 sm:text-3xl">
             <EditorialTitle>{tool.title}</EditorialTitle>
           </h1>
           <p className="mt-1 max-w-2xl text-base leading-7 text-zinc-700">

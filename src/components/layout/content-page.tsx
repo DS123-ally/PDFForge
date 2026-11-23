@@ -23,7 +23,7 @@ export function ContentPage({
           <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
             {eyebrow}
           </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight text-balance sm:text-5xl">
+          <h1 className="mt-3 text-4xl font-normal tracking-tight text-balance sm:text-5xl">
             <EditorialTitle>{title}</EditorialTitle>
           </h1>
           <p className="mt-5 text-lg leading-8 text-zinc-600">{intro}</p>

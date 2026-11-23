@@ -24,7 +24,7 @@ export function SectionHeading({
         {eyebrow}
       </span>
       <h2
-        className="mt-4 text-3xl leading-[1.1] font-medium tracking-[-0.045em] text-balance text-zinc-950 sm:text-4xl md:text-5xl"
+        className="mt-4 text-3xl leading-[1.1] font-normal tracking-[-0.045em] text-balance text-zinc-950 sm:text-4xl md:text-5xl"
         id={id}
       >
         {titleLead}

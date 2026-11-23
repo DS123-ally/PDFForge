@@ -46,7 +46,7 @@ export default function ChatWithPdfPage() {
             Chat with PDF
           </span>
         </nav>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="mt-2 text-3xl font-normal tracking-tight sm:text-4xl">
           <EditorialTitle>Chat with PDF</EditorialTitle>
         </h1>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 sm:text-base">

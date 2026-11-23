@@ -22,7 +22,7 @@ export default function ToolsPage() {
           <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
             Private browser tools
           </p>
-          <h1 className="mt-3 text-4xl font-black tracking-tight sm:text-5xl">
+          <h1 className="mt-3 text-4xl font-normal tracking-tight sm:text-5xl">
             <EditorialTitle>All PDF tools</EditorialTitle>
           </h1>
           <p className="mt-4 max-w-2xl text-lg leading-8 text-zinc-600">

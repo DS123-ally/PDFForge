@@ -119,7 +119,7 @@ export default function AboutPage() {
                 Product guide
               </p>
               <h1
-                className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl"
+                className="mt-4 text-3xl font-normal tracking-tight text-zinc-950 sm:text-4xl"
                 id="about-title"
               >
                 <EditorialTitle>About PDFForge</EditorialTitle>
