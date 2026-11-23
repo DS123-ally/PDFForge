@@ -26,7 +26,7 @@ export default function MergeStatesPage() {
         id="main-content"
       >
         <div className="mx-auto max-w-6xl">
-          <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+          <p className="text-xs font-medium tracking-wide text-zinc-500">
             UI reference
           </p>
           <h1 className="mt-3 text-4xl font-normal tracking-tight">

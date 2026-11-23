@@ -9,14 +9,16 @@ export function EditorialTitle({
 }) {
   if (typeof children !== "string") return <>{children}</>;
 
-  const lastSpace = children.lastIndexOf(" ");
-  if (lastSpace < 0) return <>{children}</>;
+  const words = children.split(" ");
+  if (words.length < 3) return <>{children}</>;
+  const lead = words.slice(0, -2).join(" ");
+  const accent = words.slice(-2).join(" ");
 
   return (
     <>
-      {children.slice(0, lastSpace + 1)}
+      {lead}{" "}
       <span className={className ?? "font-editorial font-normal italic"}>
-        {children.slice(lastSpace + 1)}
+        {accent}
       </span>
     </>
   );

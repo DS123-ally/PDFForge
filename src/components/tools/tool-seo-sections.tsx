@@ -28,7 +28,7 @@ export function ToolSeoSections({
       <JsonLd data={buildToolJsonLd({ canonical, seo, tool })} nonce={nonce} />
 
       <GlassPanel>
-        <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+        <p className="text-xs font-medium tracking-wide text-zinc-500">
           How it works
         </p>
         <h2 className="mt-3 text-2xl font-bold text-zinc-950">
@@ -38,7 +38,7 @@ export function ToolSeoSections({
       </GlassPanel>
 
       <GlassPanel>
-        <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+        <p className="text-xs font-medium tracking-wide text-zinc-500">
           Guided steps
         </p>
         <h2 className="mt-3 text-2xl font-bold text-zinc-950">
@@ -63,7 +63,7 @@ export function ToolSeoSections({
 
       {privacy ? (
         <GlassPanel>
-          <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+          <p className="text-xs font-medium tracking-wide text-zinc-500">
             In this tab
           </p>
           <h2 className="mt-3 text-2xl font-bold text-zinc-950">
@@ -88,7 +88,7 @@ export function ToolSeoSections({
       ) : null}
 
       <GlassPanel>
-        <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+        <p className="text-xs font-medium tracking-wide text-zinc-500">
           Questions
         </p>
         <h2 className="mt-3 text-2xl font-bold text-zinc-950">
@@ -119,7 +119,7 @@ export function ToolSeoSections({
 
       {related.length > 0 ? (
         <GlassPanel>
-          <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+          <p className="text-xs font-medium tracking-wide text-zinc-500">
             Continue locally
           </p>
           <h2 className="mt-3 text-2xl font-bold text-zinc-950">

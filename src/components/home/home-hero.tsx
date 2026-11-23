@@ -138,7 +138,7 @@ export function HomeHero() {
       </div>
 
       <div className="mx-auto max-w-3xl text-center sm:mt-6">
-        <h1 className="text-[2rem] leading-9 font-semibold tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
+        <h1 className="text-[2rem] leading-9 font-normal tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
           Merge, organize, and protect{" "}
           <span className="font-editorial block font-normal text-zinc-500 italic sm:mt-1">
             on your device.

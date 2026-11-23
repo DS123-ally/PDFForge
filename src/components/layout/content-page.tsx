@@ -20,7 +20,7 @@ export function ContentPage({
     <PageShell>
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <article className="mx-auto max-w-3xl">
-          <p className="text-sm font-bold tracking-wide text-red-600 uppercase">
+          <p className="text-xs font-medium tracking-wide text-zinc-500">
             {eyebrow}
           </p>
           <h1 className="mt-3 text-4xl font-normal tracking-tight text-balance sm:text-5xl">
