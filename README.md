@@ -2,7 +2,7 @@
 
 # PDFForge
 
-**PDF tools that run on your device.**
+**PDF tools that run on your device.** 
 
 Merge, split, organize, convert, and prepare documents to share directly in your browser. PDFForge's standard tools process document content locally, with no document-upload API, account requirement, or server-side document database. Optional Chat with PDF sends selected text excerpts to the AI provider you choose.
 
@@ -380,7 +380,7 @@ Bug reports, documentation improvements, accessibility fixes, and small focused 
 
 Preserve local document processing. Changes that introduce document uploads, external processing, persistent document storage, or additional telemetry need corresponding privacy-design and test updates. Browser failures should be investigated rather than hidden by weakening the shared privacy audit.
 
-Created by [Dinesh Seervi](https://github.com/DS123-ally).
+Created by [Dinesh Seervi] (https://github.com/DS123-ally).
 
 ## License
 
