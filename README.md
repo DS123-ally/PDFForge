@@ -2,9 +2,9 @@
 
 # PDFForge
 
-**PDF tools that run on your device.** 
+**Merge, split, and work with PDFs right in your browser.**
 
-Merge, split, organize, convert, and prepare documents to share directly in your browser. PDFForge's standard tools process document content locally, with no document-upload API, account requirement, or server-side document database. Optional Chat with PDF sends selected text excerpts to the AI provider you choose.
+PDFForge keeps standard document processing on your device. Choose a tool, add your files, and download the result when it is ready. No account or document upload is required. Optional Chat with PDF sends selected text excerpts to the AI provider you choose.
 
 [Try PDFForge](https://pdf.thedinesh.tech/) · [Open workspace](https://pdf.thedinesh.tech/workspace) · [Browse tools](https://pdf.thedinesh.tech/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
 
@@ -13,7 +13,7 @@ The catalog includes **10 main tools** for everyday PDF work and **32 advanced t
 ## Contents
 
 - [Use PDFForge](#use-pdfforge)
-- [V1 tool catalog](#v1-tool-catalog)
+- [Tool catalog](#tool-catalog)
 - [PDF Workflows and batch processing](#pdf-workflows-and-batch-processing)
 - [Offline use and installation](#offline-use-and-installation)
 - [Privacy and monitoring](#privacy-and-monitoring)
@@ -41,7 +41,7 @@ Search also understands tasks such as **join PDFs**, **reduce size**, **JPG to P
 
 Selected documents are temporary. Reloading the page or switching tools does not restore your files or unfinished work.
 
-## V1 tool catalog
+## Tool catalog
 
 ### Main tools
 
