@@ -380,7 +380,7 @@ Bug reports, documentation improvements, accessibility fixes, and small focused 
 
 Preserve local document processing. Changes that introduce document uploads, external processing, persistent document storage, or additional telemetry need corresponding privacy-design and test updates. Browser failures should be investigated rather than hidden by weakening the shared privacy audit.
 
-Created by [Dinesh Seervi](https://github.com/DS123-ally).
+Created by [Dinesh Seervi] (https://github.com/DS123-ally).
 
 ## License
 
