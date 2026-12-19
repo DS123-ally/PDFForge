@@ -1,25 +1,9 @@
 import type { ReactNode } from "react";
 
-export function EditorialTitle({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  if (typeof children !== "string") return <>{children}</>;
-
-  const words = children.split(" ");
-  if (words.length < 3) return <>{children}</>;
-  const lead = words.slice(0, -2).join(" ");
-  const accent = words.slice(-2).join(" ");
-
+export function EditorialTitle({ children }: { children: ReactNode }) {
   return (
-    <>
-      {lead}{" "}
-      <span className={className ?? "font-editorial font-normal italic"}>
-        {accent}
-      </span>
-    </>
+    <span className="font-editorial block font-medium tracking-[-0.035em] text-balance">
+      {children}
+    </span>
   );
 }

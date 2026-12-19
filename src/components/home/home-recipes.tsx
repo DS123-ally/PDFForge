@@ -60,7 +60,7 @@ export function HomeRecipes() {
 
                   {/* Visual Step Sequence */}
                   <div className="mt-5 space-y-1.5 rounded-xl border border-zinc-100 bg-zinc-50/80 p-3">
-                    <p className="text-xs font-bold tracking-wider text-zinc-700 uppercase">
+                    <p className="text-sm font-semibold text-zinc-700">
                       Workflow steps
                     </p>
                     <ol className="space-y-1 text-sm text-zinc-700">
