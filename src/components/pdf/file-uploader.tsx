@@ -474,7 +474,7 @@ export function FileUploader({
           dragActive
             ? "border-primary ring-primary/10 bg-red-50/50 ring-4"
             : tone === "soft"
-              ? "border-zinc-300 bg-zinc-50/80 hover:border-zinc-400 hover:bg-zinc-50"
+              ? "bg-background hover:border-primary border-stone-300 hover:bg-red-50/50"
               : "border-border/90 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-50/80",
         )}
         onClick={(e) => {
@@ -550,7 +550,7 @@ export function FileUploader({
           <p
             className={cn(
               "mt-1 text-sm leading-6 text-zinc-700",
-              tone === "soft" && "text-xs text-zinc-600",
+              tone === "soft" && "text-sm text-zinc-600",
             )}
             id={`${inputId}-helper`}
           >

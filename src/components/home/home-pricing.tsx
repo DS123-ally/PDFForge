@@ -29,11 +29,11 @@ export function HomePricing() {
           </div>
 
           <h2
-            className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl"
+            className="font-editorial text-foreground mt-3 text-[clamp(2rem,4vw,3rem)] leading-[1.12] font-medium tracking-[-0.035em]"
             id="pricing-title"
           >
             Free to use today.
-            <span className="block text-zinc-400">No account needed.</span>
+            <span className="block text-zinc-600">No account needed.</span>
           </h2>
           <p className="mt-4 text-base leading-7 text-zinc-600">
             PDFForge processes documents in your browser and has no server-side
@@ -58,7 +58,7 @@ export function HomePricing() {
         <div className="border-border rounded-3xl border bg-white p-7 shadow-lg ring-1 ring-black/[0.03] sm:p-9">
           <div className="border-border/80 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
             <div>
-              <span className="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+              <span className="text-sm font-semibold text-zinc-600">
                 Current access
               </span>
               <h3 className="text-3xl font-bold tracking-tight text-zinc-950">
@@ -70,14 +70,14 @@ export function HomePricing() {
             </span>
           </div>
 
-          <p className="mt-5 text-xs text-zinc-500">
+          <p className="mt-5 text-sm text-zinc-600">
             Current browser-based document tools include:
           </p>
 
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {included.map((item) => (
               <li
-                className="flex items-start gap-2.5 text-xs font-medium text-zinc-800"
+                className="flex items-start gap-2.5 text-sm font-medium text-zinc-800"
                 key={item}
               >
                 <Check
@@ -91,7 +91,7 @@ export function HomePricing() {
 
           <div className="border-border/80 mt-8 flex flex-wrap items-center justify-between gap-2 border-t pt-6 text-xs text-zinc-500">
             <span>Client RAM based</span>
-            <span className="font-mono text-[11px] text-zinc-400">
+            <span className="font-mono text-xs text-zinc-600">
               WASM + AES-256 + PDF-LIB
             </span>
           </div>

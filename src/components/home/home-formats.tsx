@@ -32,7 +32,7 @@ export function HomeFormats() {
     >
       <h2
         id="formats-title"
-        className="text-xs font-semibold tracking-wider text-zinc-600 uppercase sm:col-span-2 sm:text-center"
+        className="text-sm font-semibold text-zinc-600 sm:col-span-2 sm:text-center"
       >
         Supported file formats
       </h2>

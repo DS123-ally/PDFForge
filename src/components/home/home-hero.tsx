@@ -121,13 +121,13 @@ export function HomeHero() {
   );
 
   return (
-    <section className="bg-background px-4 pt-8 pb-16 sm:px-8 sm:pt-16 sm:pb-20 lg:pt-20">
+    <section className="bg-background px-4 pt-8 pb-16 sm:px-8 sm:pt-12 sm:pb-20">
       <div className="hidden justify-center sm:flex">
         <Link
           className="group border-border/80 inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1 text-xs font-medium text-zinc-800 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs"
           href="/workspace"
         >
-          <span className="flex size-2 animate-pulse rounded-full bg-emerald-500" />
+          <span className="flex size-2 rounded-full bg-emerald-500" />
           <span className="text-zinc-600">Private Studio</span>
           <span className="text-zinc-300">•</span>
           <span className="font-semibold text-zinc-950">
@@ -137,12 +137,9 @@ export function HomeHero() {
         </Link>
       </div>
 
-      <div className="mx-auto max-w-3xl text-center sm:mt-6">
-        <h1 className="text-[2rem] leading-9 font-normal tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
-          Free PDF tools that run on your device.{" "}
-          <span className="font-editorial block font-normal text-zinc-500 italic sm:mt-1">
-            No uploads.
-          </span>
+      <div className="mx-auto max-w-4xl text-center sm:mt-6">
+        <h1 className="font-editorial text-foreground text-[clamp(2.375rem,6.1vw,4.5rem)] leading-[1.04] font-medium tracking-[-0.045em] text-balance">
+          Free PDF tools that run on your device. No uploads.
         </h1>
       </div>
 
@@ -173,7 +170,7 @@ export function HomeHero() {
                 <button
                   aria-pressed={activeTab === slug}
                   className={cn(
-                    "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 text-xs font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
+                    "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
                     activeTab === slug
                       ? "bg-foreground text-white"
                       : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950",
@@ -237,17 +234,17 @@ export function HomeHero() {
               const Icon = pillar.icon;
               return (
                 <div
-                  className="border-border/80 flex items-start gap-3.5 rounded-2xl border bg-white p-4"
+                  className="border-border flex items-start gap-3 border-t py-5"
                   key={pillar.label}
                 >
-                  <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-900">
+                  <div className="text-primary grid size-9 shrink-0 place-items-center rounded-xl bg-white">
                     <Icon className="size-4" />
                   </div>
                   <div>
                     <h3 className="text-sm font-semibold text-zinc-950">
                       {pillar.label}
                     </h3>
-                    <p className="mt-0.5 text-xs leading-5 text-zinc-500">
+                    <p className="mt-1 text-sm leading-5 text-zinc-600">
                       {pillar.desc}
                     </p>
                   </div>
