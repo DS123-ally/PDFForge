@@ -21,6 +21,7 @@ const footerGroups = [
       { href: "/workspace", label: "Workspace" },
       { href: "/tools", label: `All tools (${tools.length})` },
       { href: "/workspace#private-recipes", label: "PDF Workflows" },
+      { href: "/guides", label: "PDF guides" },
       { href: "/about", label: "How it works" },
       { href: "/offline", label: "Install & offline use" },
     ],

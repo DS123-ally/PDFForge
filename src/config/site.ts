@@ -1,5 +1,6 @@
 import { comparisons } from "@/config/comparisons";
 import { env } from "@/config/env";
+import { guides } from "@/config/guides";
 import { industries } from "@/config/industries";
 import { tools } from "@/config/tools";
 
@@ -24,6 +25,8 @@ export const indexablePaths = [
   "/privacy",
   "/ai-tools/chat-with-pdf",
   "/about",
+  "/guides",
+  ...guides.map((guide) => `/guides/${guide.slug}`),
   ...comparisons.map((page) => `/compare/${page.slug}`),
   ...industries.map((page) => `/for/${page.slug}`),
   ...tools.map((tool) => `/tools/${tool.slug}`),

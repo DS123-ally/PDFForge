@@ -5,12 +5,16 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+}));
+
 import Home from "@/app/page";
 
 describe("Home", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it("renders the privacy-first homepage message", () => {
+  it("renders the privacy-first homepage message", async () => {
     vi.stubGlobal(
       "IntersectionObserver",
       class {
@@ -18,12 +22,12 @@ describe("Home", () => {
         disconnect() {}
       },
     );
-    render(<Home />);
+    render(await Home());
 
     expect(
       screen.getByRole("heading", {
         level: 1,
-        name: /Merge, organize, and protect on your device/i,
+        name: /Free PDF tools that run on your device\. No uploads\./i,
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Files stay on your device")).toBeInTheDocument();

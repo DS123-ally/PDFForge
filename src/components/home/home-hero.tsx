@@ -139,9 +139,9 @@ export function HomeHero() {
 
       <div className="mx-auto max-w-3xl text-center sm:mt-6">
         <h1 className="text-[2rem] leading-9 font-normal tracking-[-0.035em] text-balance text-zinc-950 sm:text-6xl sm:leading-[1.05] md:text-7xl">
-          Merge, organize, and protect{" "}
+          Free PDF tools that run on your device.{" "}
           <span className="font-editorial block font-normal text-zinc-500 italic sm:mt-1">
-            on your device.
+            No uploads.
           </span>
         </h1>
       </div>
@@ -225,29 +225,34 @@ export function HomeHero() {
       </div>
 
       <div className="mx-auto max-w-6xl">
-        <div className="mt-12 grid gap-3 sm:mt-16 sm:grid-cols-2 lg:grid-cols-4">
-          {trustPillars.map((pillar) => {
-            const Icon = pillar.icon;
-            return (
-              <div
-                className="border-border/80 flex items-start gap-3.5 rounded-2xl border bg-white p-4"
-                key={pillar.label}
-              >
-                <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-900">
-                  <Icon className="size-4" />
+        <section aria-labelledby="trust-pillars-title" className="mt-12 sm:mt-16">
+          <h2 className="sr-only" id="trust-pillars-title">
+            Core privacy and performance guarantees
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {trustPillars.map((pillar) => {
+              const Icon = pillar.icon;
+              return (
+                <div
+                  className="border-border/80 flex items-start gap-3.5 rounded-2xl border bg-white p-4"
+                  key={pillar.label}
+                >
+                  <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-zinc-100 text-zinc-900">
+                    <Icon className="size-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-zinc-950">
+                      {pillar.label}
+                    </h3>
+                    <p className="mt-0.5 text-xs leading-5 text-zinc-500">
+                      {pillar.desc}
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-zinc-950">
-                    {pillar.label}
-                  </h3>
-                  <p className="mt-0.5 text-xs leading-5 text-zinc-500">
-                    {pillar.desc}
-                  </p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </section>
 
         <HomeFormats />
       </div>

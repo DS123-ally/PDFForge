@@ -8,9 +8,10 @@ import { EditorialTitle } from "@/components/ui/editorial-title";
 import { ToolSeoSections } from "@/components/tools/tool-seo-sections";
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
-import { absoluteUrl, noIndex } from "@/config/site";
+import { noIndex } from "@/config/site";
 import { getTool, tools } from "@/config/tools";
 import { getToolSeo } from "@/config/tool-seo";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
 type ToolPageProps = {
   params: Promise<{ tool: string }>;
@@ -31,25 +32,11 @@ export async function generateMetadata({
     return { robots: noIndex };
   }
 
-  const url = absoluteUrl(`/tools/${tool.slug}`);
-
-  return {
+  return createPageMetadata({
     title: seo.pageTitle,
     description: seo.metaDescription,
-    alternates: { canonical: url },
-    openGraph: {
-      title: seo.pageTitle,
-      description: seo.metaDescription,
-      url,
-      siteName: "PDFForge",
-      type: "website",
-    },
-    twitter: {
-      card: "summary",
-      title: seo.pageTitle,
-      description: seo.metaDescription,
-    },
-  };
+    path: `/tools/${tool.slug}`,
+  });
 }
 
 export default async function ToolPage({ params }: ToolPageProps) {
@@ -91,7 +78,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
                   className="hover:text-primary transition-colors"
                   href="/tools"
                 >
-                  {tool.category}
+                  Tools
                 </Link>
               </li>
               <li aria-hidden="true">/</li>

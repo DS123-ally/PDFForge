@@ -1,4 +1,5 @@
-const DEFAULT_SITE_URL = "http://localhost:3000";
+const DEFAULT_DEV_SITE_URL = "http://localhost:3000";
+const DEFAULT_PROD_SITE_URL = "https://pdfforge.cv";
 
 function vercelOrigin(): string | undefined {
   const production = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
@@ -15,7 +16,11 @@ function vercelOrigin(): string | undefined {
 }
 
 function readPublicUrl(value: string | undefined): URL {
-  const candidate = value?.trim() || vercelOrigin() || DEFAULT_SITE_URL;
+  const defaultUrl =
+    process.env.NODE_ENV === "production"
+      ? DEFAULT_PROD_SITE_URL
+      : DEFAULT_DEV_SITE_URL;
+  const candidate = value?.trim() || vercelOrigin() || defaultUrl;
 
   try {
     const url = new URL(candidate);

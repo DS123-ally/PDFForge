@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { countGuideWords, guides } from "@/config/guides";
 import { indexablePaths } from "@/config/site";
 import { tools } from "@/config/tools";
 import {
@@ -9,7 +10,12 @@ import {
   toolSeo,
 } from "@/config/tool-seo";
 import { getToolHref, getWorkspaceHref } from "@/lib/privacy/tool-location";
-import { buildToolJsonLd, serializeJsonLd } from "@/lib/seo/json-ld";
+import {
+  buildGuideJsonLd,
+  buildHomeJsonLd,
+  buildToolJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo/json-ld";
 
 describe("tool SEO coverage", () => {
   it("covers every completed tool with unique copy", () => {
@@ -45,6 +51,10 @@ describe("indexable routes", () => {
     expect(indexablePaths).toContain("/for/ca-firms");
     expect(indexablePaths).toContain("/for/law-firms");
     expect(indexablePaths).toContain("/for/hr");
+    expect(indexablePaths).toContain("/guides");
+    for (const guide of guides) {
+      expect(indexablePaths).toContain(`/guides/${guide.slug}`);
+    }
     expect(indexablePaths).not.toContain("/workspace");
     expect(indexablePaths).not.toContain("/offline");
     expect(indexablePaths).not.toContain("/health");
@@ -80,5 +90,93 @@ describe("structured data", () => {
     expect(serializeJsonLd({ html: "</script>" })).toContain("\\u003c/script>");
     expect(getToolHref("merge-pdf")).toBe("/tools/merge-pdf");
     expect(getWorkspaceHref("merge-pdf")).toBe("/workspace#merge-pdf");
+  });
+
+  it("produces valid JSON-LD for the homepage without review or aggregateRating", () => {
+    const serialized = serializeJsonLd(buildHomeJsonLd());
+    const parsed = JSON.parse(serialized) as {
+      "@context": string;
+      "@graph": Array<Record<string, unknown>>;
+    };
+
+    expect(parsed["@context"]).toBe("https://schema.org");
+    const types = parsed["@graph"].map((node) => node["@type"]);
+    expect(types).toContain("Organization");
+    expect(types).toContain("WebSite");
+    expect(types).toContain("WebApplication");
+    expect(serialized).not.toContain("aggregateRating");
+    expect(serialized).not.toContain('"review"');
+  });
+
+  it("produces valid JSON-LD for all 42 tools with matching FAQs and browserRequirements", () => {
+    for (const tool of tools) {
+      const seo = getToolSeo(tool.slug);
+      expect(seo).toBeDefined();
+      if (!seo) continue;
+
+      const serialized = serializeJsonLd(
+        buildToolJsonLd({
+          canonical: `https://pdfforge.cv/tools/${tool.slug}`,
+          seo,
+          tool,
+        }),
+      );
+      const parsed = JSON.parse(serialized) as {
+        "@context": string;
+        "@graph": Array<Record<string, unknown>>;
+      };
+
+      expect(parsed["@context"]).toBe("https://schema.org");
+      const webApp = parsed["@graph"].find(
+        (node) => node["@type"] === "WebApplication",
+      );
+      expect(webApp).toBeDefined();
+      expect(webApp?.applicationCategory).toBe("UtilitiesApplication");
+      expect(webApp?.operatingSystem).toBe("Any");
+      expect(typeof webApp?.browserRequirements).toBe("string");
+      expect((webApp?.offers as Record<string, unknown>)?.price).toBe("0");
+
+      const faqPage = parsed["@graph"].find(
+        (node) => node["@type"] === "FAQPage",
+      );
+      const mainEntity = faqPage?.mainEntity as Array<{
+        name: string;
+        acceptedAnswer: { text: string };
+      }>;
+      expect(mainEntity).toHaveLength(seo.faqs.length);
+      for (let i = 0; i < seo.faqs.length; i++) {
+        expect(mainEntity[i].name).toBe(seo.faqs[i].question);
+        expect(mainEntity[i].acceptedAnswer.text).toBe(seo.faqs[i].answer);
+      }
+
+      expect(serialized).not.toContain("aggregateRating");
+      expect(serialized).not.toContain('"review"');
+    }
+  });
+
+  it("includes 3 guides with 800+ words and valid Article/FAQPage JSON-LD", () => {
+    expect(guides).toHaveLength(3);
+
+    for (const guide of guides) {
+      expect(countGuideWords(guide)).toBeGreaterThanOrEqual(800);
+      expect(guide.faqs.length).toBeGreaterThanOrEqual(3);
+
+      const serialized = serializeJsonLd(
+        buildGuideJsonLd({
+          canonical: `https://pdfforge.cv/guides/${guide.slug}`,
+          guide,
+        }),
+      );
+      const parsed = JSON.parse(serialized) as {
+        "@context": string;
+        "@graph": Array<Record<string, unknown>>;
+      };
+
+      expect(parsed["@context"]).toBe("https://schema.org");
+      const types = parsed["@graph"].map((node) => node["@type"]);
+      expect(types).toContain("Article");
+      expect(types).toContain("BreadcrumbList");
+      expect(types).toContain("FAQPage");
+    }
   });
 });

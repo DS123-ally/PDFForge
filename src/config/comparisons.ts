@@ -3,6 +3,7 @@ export const pdfForgeProcessing = "processed in the browser";
 export type UploadComparison = {
   checked: string;
   description: string;
+  h1: string;
   intro: string;
   note: string;
   product: string;
@@ -16,9 +17,10 @@ export const comparisons: readonly UploadComparison[] = [
   {
     slug: "ilovepdf",
     product: "iLovePDF",
-    title: "PDFForge vs iLovePDF",
+    title: "Free iLovePDF Alternative Without File Uploads",
+    h1: "Private iLovePDF Alternative — PDFForge vs iLovePDF",
     description:
-      "What iLovePDF uploads when you use its web tools, and what PDFForge keeps in the browser.",
+      "Looking for a private iLovePDF alternative? Compare what iLovePDF uploads to servers vs PDFForge's 42 browser-based PDF tools with zero uploads.",
     intro:
       "iLovePDF’s web tools take the file onto iLovePDF servers to do the work. PDFForge runs the same kind of task in this browser.",
     checked: "10 October 2026",
@@ -72,9 +74,10 @@ export const comparisons: readonly UploadComparison[] = [
   {
     slug: "smallpdf",
     product: "Smallpdf",
-    title: "PDFForge vs Smallpdf",
+    title: "Free Smallpdf Alternative Without File Uploads",
+    h1: "Private Smallpdf Alternative — PDFForge vs Smallpdf",
     description:
-      "What Smallpdf’s website tools upload, and what PDFForge keeps in the browser.",
+      "Compare Smallpdf's server uploads and file retention against PDFForge's free browser PDF tools—process, merge, and redact PDFs locally without uploads.",
     intro:
       "Smallpdf’s privacy notice says its PDF services upload the file you provide. PDFForge does that work in this browser. This page is about the Smallpdf website, not a different site with a similar name.",
     checked: "10 October 2026",
@@ -124,9 +127,10 @@ export const comparisons: readonly UploadComparison[] = [
   {
     slug: "adobe",
     product: "Adobe Acrobat online",
-    title: "PDFForge vs Adobe Acrobat online",
+    title: "Free Adobe Acrobat Online Alternative (No Upload)",
+    h1: "Adobe Acrobat Online Alternative — PDFForge vs Adobe",
     description:
-      "What Adobe Acrobat online uploads to Adobe cloud storage, and what PDFForge keeps in the browser.",
+      "Compare Adobe Acrobat online cloud uploads with PDFForge's local browser PDF tools—merge, edit, redact, and protect PDFs free without an account.",
     intro:
       "Adobe’s Acrobat online FAQ says those browser tools upload your file to Adobe cloud storage. PDFForge runs the task in this browser. Acrobat desktop, which can edit a file on the computer where it is installed, is a different product and is not in this table.",
     checked: "10 October 2026",

@@ -1,9 +1,8 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { LocalQueueStatus } from "@/components/tools/local-job-controls";
-import { ComparePdfWorkspace } from "@/components/tools/compare-pdf-workspace";
-import { AnnotatePdfWorkspace } from "@/components/tools/annotate-pdf-workspace";
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import {
@@ -13,38 +12,206 @@ import {
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
 import { DownloadResultCard } from "@/components/tools/download-result-card";
-import { EditPrivacyWorkspace } from "@/components/tools/edit-privacy-workspace";
-import { FindRedactWorkspace } from "@/components/tools/find-redact-workspace";
-import { ImagesToPdfWorkspace } from "@/components/tools/images-to-pdf-workspace";
 import { MobileActionBar } from "@/components/tools/mobile-action-bar";
-import { OrganizePdfWorkspace } from "@/components/tools/organize-pdf-workspace";
-import { BookmarkWorkspace } from "@/components/tools/bookmark-workspace";
-import { FillFormWorkspace } from "@/components/tools/fill-form-workspace";
-import { IdCardSheetWorkspace } from "@/components/tools/id-card-sheet-workspace";
-import { DocumentPacketWorkspace } from "@/components/tools/document-packet-workspace";
-import { PrintReadinessWorkspace } from "@/components/tools/print-readiness-workspace";
-import { CompressPdfWorkspace } from "@/components/tools/compress-pdf-workspace";
-import { CropPdfWorkspace } from "@/components/tools/crop-pdf-workspace";
-import { RepairPdfWorkspace } from "@/components/tools/repair-pdf-workspace";
-import { ConvertDocumentWorkspace } from "@/components/tools/convert-document-workspace";
-import { SourceToPdfWorkspace } from "@/components/tools/source-to-pdf-workspace";
-import { PdfToImagesWorkspace } from "@/components/tools/pdf-to-images-workspace";
-import { PrivacyInspectorWorkspace } from "@/components/tools/privacy-inspector-workspace";
-import { PrivacyRiskScannerWorkspace } from "@/components/tools/privacy-risk-scanner-workspace";
 import { ProcessingCard } from "@/components/tools/processing-card";
-import { RecipeWorkspace } from "@/components/tools/recipe-workspace";
-import { ScanDocumentWorkspace } from "@/components/tools/scan-document-workspace";
-import { DocumentIntegrityWorkspace } from "@/components/tools/document-integrity-workspace";
-import { GstInvoiceWorkspace } from "@/components/tools/gst-invoice-workspace";
-import { RedactPdfWorkspace } from "@/components/tools/redact-pdf-workspace";
-import { SecurityWorkspace } from "@/components/tools/security-workspace";
-import { SplitPdfWorkspace } from "@/components/tools/split-pdf-workspace";
 import { Button } from "@/components/ui/button";
 import type { ToolDefinition } from "@/config/tools";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
 import { createDownload } from "@/lib/files/create-download";
 import { createOutputName } from "@/lib/files/create-output-name";
 import { rememberTool } from "@/lib/tools/recent-tools";
+
+function WorkspaceLoading() {
+  return (
+    <div
+      aria-busy="true"
+      className="min-h-48 animate-pulse rounded-2xl border border-zinc-200 bg-zinc-50/70 p-6"
+    />
+  );
+}
+
+const ComparePdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/compare-pdf-workspace").then(
+      (m) => m.ComparePdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const AnnotatePdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/annotate-pdf-workspace").then(
+      (m) => m.AnnotatePdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const EditPrivacyWorkspace = dynamic(
+  () =>
+    import("@/components/tools/edit-privacy-workspace").then(
+      (m) => m.EditPrivacyWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const FindRedactWorkspace = dynamic(
+  () =>
+    import("@/components/tools/find-redact-workspace").then(
+      (m) => m.FindRedactWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const ImagesToPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/images-to-pdf-workspace").then(
+      (m) => m.ImagesToPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const OrganizePdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/organize-pdf-workspace").then(
+      (m) => m.OrganizePdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const BookmarkWorkspace = dynamic(
+  () =>
+    import("@/components/tools/bookmark-workspace").then(
+      (m) => m.BookmarkWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const FillFormWorkspace = dynamic(
+  () =>
+    import("@/components/tools/fill-form-workspace").then(
+      (m) => m.FillFormWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const IdCardSheetWorkspace = dynamic(
+  () =>
+    import("@/components/tools/id-card-sheet-workspace").then(
+      (m) => m.IdCardSheetWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const DocumentPacketWorkspace = dynamic(
+  () =>
+    import("@/components/tools/document-packet-workspace").then(
+      (m) => m.DocumentPacketWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const PrintReadinessWorkspace = dynamic(
+  () =>
+    import("@/components/tools/print-readiness-workspace").then(
+      (m) => m.PrintReadinessWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const CompressPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/compress-pdf-workspace").then(
+      (m) => m.CompressPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const CropPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/crop-pdf-workspace").then(
+      (m) => m.CropPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const RepairPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/repair-pdf-workspace").then(
+      (m) => m.RepairPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const ConvertDocumentWorkspace = dynamic(
+  () =>
+    import("@/components/tools/convert-document-workspace").then(
+      (m) => m.ConvertDocumentWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const SourceToPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/source-to-pdf-workspace").then(
+      (m) => m.SourceToPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const PdfToImagesWorkspace = dynamic(
+  () =>
+    import("@/components/tools/pdf-to-images-workspace").then(
+      (m) => m.PdfToImagesWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const PrivacyInspectorWorkspace = dynamic(
+  () =>
+    import("@/components/tools/privacy-inspector-workspace").then(
+      (m) => m.PrivacyInspectorWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const PrivacyRiskScannerWorkspace = dynamic(
+  () =>
+    import("@/components/tools/privacy-risk-scanner-workspace").then(
+      (m) => m.PrivacyRiskScannerWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const RecipeWorkspace = dynamic(
+  () =>
+    import("@/components/tools/recipe-workspace").then(
+      (m) => m.RecipeWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const ScanDocumentWorkspace = dynamic(
+  () =>
+    import("@/components/tools/scan-document-workspace").then(
+      (m) => m.ScanDocumentWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const DocumentIntegrityWorkspace = dynamic(
+  () =>
+    import("@/components/tools/document-integrity-workspace").then(
+      (m) => m.DocumentIntegrityWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const GstInvoiceWorkspace = dynamic(
+  () =>
+    import("@/components/tools/gst-invoice-workspace").then(
+      (m) => m.GstInvoiceWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const RedactPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/redact-pdf-workspace").then(
+      (m) => m.RedactPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const SecurityWorkspace = dynamic(
+  () =>
+    import("@/components/tools/security-workspace").then(
+      (m) => m.SecurityWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
+const SplitPdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/split-pdf-workspace").then(
+      (m) => m.SplitPdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
 
 export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
   useEffect(() => {

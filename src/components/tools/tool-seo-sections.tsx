@@ -10,6 +10,87 @@ import type { ToolSeoContent } from "@/config/tool-seo";
 import { getRelatedTools } from "@/config/tool-seo";
 import { buildToolJsonLd } from "@/lib/seo/json-ld";
 
+type ContextualLink = {
+  href: string;
+  label: string;
+};
+
+function getContextualGuideLinks(slug: string): ContextualLink[] {
+  const links: ContextualLink[] = [];
+
+  if (
+    [
+      "redact-pdf",
+      "find-redact-pii",
+      "privacy-risk-scanner",
+      "privacy-inspector",
+      "remove-metadata",
+      "password-protect-pdf",
+      "document-packet",
+      "compare-pdf",
+    ].includes(slug)
+  ) {
+    links.push(
+      { href: "/for/law-firms", label: "PDF workflows for law firms" },
+      { href: "/for/hr", label: "PDF workflows for HR teams" },
+    );
+  }
+
+  if (
+    [
+      "gst-invoice",
+      "id-card-sheet",
+      "fill-pdf-forms",
+      "pdf-to-excel",
+      "excel-to-pdf",
+      "merge-pdf",
+      "compress-pdf",
+      "split-pdf",
+    ].includes(slug)
+  ) {
+    links.push({ href: "/for/ca-firms", label: "PDF workflows for CA firms" });
+  }
+
+  if (
+    [
+      "merge-pdf",
+      "compress-pdf",
+      "split-pdf",
+      "organize-pdf",
+      "pdf-to-word",
+      "word-to-pdf",
+    ].includes(slug)
+  ) {
+    links.push(
+      {
+        href: "/compare/ilovepdf",
+        label: "Compare PDFForge vs iLovePDF (no upload)",
+      },
+      {
+        href: "/compare/smallpdf",
+        label: "Compare PDFForge vs Smallpdf (local processing)",
+      },
+    );
+  } else if (
+    [
+      "redact-pdf",
+      "find-redact-pii",
+      "privacy-risk-scanner",
+      "remove-metadata",
+      "password-protect-pdf",
+      "fill-pdf-forms",
+      "annotate-pdf",
+    ].includes(slug)
+  ) {
+    links.push({
+      href: "/compare/adobe",
+      label: "Compare PDFForge vs Adobe Acrobat online",
+    });
+  }
+
+  return links;
+}
+
 export function ToolSeoSections({
   nonce,
   seo,
@@ -22,6 +103,7 @@ export function ToolSeoSections({
   const related = getRelatedTools(tool.slug);
   const privacy = getToolPrivacy(tool.slug);
   const canonical = absoluteUrl(`/tools/${tool.slug}`);
+  const guideLinks = getContextualGuideLinks(tool.slug);
 
   return (
     <div className="mt-12 space-y-8 text-base leading-7 text-zinc-700">
@@ -143,9 +225,28 @@ export function ToolSeoSections({
               className="font-semibold text-red-700 hover:underline"
               href="/tools"
             >
-              Browse all tools
+              Browse all 42 local PDF tools
             </Link>
           </p>
+          {guideLinks.length > 0 ? (
+            <div className="mt-5 border-t border-white/60 pt-5">
+              <h3 className="text-sm font-semibold text-zinc-900">
+                Team guides and zero-upload comparisons
+              </h3>
+              <ul className="mt-2.5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                {guideLinks.map((guide) => (
+                  <li key={guide.href}>
+                    <Link
+                      className="font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-red-700 hover:decoration-red-300"
+                      href={guide.href}
+                    >
+                      {guide.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
         </GlassPanel>
       ) : null}
     </div>

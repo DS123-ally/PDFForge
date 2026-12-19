@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.0.100"],
   ...(process.env.VERCEL ? {} : { output: "standalone" }),
   poweredByHeader: false,
+  trailingSlash: false,
+  images: {
+    formats: ["image/avif", "image/webp"],
+  },
+  redirects: async () => [
+    {
+      source: "/:path*",
+      has: [{ type: "host", value: "www.pdfforge.cv" }],
+      destination: "https://pdfforge.cv/:path*",
+      permanent: true,
+    },
+  ],
   headers: async () => [
     {
       source: "/:path*",

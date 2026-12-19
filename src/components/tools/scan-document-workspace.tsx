@@ -640,7 +640,9 @@ export function ScanDocumentWorkspace() {
                   <img
                     alt={`Scanned page ${index + 1}`}
                     className="aspect-[3/4] w-full object-cover"
+                    height={400}
                     src={page.previewUrl}
+                    width={300}
                   />
                   <button
                     className="absolute top-2 right-2 grid size-11 place-items-center rounded-full bg-white/90 text-zinc-800"
@@ -798,8 +800,10 @@ function CropEditor({
         <img
           alt="Captured page"
           className="max-h-[70vh] w-full object-contain"
+          height={crop.image.height}
           ref={imageRef}
           src={crop.previewUrl}
+          width={crop.image.width}
         />
         <QuadOverlay
           height={crop.image.height}

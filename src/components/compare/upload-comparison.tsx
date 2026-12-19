@@ -20,7 +20,7 @@ export function UploadComparisonPage({ page }: { page: UploadComparison }) {
             Comparison
           </p>
           <h1 className="mt-3 text-4xl font-normal tracking-tight text-balance sm:text-5xl">
-            <EditorialTitle>{page.title}</EditorialTitle>
+            <EditorialTitle>{page.h1}</EditorialTitle>
           </h1>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-600">
             {page.intro}

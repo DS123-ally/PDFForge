@@ -3,8 +3,9 @@ import { notFound } from "next/navigation";
 
 import { IndustryLanding } from "@/components/industry/industry-page";
 import { getIndustry, industries } from "@/config/industries";
-import { absoluteUrl, noIndex } from "@/config/site";
+import { noIndex } from "@/config/site";
 import { getRecipePreset } from "@/lib/recipes/recipe";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
 type IndustryRouteProps = {
   params: Promise<{ audience: string }>;
@@ -24,20 +25,11 @@ export async function generateMetadata({
     return { robots: noIndex };
   }
 
-  const url = absoluteUrl(`/for/${page.slug}`);
-
-  return {
+  return createPageMetadata({
     title: page.title,
     description: page.description,
-    alternates: { canonical: url },
-    openGraph: {
-      title: page.title,
-      description: page.description,
-      url,
-      siteName: "PDFForge",
-      type: "website",
-    },
-  };
+    path: `/for/${page.slug}`,
+  });
 }
 
 export default async function IndustryRoute({ params }: IndustryRouteProps) {

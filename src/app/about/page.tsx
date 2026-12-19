@@ -4,13 +4,14 @@ import { ArrowRight, FileText } from "lucide-react";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { EditorialTitle } from "@/components/ui/editorial-title";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "About PDFForge — Product guide",
+export const metadata: Metadata = createPageMetadata({
+  title: "About PDFForge: Free Local PDF Toolkit Guide",
   description:
-    "A guide to PDFForge: PDF tools, local document processing, optional AI chat, supported browsers, offline use, and practical limitations.",
-  alternates: { canonical: "/about" },
-};
+    "Learn how PDFForge runs 42 PDF tools locally in your browser with WASM and pdf-lib, supports offline use, and keeps your documents off servers.",
+  path: "/about",
+});
 
 const sections = [
   { id: "overview", title: "Overview" },

@@ -424,7 +424,9 @@ function SellerFields({
             <img
               alt=""
               className="max-h-20 max-w-24 object-contain"
+              height={80}
               src={logoUrl}
+              width={96}
             />
           ) : (
             <>
@@ -901,7 +903,13 @@ function InvoicePreview({
           <div className="flex gap-3">
             {logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img alt="" className="size-12 object-contain" src={logoUrl} />
+              <img
+                alt=""
+                className="size-12 object-contain"
+                height={48}
+                src={logoUrl}
+                width={48}
+              />
             ) : null}
             <div>
               <p className="text-xs font-bold tracking-wide text-red-700 uppercase">

@@ -36,7 +36,7 @@ test("shows the responsive PDFForge homepage", async ({ page }) => {
   await expect(
     page.getByRole("heading", {
       level: 1,
-      name: /merge, organize, and protect on your device/i,
+      name: /free pdf tools that run on your device\. no uploads\./i,
     }),
   ).toBeVisible();
   await expect(
