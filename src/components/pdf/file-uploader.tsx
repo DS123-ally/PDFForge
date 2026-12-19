@@ -445,7 +445,7 @@ export function FileUploader({
       className={cn(
         "flex items-center gap-1.5",
         tone === "soft"
-          ? "text-left text-xs leading-4 text-zinc-600"
+          ? "justify-center text-center text-xs leading-4 text-zinc-600"
           : "mt-4 text-sm font-medium text-emerald-800",
       )}
       id={`${inputId}-privacy`}
@@ -564,16 +564,16 @@ export function FileUploader({
           <div
             className={
               tone === "soft"
-                ? "mt-5 grid max-w-full grid-cols-[auto_minmax(0,auto)] items-center justify-center gap-x-3 gap-y-1 sm:gap-x-5"
+                ? "mt-4 flex max-w-full flex-col items-center gap-2.5"
                 : "mt-4 flex max-w-full flex-col items-center gap-1 sm:flex-row sm:flex-wrap sm:justify-center sm:gap-3"
             }
           >
             <Button
               aria-describedby={`${inputId}-helper`}
               className={cn(
-                "min-h-11 px-5 text-base",
-                tone === "soft" &&
-                  "min-h-12 rounded-xl px-3.5 font-semibold whitespace-nowrap sm:px-5",
+                tone === "soft"
+                  ? "min-h-11 rounded-xl px-4 text-sm font-semibold whitespace-nowrap"
+                  : "min-h-11 px-5 text-base",
               )}
               disabled={isChecking}
               onClick={(e) => {
@@ -603,7 +603,7 @@ export function FileUploader({
                 className={cn(
                   "min-h-11",
                   tone === "soft" &&
-                    "col-span-2 justify-self-center text-xs text-zinc-600 underline decoration-zinc-300 underline-offset-4",
+                    "text-xs text-zinc-600 underline decoration-zinc-300 underline-offset-4",
                 )}
                 disabled={isChecking}
                 onClick={(event) => {
