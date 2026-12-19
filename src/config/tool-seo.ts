@@ -20,7 +20,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "id-card-sheet",
     pageTitle: "ID Card Sheet (Aadhaar/PAN) to A4 PDF Online Free",
     metaDescription:
-      
       "Arrange front and back Aadhaar, PAN, or ID card images on one A4 PDF sheet for printing—processed locally on your device, no upload or account.",
     intro:
       "Create a printable ID card sheet from JPG or PNG images on your device.",
@@ -52,7 +51,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "fill-pdf-forms",
     pageTitle: "Fill PDF Forms Online Free: No Upload, Works in Browser",
     metaDescription:
-      
       "Fill existing PDF text fields, checkboxes, and dropdowns and download an editable copy—processed locally on your device, no upload or account.",
     intro:
       "Fill an existing AcroForm PDF without uploading the document or your answers.",
@@ -89,7 +87,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "document-packet",
     pageTitle: "Document Packet & Bates Numbering PDF Online Free",
     metaDescription:
-      
       "Build court or audit PDF packets with cover pages, table of contents, and Bates numbering—processed locally on your device, no upload or account.",
     intro:
       "Prepare a numbered document packet with navigation to each source document.",
@@ -121,7 +118,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "print-readiness",
     pageTitle: "Check PDF Print Readiness Online Free: No Upload",
     metaDescription:
-      
       "Inspect PDF page sizes, bleed, trim boxes, and resolution before sending files to print—processed locally on your device, no upload or account.",
     intro:
       "Inspect paper dimensions and preview pages that may need attention before you print.",
@@ -153,7 +149,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "bookmark-editor",
     pageTitle: "Edit PDF Bookmarks Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Add, rename, reorder, and nest clickable PDF outline bookmarks and table of contents—processed locally on your device, no upload or account.",
     intro:
       "Give readers a chapter outline they can navigate from their PDF viewer’s bookmarks panel.",
@@ -184,7 +179,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "compare-pdf",
     pageTitle: "Compare Two PDFs Side by Side Online Free: No Upload",
     metaDescription:
-      
       "Compare two PDFs side by side or with visual diff overlays to spot every text and layout change—processed locally on your device, no upload or account.",
     intro:
       "Compare PDF lines up pages using selectable text and suggests matches for scans using page thumbnails. Review inserted pages, removed pages and word changes in the side-by-side previews.",
@@ -217,7 +211,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "annotate-pdf",
     pageTitle: "Annotate & Sign PDF Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Highlight text, add comments, draw shapes, and place visual signatures on any PDF—processed locally on your device, no upload or account.",
     intro:
       "Add visible content to PDF pages while keeping the original page content. Place overlays in the preview, adjust their position, and download the annotated copy.",
@@ -250,7 +243,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "merge-pdf",
     pageTitle: "Merge PDF Online Free: No Upload, Works in Browser",
     metaDescription:
-      
       "Merge PDF files without uploading by combining and reordering documents in your browser—processed locally on your device, no upload or account.",
     intro:
       "Combine PDFs into one file. Your files stay on this device, and each page keeps its original size.",
@@ -283,7 +275,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "compress-pdf",
     pageTitle: "Compress PDF Offline Free: No Upload, Works in Browser",
     metaDescription:
-      
       "Compress PDF files offline to shrink file size with adjustable image quality and DPI—processed locally on your device, no upload or account.",
     intro:
       "Compress PDF runs in this tab. Lossless rewrite resaves the file and keeps selectable text. Page pictures redraw each page as a JPEG, which shrinks scans and removes selectable text.",
@@ -316,7 +307,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "repair-pdf",
     pageTitle: "Repair Corrupted PDF Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Fix damaged or unreadable PDF files by rebuilding cross-reference tables and page trees—processed locally on your device, no upload or account.",
     intro:
       "Repair PDF runs in this tab. Rebuild pages copies each readable page into a new PDF and keeps selectable text when the page content survives. Recover pictures redraws pages as JPEGs when the file structure will not rebuild.",
@@ -349,7 +339,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "split-pdf",
     pageTitle: "Split PDF Online Free: No Upload, Works in Browser",
     metaDescription:
-      
       "Split a PDF into individual pages or custom page ranges without uploading files—processed locally on your device, no upload or account.",
     intro:
       "Split PDF is for pulling chapters, invoices, or single pages out of a larger file. Choose extract, custom ranges, or every page, then save locally.",
@@ -382,7 +371,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "organize-pdf",
     pageTitle: "Organize & Reorder PDF Pages Online Free: No Upload",
     metaDescription:
-      
       "Reorder, rotate, duplicate, and delete PDF pages with live thumbnails in your browser—processed locally on your device, no upload or account.",
     intro:
       "Organize PDF is a visual editor for page order. Check for likely blank pages, review each suggestion, then choose what to remove. Thumbnails stay in this tab, keyboard controls match drag-and-drop, and undo covers recent edits in the session.",
@@ -421,7 +409,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "images-to-pdf",
     pageTitle: "JPG & PNG Images to PDF Online Free: No Upload",
     metaDescription:
-      
       "Convert JPG and PNG photos into a single PDF with custom page size and margins—processed locally on your device, no upload or account.",
     intro:
       "Images to PDF builds a document from photos or scans on this device. Transparent PNGs sit on a white page, and you can reorder images before creating the file.",
@@ -454,7 +441,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "scan-document",
     pageTitle: "Scan Document to PDF with OCR Online Free: No Upload",
     metaDescription:
-      
       "Capture camera or photo scans, auto-crop perspective, and build searchable OCR PDFs—processed locally on your device, no upload or account.",
     intro:
       "Scan Document is for paper on a desk, not for files you already have as PDF. Capture or import a photo, flatten the page, add more pages, then download a local PDF. OCR stays on this device and is English-only.",
@@ -487,7 +473,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "pdf-to-images",
     pageTitle: "PDF to JPG & PNG Images Online Free: No Upload",
     metaDescription:
-      
       "Export PDF pages as high-resolution JPG or PNG images or a single ZIP archive—processed locally on your device, no upload or account.",
     intro:
       "PDF to Images is for previews, slides, or archives that need pictures instead of a PDF. Rendering happens on this device and can use more memory at high resolution.",
@@ -520,7 +505,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "pdf-to-word",
     pageTitle: "Convert PDF to Word (DOCX) Online Free: No Upload",
     metaDescription:
-      
       "Convert PDF text and tables into an editable Word DOCX document in your browser—processed locally on your device, no upload or account.",
     intro:
       "Export selectable text to a Word document on this device. Optional English OCR can read scanned pages. Complex layouts, fonts, and graphics may look different in the result.",
@@ -553,7 +537,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "pdf-to-excel",
     pageTitle: "Convert PDF to Excel (XLSX) Online Free: No Upload",
     metaDescription:
-      
       "Extract PDF tables and structured rows into an editable Excel XLSX spreadsheet—processed locally on your device, no upload or account.",
     intro:
       "PDF to Excel is for invoices, lists, and reports that already have a text layer. One sheet lists every line. Pages that look tabular get another sheet with split columns.",
@@ -585,7 +568,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "pdf-to-ppt",
     pageTitle: "Convert PDF to PowerPoint (PPTX) Online Free: No Upload",
     metaDescription:
-      
       "Turn PDF pages into an editable PowerPoint PPTX presentation in your browser—processed locally on your device, no upload or account.",
     intro:
       "PDF to PowerPoint is for turning a document into slides you can present. With page pictures on, each slide is a raster of that page. With pictures off, slide text comes from the text layer only.",
@@ -617,7 +599,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "pdf-to-html",
     pageTitle: "Convert PDF to HTML Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Export PDF content into clean, self-contained HTML for web publishing or archiving—processed locally on your device, no upload or account.",
     intro:
       "PDF to HTML is for a readable local copy you can open in any browser. It is not a pixel-perfect clone of print CSS. Scanned pages need pictures or an OCR text layer.",
@@ -649,7 +630,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "word-to-pdf",
     pageTitle: "Convert Word (DOCX) to PDF Online Free: No Upload",
     metaDescription:
-      
       "Convert Word DOCX files to PDF using an in-browser LibreOffice WASM engine—processed locally on your device, no upload or account.",
     intro:
       "Word to PDF uses LibreOffice on your device to lay out paragraphs, tables, pictures, headers and footers. You can supply the document’s fonts and check its page breaks in the PDF preview.",
@@ -682,7 +662,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "excel-to-pdf",
     pageTitle: "Convert Excel (XLSX) to PDF Online Free: No Upload",
     metaDescription:
-      
       "Convert Excel XLSX spreadsheets into print-ready PDFs with preserved layout—processed locally on your device, no upload or account.",
     intro:
       "Excel to PDF uses the workbook’s print settings. Review the preview for chart labels, formatted dates, totals and page breaks. To include cells outside the print area, change that area in the workbook.",
@@ -714,7 +693,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "powerpoint-to-pdf",
     pageTitle: "Convert PowerPoint (PPTX) to PDF Online Free: No Upload",
     metaDescription:
-      
       "Convert PowerPoint PPTX slide decks to PDF in your browser with no server upload—processed locally on your device, no upload or account.",
     intro:
       "PowerPoint to PDF prints the slide layout, including slides made entirely of pictures. Check fonts and object positions in the PDF preview. Animations and transitions are static in the PDF.",
@@ -746,7 +724,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "markdown-to-pdf",
     pageTitle: "Convert Markdown to PDF Online Free: No Upload",
     metaDescription:
-      
       "Render Markdown documents with headings, code blocks, and tables to clean PDFs—processed locally on your device, no upload or account.",
     intro:
       "Markdown to PDF writes headings, paragraphs, lists, and simple pipe tables. Images are skipped, and raw HTML is reduced to its text.",
@@ -779,7 +756,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "csv-to-pdf",
     pageTitle: "Convert CSV to PDF Table Online Free: No Upload",
     metaDescription:
-      
       "Format CSV spreadsheets into clean, paginated PDF tables ready to share or print—processed locally on your device, no upload or account.",
     intro:
       "CSV to PDF reads comma-separated rows on this device and writes them as a table. The first row is the header. Wide tables with more than six columns are written as text lines.",
@@ -810,7 +786,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "rotate-pdf",
     pageTitle: "Rotate PDF Pages Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Rotate individual or all PDF pages 90, 180, or 270 degrees permanently with live previews—processed locally on your device, no upload or account.",
     intro:
       "Rotate PDF fixes sideways scans without reprinting. You can target custom pages, preview the change, then download a new file.",
@@ -842,7 +817,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "crop-pdf",
     pageTitle: "Crop PDF Margins Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Trim PDF page margins or visually crop regions across selected or all pages—processed locally on your device, no upload or account.",
     intro:
       "Crop PDF runs in this tab. Draw one box, then apply it to all pages or a range. Page boxes resize the page and keep selectable text, but content outside the box can remain in the file. Page pictures keep only the cropped JPEG.",
@@ -875,7 +849,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "add-watermark",
     pageTitle: "Add Watermark to PDF Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Stamp custom text watermarks across PDF pages with adjustable opacity and angle—processed locally on your device, no upload or account.",
     intro:
       "Add Watermark is for draft, confidential, or sample labels. The mark is drawn as page content you can preview before saving.",
@@ -907,7 +880,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "add-page-numbers",
     pageTitle: "Add Page Numbers to PDF Online Free: No Upload",
     metaDescription:
-      
       "Insert customizable page numbers in any corner or footer of your PDF document—processed locally on your device, no upload or account.",
     intro:
       "Add page numbers to one PDF or Bates labels across a batch. Review the sequence before saving; processing stays in your browser.",
@@ -940,7 +912,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "add-headers-footers",
     pageTitle: "Add PDF Headers & Footers Online Free: No Upload",
     metaDescription:
-      
       "Add custom headers, footers, dates, page titles, and Bates-style labels across PDF pages—processed locally on your device, no upload or account.",
     intro:
       "Headers and footers are for titles, dates, or file names that should appear on every page. The text is drawn locally and is not a metadata field.",
@@ -973,7 +944,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "remove-metadata",
     pageTitle: "Remove PDF Metadata Online Free: Strip Hidden Info",
     metaDescription:
-      
       "Strip author, title, creation date, producer, and hidden XMP metadata from PDFs—processed locally on your device, no upload or account.",
     intro:
       "Remove Metadata is a privacy cleanup for properties stored in the file catalog. It does not redact sentences on the page. Confirm the download no longer lists those fields.",
@@ -1006,7 +976,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "privacy-risk-scanner",
     pageTitle: "PDF Privacy Risk Scanner: Find Aadhaar, PAN & PII Free",
     metaDescription:
-      
       "Scan PDFs for exposed Aadhaar, PAN, emails, phones, hidden text, and metadata leaks—processed locally on your device, no upload or account.",
     intro:
       "Privacy Risk Scanner is a local leak-and-identifier pass. It highlights text-layer matches, reports metadata and hidden text, then rasterizes confirmed hits so those tokens cannot be copied from the download.",
@@ -1039,7 +1008,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "privacy-inspector",
     pageTitle: "Inspect & Sanitize PDF Privacy Leaks Online Free",
     metaDescription:
-      
       "Audit PDFs for hidden layers, annotations, scripts, and metadata, then sanitize them—processed locally on your device, no upload or account.",
     intro:
       "Privacy Inspector is a local leak scan. Review the report first. Sanitize writes a new file from an explicit checklist. It reduces what casual sharing exposes; it does not prove every hidden object is gone.",
@@ -1072,7 +1040,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "view-metadata",
     pageTitle: "View PDF Metadata Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Inspect PDF title, author, subject, keywords, XMP tags, and document properties—processed locally on your device, no upload or account.",
     intro:
       "View Metadata shows what the file claims about itself. Use it before sharing, or after Remove Metadata, to confirm what is still stored.",
@@ -1105,7 +1072,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "extract-text",
     pageTitle: "Extract Text from PDF Online Free: No Upload",
     metaDescription:
-      
       "Copy or download plain text from every page of a PDF document in your browser—processed locally on your device, no upload or account.",
     intro:
       "Extract Text is for quotes, invoices, or notes. Selectable text comes from the PDF text layer. Pages with no text can run on-device English OCR in this tab.",
@@ -1138,7 +1104,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "password-protect-pdf",
     pageTitle: "Password Protect PDF with AES-256 Online Free",
     metaDescription:
-      
       "Encrypt PDFs with AES-256 password protection and restrict printing or copying—processed locally on your device, no upload or account.",
     intro:
       "Password Protect PDF writes an encrypted copy using AES-256. Keep the password yourself; there is no account recovery if you forget it.",
@@ -1171,7 +1136,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "unlock-pdf",
     pageTitle: "Unlock Password-Protected PDF Online Free: No Upload",
     metaDescription:
-      
       "Remove owner and user password restrictions from a PDF you have permission to open—processed locally on your device, no upload or account.",
     intro:
       "Unlock PDF is for files you are allowed to open. AES-256 files that this stack supports become an unlocked download. Some AES-128 or unusual encodings cannot be rewritten as a vector PDF.",
@@ -1204,7 +1168,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "redact-pdf",
     pageTitle: "Redact PDF Permanently Online Free: No Upload",
     metaDescription:
-      
       "Permanently black out and flatten sensitive text, signatures, or areas on PDF pages—processed locally on your device, no upload or account.",
     intro:
       "Redact PDF is for irreversible removal of a region. Drawing a box without rasterizing would be unsafe, so selected pages are rebuilt as images with black fills.",
@@ -1241,7 +1204,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "find-redact-pii",
     pageTitle: "Find & Redact Aadhaar, PAN & PII in PDF Online Free",
     metaDescription:
-      
       "Auto-detect and permanently redact Aadhaar, PAN, emails, and phone numbers in PDFs—processed locally on your device, no upload or account.",
     intro:
       "Find and Redact PII is search-to-redact for HR, legal, and support files. Matches come from the selectable text layer. You confirm each hit, then PDFForge reuses the same raster redaction path as Redact PDF.",
@@ -1273,7 +1235,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "flatten-pdf",
     pageTitle: "Flatten PDF Forms & Annotations Online Free: No Upload",
     metaDescription:
-      
       "Flatten fillable PDF form fields and annotations into static, uneditable pages—processed locally on your device, no upload or account.",
     intro:
       "Flatten PDF is for completed forms you want to lock visually. Field widgets are flattened with pdf-lib. Not every annotation appearance is guaranteed.",
@@ -1306,7 +1267,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "document-integrity",
     pageTitle: "Verify PDF SHA-256 Integrity Hash Online Free: No Upload",
     metaDescription:
-      
       "Compute and compare SHA-256 or SHA-512 cryptographic hashes for any PDF file—processed locally on your device, no upload or account.",
     intro:
       "Document Integrity is a local checksum tool. Use it before you send a contract, after a download, or when you want to prove two copies are byte-for-byte the same. Hashes never leave this tab.",
@@ -1339,7 +1299,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "gst-invoice",
     pageTitle: "GST Invoice PDF Generator Online Free: No Upload",
     metaDescription:
-      
       "Create compliant Indian GST tax invoice PDFs with CGST, SGST, IGST, and HSN codes—processed locally on your device, no upload or account.",
     intro:
       "GST Invoice is a local form for a tax invoice or bill of supply. Enter the supplier GSTIN, buyer, place of supply, and HSN or SAC lines. The browser splits CGST and SGST for supplies inside the same state, or charges IGST when the place of supply is different.",
@@ -1372,7 +1331,6 @@ export const toolSeo: ToolSeoContent[] = [
     slug: "private-recipes",
     pageTitle: "Batch PDF Workflows Online Free: No Upload, In Browser",
     metaDescription:
-      
       "Chain merge, watermark, page numbers, and encryption into reusable PDF workflows—processed locally on your device, no upload or account.",
     intro:
       "Run several PDF steps in one workflow on your device. Choose the steps and their order, then download the result. Saved workflows contain settings only.",

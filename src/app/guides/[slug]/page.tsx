@@ -52,10 +52,7 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
 
   return (
     <PageShell>
-      <JsonLd
-        data={buildGuideJsonLd({ canonical, guide })}
-        nonce={nonce}
-      />
+      <JsonLd data={buildGuideJsonLd({ canonical, guide })} nonce={nonce} />
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <article className="mx-auto max-w-3xl">
           <nav
@@ -159,13 +156,19 @@ export default async function GuideArticlePage({ params }: GuidePageProps) {
               </h2>
               <ul className="mt-4 flex flex-wrap gap-3">
                 <li>
-                  <Link className={buttonStyles()} href={guide.primaryTool.href}>
+                  <Link
+                    className={buttonStyles()}
+                    href={guide.primaryTool.href}
+                  >
                     {guide.primaryTool.label}
                   </Link>
                 </li>
                 {guide.relatedTools.map((tool) => (
                   <li key={tool.href}>
-                    <Link className={buttonStyles("secondary")} href={tool.href}>
+                    <Link
+                      className={buttonStyles("secondary")}
+                      href={tool.href}
+                    >
                       {tool.label}
                     </Link>
                   </li>
