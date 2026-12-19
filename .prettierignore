@@ -12,3 +12,5 @@ deploy/nginx/**/*.conf
 /health.json
 /health-https.json
 src/lib/convert/docx-fonts.css
+# Keep Google's downloaded verification response byte-for-byte unchanged.
+/public/googlee6fb927cdfaa5d08.html

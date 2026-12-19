@@ -56,13 +56,14 @@ export const test = base.extend<{ localNetworkAudit: void }>({
           violations.push("Unexpected request payload");
         const path = decodeURIComponent(url.pathname);
         const publicPage =
-          /^\/(|workspace|tools(?:\/[a-z-]+)?|ai-tools\/chat-with-pdf|privacy|offline|about|health|robots\.txt|sitemap\.xml|compare\/[a-z-]+|for\/[a-z-]+)$/.test(
+          /^\/(|workspace|tools(?:\/[a-z-]+)?|guides(?:\/[a-z-]+)?|ai-tools\/chat-with-pdf|privacy|offline|about|health|robots\.txt|sitemap\.xml|compare\/[a-z-]+|for\/[a-z-]+)$/.test(
             path,
           );
         const setup = [
           "/sw.js",
           "/offline-assets.json",
           "/favicon.ico",
+          "/api/github-stars",
         ].includes(path);
         if (!publicPage && !setup && !assetPaths.has(path))
           violations.push("Unexpected resource path");

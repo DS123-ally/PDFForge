@@ -225,7 +225,10 @@ export function HomeHero() {
       </div>
 
       <div className="mx-auto max-w-6xl">
-        <section aria-labelledby="trust-pillars-title" className="mt-12 sm:mt-16">
+        <section
+          aria-labelledby="trust-pillars-title"
+          className="mt-12 sm:mt-16"
+        >
           <h2 className="sr-only" id="trust-pillars-title">
             Core privacy and performance guarantees
           </h2>

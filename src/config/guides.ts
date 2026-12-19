@@ -34,7 +34,7 @@ export const guides: readonly GuideArticle[] = [
     intro:
       "A PDF often carries far more information than what is visible on the page. Before emailing a contract, filing a court exhibit, or uploading a resume, stripping hidden metadata prevents accidental leaks of author names, software versions, timestamps, and embedded photo location data.",
     publishedAt: "2026-12-17",
-    updatedAt: "2026-12-17",
+    updatedAt: "2026-12-19",
     readingTime: "5 min read",
     primaryTool: {
       href: "/tools/remove-metadata",
@@ -59,7 +59,8 @@ export const guides: readonly GuideArticle[] = [
       },
       {
         id: "why-removing-metadata-matters",
-        heading: "Why you should scrub metadata before sending files externally",
+        heading:
+          "Why you should scrub metadata before sending files externally",
         paragraphs: [
           "In legal, accounting, and HR workflows, metadata leaks happen routinely. A draft agreement sent to an opposing party may still list the internal associate who wrote the first version, the internal matter code in the Title field, or timestamps showing when last-minute edits were made. For freelancers and job applicants, a portfolio or invoice exported from a personal machine can expose full legal names or local folder paths.",
           "Another common mistake is using a cloud-based metadata remover for sensitive documents. Uploading an unredacted contract or tax return to a third-party server just to delete an Author field defeats the purpose of privacy hygiene. A browser-based local tool lets you inspect and clean the file on your own device so the original bytes never leave your computer.",
@@ -70,8 +71,8 @@ export const guides: readonly GuideArticle[] = [
         heading: "Step-by-step: how to inspect and remove PDF metadata locally",
         paragraphs: [
           "First, inspect what is currently inside your document using PDFForge's View Metadata tool or Privacy Inspector. Checking the fields beforehand tells you whether the PDF has standard Info dictionary entries, an XMP packet, embedded attachments, or image EXIF data.",
-          "Second, open the Remove Metadata tool in your browser and select your PDF. Because PDFForge processes files locally using WebAssembly and pdf-lib, no upload occurs and no account is required. You can clear the Author, Title, Subject, Keywords, Creator, and Producer fields as well as strip the XMP metadata stream in one pass.",
-          "Third, if your PDF contains scanned photos, hidden layers, interactive form fields, or embedded attachments, run the file through Privacy Inspector to sanitize those deeper structures as well. Once the download finishes, re-open the cleaned PDF in View Metadata to verify that the fields are blank before you attach it to an email or portal.",
+          "Second, open the Remove Metadata tool in your browser and select your PDF. The file is processed locally, so no upload or account is required. The tool clears Author, Title, Subject, and Keywords, replaces Creator and Producer with PDFForge, resets the document dates, and removes XMP metadata streams.",
+          "Third, if your PDF contains scanned photos, hidden layers, interactive form fields, or embedded attachments, inspect those separately. The Remove Metadata tool does not remove every kind of hidden content. Once the download finishes, re-open the cleaned PDF in View Metadata and inspect the pages before you share it.",
         ],
       },
       {
@@ -79,6 +80,8 @@ export const guides: readonly GuideArticle[] = [
         heading: "What metadata removal does not change",
         paragraphs: [
           "Removing metadata cleans file-level properties, not text or numbers printed on the visible page. If a header, footer, or signature block on page one includes your name or internal reference number, you should also redact or crop that content before sharing. Similarly, if the PDF was digitally signed with a cryptographic certificate, modifying the file to strip metadata will invalidate that signature—always keep your original signed copy archived separately.",
+          "Check the downloaded copy itself, rather than trusting the settings you selected. Open it in View Metadata and compare the fields with the original. The Creator and Producer fields may say PDFForge, and document dates may be reset instead of absent. This is expected for the local remover. If a recipient requires those properties to be absent entirely, verify the file against their specific requirements before sending it.",
+          "An image inside the PDF may have its own embedded metadata. The standard Remove Metadata action does not promise to strip every image's EXIF data, attachment, form value, annotation, or hidden layer. For a sensitive document, inspect these separately and review every visible page. Keep a private copy of the original while you check the output. Send only the downloaded copy after confirming both its visible content and the properties relevant to your use case.",
         ],
       },
     ],
@@ -101,7 +104,7 @@ export const guides: readonly GuideArticle[] = [
       {
         question: "Will stripping metadata remove hidden text or comments?",
         answer:
-          "Standard metadata removal clears Info and XMP properties. To remove annotations, attachments, scripts, or hidden text, use Privacy Inspector or Redact PDF.",
+          "Remove Metadata clears standard document properties and XMP streams, but it does not remove annotations, attachments, scripts, or hidden page text. Inspect those separately before sharing.",
       },
     ],
   },
@@ -114,7 +117,7 @@ export const guides: readonly GuideArticle[] = [
     intro:
       "One of the most common—and costly—document security mistakes is drawing a black rectangle over sensitive text in a PDF editor or annotation tool. On screen it looks hidden, but anyone who opens the file can still highlight, copy, search, or extract the text underneath.",
     publishedAt: "2026-12-17",
-    updatedAt: "2026-12-17",
+    updatedAt: "2026-12-19",
     readingTime: "6 min read",
     primaryTool: {
       href: "/tools/redact-pdf",
@@ -158,7 +161,9 @@ export const guides: readonly GuideArticle[] = [
         heading: "Always verify the exported PDF before sending",
         paragraphs: [
           "Never assume a redaction worked without testing the output file. Open the downloaded PDF in your browser or PDF reader and try three checks: drag your mouse across the blacked-out areas to confirm no text can be selected, use Ctrl+F to search for a word you redacted, and run the file through PDFForge's Extract Text or Privacy Risk Scanner tool to confirm the text layer is clean.",
-          "Also remember that metadata, bookmarks, and embedded attachments can still hold sensitive names even after the page body is redacted. Pairing Redact PDF with Remove Metadata (or using the Send externally workflow) ensures both the visible pages and hidden properties are clean.",
+          "Also remember that metadata, bookmarks, and embedded attachments can still hold sensitive names even after the page body is redacted. Use Remove Metadata for standard document properties, then inspect other hidden content separately before sharing.",
+          "Scanned pages need a visual check because their text may be baked into an image. A successful text search tells you little about numbers that were never in the text layer. Examine the saved page at high zoom, including the edge of each blacked-out region. If a small part of a digit remains outside the selected area, make a new redacted copy from the original and check that output again.",
+          "For a long packet, use a simple checklist while reviewing the saved file. Look for repeated names in page headers, references in tables, signatures on appendices, and identifiers in filenames or bookmarks. Search the extracted text for several distinct sensitive terms, not just one. The output check is part of the redaction process because no automatic pattern finder can reliably understand every context or every image.",
         ],
       },
     ],
@@ -194,7 +199,7 @@ export const guides: readonly GuideArticle[] = [
     intro:
       "Whether you are submitting KYC documents, sharing bank statements with an accountant, or archiving HR onboarding packets, you often need to mask Aadhaar numbers, PAN numbers, or personal contact details without uploading your identity documents to an unknown server.",
     publishedAt: "2026-12-17",
-    updatedAt: "2026-12-17",
+    updatedAt: "2026-12-19",
     readingTime: "5 min read",
     primaryTool: {
       href: "/tools/find-redact-pii",
@@ -210,7 +215,8 @@ export const guides: readonly GuideArticle[] = [
     sections: [
       {
         id: "why-masking-locally-matters",
-        heading: "Why you should never upload Aadhaar or PAN PDFs to random sites",
+        heading:
+          "Why you should never upload Aadhaar or PAN PDFs to random sites",
         paragraphs: [
           "Identity documents such as Aadhaar cards, PAN cards, Form 16s, and bank statements contain high-value personal data. When you upload those files to a typical online PDF editor, a copy of your unmasked ID travels over the network and sits on a third-party server until their retention window expires.",
           "Processing KYC and tax PDFs locally in the browser eliminates that exposure. PDFForge runs pattern detection, OCR, and redaction inside your browser tab using WebAssembly and local workers—meaning the file never leaves your device.",
@@ -226,7 +232,8 @@ export const guides: readonly GuideArticle[] = [
       },
       {
         id: "mask-scanned-id-cards",
-        heading: "Step 2: What if your Aadhaar or PAN is a scanned photo or JPG?",
+        heading:
+          "Step 2: What if your Aadhaar or PAN is a scanned photo or JPG?",
         paragraphs: [
           "Many Aadhaar and PAN PDFs—especially photos taken on a phone—contain an image rather than selectable text. If a text-layer scan finds zero hits on an image-only PDF, you have two reliable options in PDFForge.",
           "First, you can open Redact PDF and visually draw redaction boxes over the first 8 digits of the Aadhaar number (leaving the last 4 digits visible if required for masked Aadhaar verification) or over the full PAN number. Second, if you are preparing front-and-back card photos for printing or submission, you can arrange them cleanly on an A4 page with ID Card Sheet and then redact the sensitive digits on the resulting PDF.",
@@ -236,7 +243,11 @@ export const guides: readonly GuideArticle[] = [
         id: "verify-masked-pdf",
         heading: "Step 3: Verify the masked PDF before sharing",
         paragraphs: [
-          "After applying redactions and downloading the masked PDF, open it and test that the masked digits cannot be highlighted or found with Ctrl+F. If the file came from a scanner or mobile app, also consider running Remove Metadata to strip camera model, timestamps, and creator tags before sending it via email or WhatsApp.",
+          "After applying redactions and downloading the masked PDF, open it and test that the masked digits cannot be highlighted or found with Ctrl+F. If the file came from a scanner or mobile app, inspect its metadata too. Remove Metadata clears document properties and XMP streams, but embedded photo EXIF data needs a separate check.",
+          "Aadhaar and PAN patterns can appear with spaces, punctuation, or line breaks. Detection is a starting point, so compare the match list with the original document page by page. A zero-match result can mean the file contains only page images or that its text layer has an unusual layout. Do not treat zero matches as proof that the document is safe to share.",
+          "If you are sending several files, check each exported PDF independently. A safe result for one statement does not establish that a second statement or a card image has been masked.",
+          "Check every page, including repeated copies of an ID number in headers, tables, attachments, and appendix pages. A pattern scan can miss numbers split across text runs or printed inside an image. Zoom in on each redacted area and verify that no edge of a character remains visible. Save the result under a new name so you can compare it with the original without accidentally sending the original file.",
+          "When a recipient needs only a masked Aadhaar number, confirm which digits they are authorized to receive before editing the file. If they need the full number for a specific process, a partially masked copy may be rejected. For PAN, ask whether the entire identifier or only part of it should be hidden. After choosing the required mask, download the output and review the actual saved file in a separate PDF viewer. Keep the unmodified source in a secure location for your own records.",
         ],
       },
     ],
@@ -252,7 +263,8 @@ export const guides: readonly GuideArticle[] = [
           "Use Redact PDF to draw a box covering only the first 8 digits while leaving the final 4 digits visible, then apply redaction to permanently remove the covered digits.",
       },
       {
-        question: "What if my Aadhaar or PAN PDF is a scanned image without selectable text?",
+        question:
+          "What if my Aadhaar or PAN PDF is a scanned image without selectable text?",
         answer:
           "Use Redact PDF to draw visual redaction boxes over the sensitive areas, or run Scan Document with local English OCR first to add a text layer.",
       },
@@ -280,9 +292,5 @@ export function countGuideWords(guide: GuideArticle): number {
     ...guide.faqs.flatMap((faq) => [faq.question, faq.answer]),
   ];
 
-  return parts
-    .join(" ")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean).length;
+  return parts.join(" ").trim().split(/\s+/).filter(Boolean).length;
 }
