@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import robots from "@/app/robots";
+import sitemap from "@/app/sitemap";
 import { countGuideWords, guides } from "@/config/guides";
 import { indexablePaths } from "@/config/site";
 import { tools } from "@/config/tools";
@@ -63,6 +65,20 @@ describe("indexable routes", () => {
     for (const tool of tools) {
       expect(indexablePaths).toContain(`/tools/${tool.slug}`);
     }
+  });
+
+  it("publishes only known content update dates and allows noindex pages to be crawled", () => {
+    const entries = sitemap();
+    const guide = entries.find((entry) =>
+      entry.url.endsWith("/guides/how-to-remove-metadata-from-pdf"),
+    );
+    const tool = entries.find((entry) =>
+      entry.url.endsWith("/tools/merge-pdf"),
+    );
+
+    expect(guide?.lastModified).toBe("2026-12-19");
+    expect(tool?.lastModified).toBeUndefined();
+    expect(robots().rules).toEqual({ userAgent: "*", allow: "/" });
   });
 });
 
@@ -158,7 +174,7 @@ describe("structured data", () => {
     expect(guides).toHaveLength(3);
 
     for (const guide of guides) {
-      expect(countGuideWords(guide)).toBeGreaterThanOrEqual(800);
+      expect(countGuideWords(guide), guide.slug).toBeGreaterThanOrEqual(800);
       expect(guide.faqs.length).toBeGreaterThanOrEqual(3);
 
       const serialized = serializeJsonLd(
