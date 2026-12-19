@@ -150,7 +150,7 @@ export function HomeHero() {
           <div
             aria-label="Choose a tool for your files"
             className={cn(
-              "flex min-w-0 scroll-pr-4 items-center gap-1 overflow-x-auto overscroll-x-contain p-1 sm:justify-between",
+              "bg-surface-inset/60 flex min-w-0 scroll-pr-4 [scrollbar-width:none] items-center gap-1 overflow-x-auto overscroll-x-contain rounded-2xl p-1 sm:justify-between [&::-webkit-scrollbar]:hidden",
               moreToolsToRight && "home-tool-row-fade",
             )}
             onFocus={(event) => {
@@ -170,10 +170,10 @@ export function HomeHero() {
                 <button
                   aria-pressed={activeTab === slug}
                   className={cn(
-                    "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
+                    "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-transparent px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
                     activeTab === slug
-                      ? "bg-foreground text-white"
-                      : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950",
+                      ? "border-border/80 bg-white/80 text-zinc-950 shadow-2xs"
+                      : "text-zinc-600 hover:bg-white/60 hover:text-zinc-950",
                   )}
                   disabled={opening}
                   key={slug}
