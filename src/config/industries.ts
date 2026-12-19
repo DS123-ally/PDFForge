@@ -1,5 +1,6 @@
 export type IndustryPage = {
   description: string;
+  h1: string;
   intro: string;
   matchingNote: string;
   matchingPresetId: string;
@@ -14,9 +15,10 @@ export const industries: readonly IndustryPage[] = [
   {
     slug: "ca-firms",
     navLabel: "CA firms",
-    title: "PDFForge for CA firms",
+    title: "Private PDF Tools for CA Firms (GST & Packets)",
+    h1: "Private PDF Tools & Workflows for CA Firms",
     description:
-      "Send client papers outside the firm with the Send externally recipe. Number a packet merges and numbers a set in the browser.",
+      "Free local PDF tools for CA firms: generate GST invoices, scan for Aadhaar/PAN leaks, number client packets, and redact PDFs without uploading files.",
     intro:
       "Client returns, GST workings, and filing sets often leave the office. Send externally is the recipe to open first. It strips metadata, redacts confirmed identifiers, flattens the pages, watermarks the copy, and password-protects it in this browser. After redaction, the workspace shows a pass or fail from the text layer.",
     presetId: "send-externally",
@@ -31,9 +33,10 @@ export const industries: readonly IndustryPage[] = [
   {
     slug: "law-firms",
     navLabel: "Law firms",
-    title: "PDFForge for law firms",
+    title: "Private PDF Tools for Law Firms (Redact & Bates)",
+    h1: "Private PDF Redaction & Packet Tools for Law Firms",
     description:
-      "Prepare a copy you can send out with Send externally. Redact a copy finds confirmed identifiers and flattens the pages in the browser.",
+      "Free browser PDF tools for law firms: permanently redact client PII, strip hidden metadata, Bates-number bundles, and password-protect files locally.",
     intro:
       "Briefs, bundles, and correspondence can carry names, numbers, and hidden properties. Send externally is the recipe to open first. It strips metadata, redacts confirmed identifiers, flattens the pages, watermarks the copy, and password-protects it in this browser. After redaction, the workspace shows a pass or fail from the text layer.",
     presetId: "send-externally",
@@ -48,9 +51,10 @@ export const industries: readonly IndustryPage[] = [
   {
     slug: "hr",
     navLabel: "HR",
-    title: "PDFForge for HR",
+    title: "Private PDF Tools for HR Teams (No Upload)",
+    h1: "Private PDF Sanitization & Redaction for HR Teams",
     description:
-      "Share a staff document with the Send externally recipe. Clean a copy strips properties, attachments, scripts, and form values in the browser.",
+      "Free local PDF tools for HR teams: strip hidden metadata, redact employee PII, flatten offer letters, and password-protect PDFs without server uploads.",
     intro:
       "Offer letters, policies, and employee packets often leave HR with more in the file than the page shows. Send externally is the recipe to open first. It strips metadata, redacts confirmed identifiers, flattens the pages, watermarks the copy, and password-protects it in this browser. After redaction, the workspace shows a pass or fail from the text layer.",
     presetId: "send-externally",

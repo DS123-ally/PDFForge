@@ -3,7 +3,9 @@ import { expect, test } from "./local-test";
 test("publishes unique SEO for a completed tool page", async ({ page }) => {
   await page.goto("/tools/merge-pdf");
 
-  await expect(page).toHaveTitle(/Merge PDF files locally in your browser/);
+  await expect(page).toHaveTitle(
+    /Merge PDF Online Free: No Upload, Works in Browser/,
+  );
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(
     page.getByRole("heading", { level: 1, name: "Merge PDF" }),

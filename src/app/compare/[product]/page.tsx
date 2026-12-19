@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 
 import { UploadComparisonPage } from "@/components/compare/upload-comparison";
 import { comparisons, getComparison } from "@/config/comparisons";
-import { absoluteUrl, noIndex } from "@/config/site";
+import { noIndex } from "@/config/site";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
 type ComparePageProps = {
   params: Promise<{ product: string }>;
@@ -23,20 +24,11 @@ export async function generateMetadata({
     return { robots: noIndex };
   }
 
-  const url = absoluteUrl(`/compare/${page.slug}`);
-
-  return {
+  return createPageMetadata({
     title: page.title,
     description: page.description,
-    alternates: { canonical: url },
-    openGraph: {
-      title: page.title,
-      description: page.description,
-      url,
-      siteName: "PDFForge",
-      type: "website",
-    },
-  };
+    path: `/compare/${page.slug}`,
+  });
 }
 
 export default async function ComparePage({ params }: ComparePageProps) {

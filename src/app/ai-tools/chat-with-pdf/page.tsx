@@ -4,24 +4,14 @@ import Link from "next/link";
 import { PageShell } from "@/components/layout/page-shell";
 import { ChatWithPdf } from "@/components/tools/chat-with-pdf";
 import { EditorialTitle } from "@/components/ui/editorial-title";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
-const path = "/ai-tools/chat-with-pdf";
-const title = "Chat with PDF using your own AI model";
-const description =
-  "Ask questions about up to 10 PDFs, copy answers, and open cited pages. Use your own AI provider, model, and API key.";
-
-export const metadata: Metadata = {
-  title,
-  description,
-  alternates: { canonical: path },
-  openGraph: {
-    title,
-    description,
-    url: path,
-    siteName: "PDFForge",
-    type: "website",
-  },
-};
+export const metadata: Metadata = createPageMetadata({
+  title: "Chat with PDF Free Using Your Own AI Key",
+  description:
+    "Ask questions about up to 10 PDFs, copy answers, and jump to cited pages using your own AI model and API key—your PDF file stays on your device.",
+  path: "/ai-tools/chat-with-pdf",
+});
 
 export default function ChatWithPdfPage() {
   return (

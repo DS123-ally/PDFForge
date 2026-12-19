@@ -6,13 +6,14 @@ import { PageShell } from "@/components/layout/page-shell";
 import { ToolDirectory } from "@/components/tools/tool-directory";
 import { EditorialTitle } from "@/components/ui/editorial-title";
 import { mainTools, advancedTools } from "@/config/tools";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "All local PDF tools",
+export const metadata: Metadata = createPageMetadata({
+  title: "All 42 Free Local PDF Tools (No Upload)",
   description:
-    "Browse PDFForge's main and advanced PDF tools. Process documents in your browser without uploading files.",
-  alternates: { canonical: "/tools" },
-};
+    "Browse all 42 free browser-based PDF tools to merge, split, compress, convert, and redact PDFs—processed locally on your device, no upload or account.",
+  path: "/tools",
+});
 
 export default function ToolsPage() {
   return (

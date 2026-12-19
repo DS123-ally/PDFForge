@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { ContentPage } from "@/components/layout/content-page";
+import { createPageMetadata } from "@/lib/seo/metadata";
 
-export const metadata: Metadata = {
-  title: "Privacy policy for PDF processing and AI chat",
+export const metadata: Metadata = createPageMetadata({
+  title: "Privacy Policy: Zero-Upload PDF Processing",
   description:
-    "How PDFForge processes PDFs locally, handles optional AI chat, and clears temporary browser data.",
-  alternates: { canonical: "/privacy" },
-};
+    "See how PDFForge processes PDFs locally in your browser with zero file uploads, no accounts, no tracking cookies, and automatic memory cleanup.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
