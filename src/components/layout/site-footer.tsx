@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { BrandMark } from "@/components/layout/brand-mark";
 import { CopySupportEmail } from "@/components/layout/copy-support-email";
+import { SupportCoffeeLink } from "@/components/layout/support-coffee-link";
 import { ToolDirectoryLink } from "@/components/tools/tool-directory-link";
 import { comparisons } from "@/config/comparisons";
 import { industries } from "@/config/industries";
@@ -64,6 +65,7 @@ export function SiteFooter({
             <Link className={linkClassName} href="/privacy" prefetch={false}>
               Privacy
             </Link>
+            <SupportCoffeeLink className="text-xs" />
             <div className="flex max-w-full min-w-0 flex-wrap items-center gap-x-3">
               <a
                 className={linkClassName}
@@ -131,6 +133,7 @@ export function SiteFooter({
                 <span className="break-all">{supportEmail}</span>
               </a>
             </section>
+            <SupportCoffeeLink className="mt-4 min-h-11" />
           </div>
 
           <nav
