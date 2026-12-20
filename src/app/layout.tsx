@@ -20,6 +20,14 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: env.siteUrl,
+  verification: {
+    google: [
+      "LEKtWzQXTVmzO0Hqy49V6oNQ6jPXn0rHPQWAbHXhHPc",
+      ...(process.env.GOOGLE_SITE_VERIFICATION?.trim()
+        ? [process.env.GOOGLE_SITE_VERIFICATION.trim()]
+        : []),
+    ],
+  },
   title: {
     default: "PDFForge — Private PDF tools that stay on this device",
     template: "%s | PDFForge",

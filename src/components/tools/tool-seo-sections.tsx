@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ToolCard } from "@/components/tools/tool-card";
 import { GlassPanel } from "@/components/ui/glass-panel";
+import { guides } from "@/config/guides";
 import { absoluteUrl } from "@/config/site";
 import { getToolPrivacy } from "@/config/tool-privacy";
 import type { ToolDefinition } from "@/config/tools";
@@ -104,6 +105,11 @@ export function ToolSeoSections({
   const privacy = getToolPrivacy(tool.slug);
   const canonical = absoluteUrl(`/tools/${tool.slug}`);
   const guideLinks = getContextualGuideLinks(tool.slug);
+  const relatedGuides = guides.filter(
+    (guide) =>
+      guide.primaryTool.href === `/tools/${tool.slug}` ||
+      guide.relatedTools.some((link) => link.href === `/tools/${tool.slug}`),
+  );
 
   return (
     <div className="mt-12 space-y-8 text-base leading-7 text-zinc-700">
@@ -198,6 +204,29 @@ export function ToolSeoSections({
           ))}
         </div>
       </GlassPanel>
+
+      {relatedGuides.length > 0 ? (
+        <GlassPanel>
+          <h2 className="text-2xl font-bold text-zinc-950">
+            Practical guides for {tool.title}
+          </h2>
+          <ul className="mt-5 space-y-5">
+            {relatedGuides.map((guide) => (
+              <li key={guide.slug}>
+                <Link
+                  className="font-semibold text-red-700 hover:underline"
+                  href={`/guides/${guide.slug}`}
+                >
+                  {guide.title}
+                </Link>
+                <p className="mt-1 text-sm leading-6 text-zinc-600">
+                  {guide.metaDescription}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </GlassPanel>
+      ) : null}
 
       {related.length > 0 ? (
         <GlassPanel>

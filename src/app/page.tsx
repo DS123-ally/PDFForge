@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 
 import { HomeFeatures } from "@/components/home/home-features";
 import { HomeHero } from "@/components/home/home-hero";
+import { HomeGuides } from "@/components/home/home-guides";
 import { HomePricing } from "@/components/home/home-pricing";
 import { HomeRecipes } from "@/components/home/home-recipes";
 import { HomeSolutions } from "@/components/home/home-solutions";
@@ -31,6 +32,7 @@ export default async function Home() {
         <HomeFeatures />
         <HomeSolutions />
         <HomeRecipes />
+        <HomeGuides />
         <HomePricing />
       </main>
     </PageShell>

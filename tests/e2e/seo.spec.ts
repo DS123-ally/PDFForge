@@ -38,9 +38,10 @@ test("publishes unique SEO for a completed tool page", async ({ page }) => {
 test("keeps the hash workspace out of the index", async ({ page }) => {
   const robots = await page.goto("/robots.txt");
   const robotsBody = (await robots?.text()) ?? "";
-  expect(robotsBody).toContain("Disallow: /workspace");
-  expect(robotsBody).toContain("Disallow: /offline");
-  expect(robotsBody).toContain("Disallow: /health");
+  // Google must crawl these pages to read their noindex directives.
+  expect(robotsBody).not.toContain("Disallow: /workspace");
+  expect(robotsBody).not.toContain("Disallow: /offline");
+  expect(robotsBody).not.toContain("Disallow: /health");
   expect(robotsBody).toContain("Sitemap:");
 
   const sitemap = await page.goto("/sitemap.xml");
