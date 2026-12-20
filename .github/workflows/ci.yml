@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,6 +30,23 @@ jobs:
       - run: npm run build
 
   e2e:
+    name: e2e (chromium)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --project=chromium
+
+  compatibility:
+    # Run the full browser/device compatibility matrix on demand and for version tags.
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
     name: e2e (${{ matrix.project }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -35,9 +54,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - project: chromium
-            browser: chromium
-            script: test:e2e
           - project: firefox
             browser: firefox
             script: test:e2e

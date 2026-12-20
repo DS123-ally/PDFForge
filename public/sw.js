@@ -152,6 +152,8 @@ function diagnosticLabel(url) {
       "/offline-assets.json",
       "/manifest.webmanifest",
       "/pwa-install-capture.js",
+      "/videos/pdfforge-intro.mp4",
+      "/videos/pdfforge-intro.webp",
     ].includes(url.pathname) ||
     /^\/icons\/[a-z0-9-]+\.png$/.test(url.pathname)
   )

@@ -31,5 +31,20 @@ describe("Home", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("Files stay on your device")).toBeInTheDocument();
+    const videoSection = screen.getByRole("region", {
+      name: "See PDFForge in action",
+    });
+    const guidesSection = screen.getByRole("region", {
+      name: "Prepare sensitive PDFs before sharing",
+    });
+    expect(videoSection.nextElementSibling).toBe(guidesSection);
+    const video = videoSection.querySelector("video");
+    expect(video).toHaveAttribute("controls");
+    expect(video).toHaveAttribute("preload", "none");
+    expect(video).not.toHaveAttribute("autoplay");
+    expect(video?.querySelector("source")).toHaveAttribute(
+      "src",
+      "/videos/pdfforge-intro.mp4",
+    );
   });
 });

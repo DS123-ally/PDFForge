@@ -61,6 +61,8 @@ export function classifyObservedUrl(value: string, origin: string) {
           "/offline-assets.json",
           "/manifest.webmanifest",
           "/favicon.ico",
+          "/videos/pdfforge-intro.mp4",
+          "/videos/pdfforge-intro.webp",
         ].includes(url.pathname) ||
         /^\/icons\/[a-z0-9-]+\.png$/.test(url.pathname)
       )

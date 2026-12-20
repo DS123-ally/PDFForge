@@ -7,6 +7,7 @@ import { HomeGuides } from "@/components/home/home-guides";
 import { HomePricing } from "@/components/home/home-pricing";
 import { HomeRecipes } from "@/components/home/home-recipes";
 import { HomeSolutions } from "@/components/home/home-solutions";
+import { HomeVideo } from "@/components/home/home-video";
 import { PageShell } from "@/components/layout/page-shell";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildHomeJsonLd } from "@/lib/seo/json-ld";
@@ -32,6 +33,7 @@ export default async function Home() {
         <HomeFeatures />
         <HomeSolutions />
         <HomeRecipes />
+        <HomeVideo />
         <HomeGuides />
         <HomePricing />
       </main>

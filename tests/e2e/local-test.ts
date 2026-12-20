@@ -64,6 +64,8 @@ export const test = base.extend<{ localNetworkAudit: void }>({
           "/offline-assets.json",
           "/favicon.ico",
           "/api/github-stars",
+          "/videos/pdfforge-intro.mp4",
+          "/videos/pdfforge-intro.webp",
         ].includes(path);
         if (!publicPage && !setup && !assetPaths.has(path))
           violations.push("Unexpected resource path");
