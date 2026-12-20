@@ -1,18 +1,28 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { findExtensionInjectedNodes } from "@/lib/privacy/extension-guard";
 
+const warningDurationMs = 10_000;
+
 export function ExtensionGuard() {
   const [visible, setVisible] = useState(false);
+  const hasWarned = useRef(false);
 
   useEffect(() => {
+    if (hasWarned.current) return;
+
     function scan() {
-      setVisible(findExtensionInjectedNodes(document).length > 0);
+      if (hasWarned.current || !findExtensionInjectedNodes(document).length) {
+        return;
+      }
+
+      hasWarned.current = true;
+      setVisible(true);
+      observer.disconnect();
     }
 
-    scan();
     const observer = new MutationObserver(scan);
     observer.observe(document.documentElement, {
       childList: true,
@@ -20,9 +30,17 @@ export function ExtensionGuard() {
       attributes: true,
       attributeFilter: ["src", "href"],
     });
+    scan();
 
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+
+    const timer = window.setTimeout(() => setVisible(false), warningDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [visible]);
 
   if (!visible) {
     return null;
