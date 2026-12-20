@@ -81,6 +81,7 @@ export function DocumentPacketWorkspace() {
     <div>
       <FileUploader
         acceptedTypes={["pdf"]}
+        handoffTool="document-packet"
         multiple
         allowReorder
         onFilesChange={changeFiles}

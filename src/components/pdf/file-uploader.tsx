@@ -3,6 +3,7 @@
 import { ChevronDown, FilePlus2, ShieldCheck, UploadCloud } from "lucide-react";
 import {
   type DragEvent,
+  type ReactNode,
   useEffect,
   useEffectEvent,
   useId,
@@ -41,6 +42,10 @@ type FileUploaderProps = {
   handoffTool?: string;
   onFilesChange?: (files: LocalUploadedFile[]) => void;
   onReady?: (files: LocalUploadedFile[]) => void;
+  renderReadyContent?: (
+    files: LocalUploadedFile[],
+    rejectedCount: number,
+  ) => ReactNode;
   tone?: "default" | "soft";
 };
 
@@ -77,6 +82,7 @@ export function FileUploader({
   handoffTool,
   onFilesChange,
   onReady,
+  renderReadyContent,
   tone = "default",
 }: FileUploaderProps) {
   const inputId = useId();
@@ -792,6 +798,9 @@ export function FileUploader({
             ) : null}
           </div>
         ) : null}
+        {!isChecking && files.length > 0 && !preflight.blocked
+          ? renderReadyContent?.(files, rejectedFiles.length)
+          : null}
       </div>
     </div>
   );

@@ -227,6 +227,7 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
       />
       <FileUploader
         acceptedTypes={[kind]}
+        handoffTool={slug}
         clearSignal={clearSignal}
         onFilesChange={handleFilesChange}
       />

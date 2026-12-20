@@ -5,6 +5,7 @@ import {
   Cpu,
   LockKeyhole,
   ShieldCheck,
+  Sparkles,
   WifiOff,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ import {
   type LocalUploadedFile,
 } from "@/components/pdf/file-uploader";
 import { InstallPwaButton } from "@/components/pwa/install-pwa-button";
+import { SmartToolFinder } from "@/components/tools/smart-tool-finder";
 import { toolIcons } from "@/components/tools/tool-icons";
 import { getTool, mainTools } from "@/config/tools";
 import { getWorkspaceHref } from "@/lib/privacy/tool-location";
@@ -75,6 +77,7 @@ const trustPillars = [
 
 export function HomeHero() {
   const [activeTab, setActiveTab] = useState("merge-pdf");
+  const [smartMode, setSmartMode] = useState(false);
   const [opening, setOpening] = useState(false);
   const [navigationError, setNavigationError] = useState("");
   const [moreToolsToRight, setMoreToolsToRight] = useState(false);
@@ -168,16 +171,19 @@ export function HomeHero() {
               const Icon = toolIcons[slug];
               return (
                 <button
-                  aria-pressed={activeTab === slug}
+                  aria-pressed={!smartMode && activeTab === slug}
                   className={cn(
                     "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-transparent px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
-                    activeTab === slug
+                    !smartMode && activeTab === slug
                       ? "border-border/80 bg-white/80 text-zinc-950 shadow-2xs"
                       : "text-zinc-600 hover:bg-white/60 hover:text-zinc-950",
                   )}
                   disabled={opening}
                   key={slug}
-                  onClick={() => setActiveTab(slug)}
+                  onClick={() => {
+                    setSmartMode(false);
+                    setActiveTab(slug);
+                  }}
                   type="button"
                 >
                   <Icon aria-hidden="true" className="size-3.5" />
@@ -187,13 +193,17 @@ export function HomeHero() {
             })}
           </div>
           <div className="mt-2" id="drop-files">
-            <FileUploader
-              acceptedTypes={selectedTool.acceptedFileTypes}
-              key={activeTab}
-              multiple={selectedTool.acceptsMultiple}
-              onReady={openSelectedTool}
-              tone="soft"
-            />
+            {smartMode ? (
+              <SmartToolFinder />
+            ) : (
+              <FileUploader
+                acceptedTypes={selectedTool.acceptedFileTypes}
+                key={activeTab}
+                multiple={selectedTool.acceptsMultiple}
+                onReady={openSelectedTool}
+                tone="soft"
+              />
+            )}
             {opening ? (
               <p className="mt-3 text-sm text-zinc-600" role="status">
                 Opening {selectedTool.title} with your files...
@@ -205,6 +215,17 @@ export function HomeHero() {
               </p>
             ) : null}
           </div>
+          <button
+            aria-controls="drop-files"
+            aria-expanded={smartMode}
+            className="focus-visible:outline-primary text-primary mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-red-50 focus-visible:outline-2"
+            disabled={opening}
+            onClick={() => setSmartMode((value) => !value)}
+            type="button"
+          >
+            <Sparkles aria-hidden="true" className="size-4" />
+            {smartMode ? "Back to quick tools" : "Help me choose a tool"}
+          </button>
         </div>
 
         <MergedDocument />

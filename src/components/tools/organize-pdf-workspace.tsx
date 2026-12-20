@@ -353,6 +353,7 @@ export function OrganizePdfWorkspace() {
     <div className="pb-24 md:pb-0">
       <FileUploader
         acceptedTypes={["pdf"]}
+        handoffTool="organize-pdf"
         clearSignal={clearSignal}
         multiple={false}
         onFilesChange={handleFilesChange}

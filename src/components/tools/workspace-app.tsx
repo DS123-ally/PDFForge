@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
 import { ToolCollections } from "@/components/tools/tool-collections";
 import { ToolSearchFeedback } from "@/components/tools/tool-search-feedback";
+import { SmartToolFinderPanel } from "@/components/tools/smart-tool-finder";
 import { WorkspaceQuickStart } from "@/components/tools/workspace-quick-start";
 import {
   selectedToolClassName,
@@ -97,6 +98,7 @@ export function WorkspaceApp() {
         </div>
 
         <WorkspaceQuickStart />
+        <SmartToolFinderPanel />
 
         {/* Filter & Search Bar */}
         <div className="border-border/80 rounded-2xl border bg-white p-4 shadow-2xs">

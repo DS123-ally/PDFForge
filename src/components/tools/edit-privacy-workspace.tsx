@@ -246,6 +246,7 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       <LocalJobControls job={job} onRetry={() => void runTool()} />
       <FileUploader
         acceptedTypes={["pdf"]}
+        handoffTool={tool.slug}
         allowReorder={tool.slug === "add-page-numbers"}
         clearSignal={clearSignal}
         multiple={tool.slug === "add-page-numbers"}

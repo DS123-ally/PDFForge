@@ -127,6 +127,7 @@ export function PrivacyInspectorWorkspace() {
       <LocalJobControls job={job} onRetry={() => void scanPdf()} />
       <FileUploader
         clearSignal={clearSignal}
+        handoffTool="privacy-inspector"
         onFilesChange={handleFilesChange}
       />
 
