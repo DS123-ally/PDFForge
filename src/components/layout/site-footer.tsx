@@ -3,6 +3,7 @@ import {
   ChristmasWordmarkDecorations,
 } from "./christmas-footer";
 import christmasStyles from "./christmas-footer.module.css";
+import { WinterFooterScene } from "./winter-footer-scene";
 import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
@@ -86,6 +87,7 @@ export function SiteFooter({
             </div>
           </nav>
         </div>
+        <WinterFooterScene />
       </footer>
     );
   }
@@ -219,6 +221,7 @@ export function SiteFooter({
           </svg>
         </div>
       )}
+      <WinterFooterScene />
     </SeasonalFooter>
   );
 }
