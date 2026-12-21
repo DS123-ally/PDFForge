@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
@@ -276,14 +277,16 @@ function SheetEditor({ onReset }: { onReset: () => void }) {
                 A4 portrait · 1 page. Print at Actual size (100%); turn off Fit
                 to page to preserve the chosen dimensions.
               </p>
-              <Button
-                type="button"
-                onClick={() =>
-                  createDownload(output, { filename: output.name })
-                }
-              >
-                Download ID card sheet
-              </Button>
+              <ChristmasDownloadCelebration browserOnly result={output}>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    createDownload(output, { filename: output.name })
+                  }
+                >
+                  Download ID card sheet
+                </Button>
+              </ChristmasDownloadCelebration>
             </div>
           )}
         </section>

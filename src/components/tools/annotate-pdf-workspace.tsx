@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { LocalJobControls } from "@/components/tools/local-job-controls";
 import { FormFontPicker } from "./form-font-picker";
@@ -695,14 +696,16 @@ export function AnnotatePdfWorkspace({
                 Existing text, page content and metadata remain. Review the
                 exported preview.
               </p>
-              <Button
-                type="button"
-                onClick={() =>
-                  createDownload(output, { filename: output.name })
-                }
-              >
-                Download annotated PDF
-              </Button>
+              <ChristmasDownloadCelebration browserOnly result={output}>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    createDownload(output, { filename: output.name })
+                  }
+                >
+                  Download annotated PDF
+                </Button>
+              </ChristmasDownloadCelebration>
               <ContinueWithPdf file={output} />
               <PdfViewer file={output} />
             </section>

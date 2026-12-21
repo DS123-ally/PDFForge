@@ -231,6 +231,7 @@ export function SecurityWorkspace({ tool }: { tool: ToolDefinition }) {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={`${state.result.totalPages} pages processed locally.`}
             downloadLabel="Download PDF"
             onDownload={downloadResult}

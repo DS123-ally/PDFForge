@@ -336,6 +336,7 @@ export function EditPrivacyWorkspace({ tool }: { tool: ToolDefinition }) {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={
               tool.slug === "add-page-numbers"
                 ? `${state.result.totalPages} pages numbered across ${state.result.fileCount} ${state.result.fileCount === 1 ? "PDF" : "PDFs"} locally.`

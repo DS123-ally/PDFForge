@@ -440,6 +440,7 @@ export function SourceToPdfWorkspace({ slug }: { slug: string }) {
           {previewFile ? <PdfViewer file={previewFile} /> : null}
           <div className="mt-6">
             <DownloadResultCard
+              result={output}
               description={describeOutput(output)}
               downloadLabel="Download PDF"
               onDownload={downloadPdf}

@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { LocalJobControls } from "@/components/tools/local-job-controls";
 
@@ -178,24 +179,30 @@ export function BatchRecipeWorkspace({
                   ) : null}
                   {item.status === "success" && item.result?.outputBytes ? (
                     <div className="mt-3">
-                      <Button
-                        onClick={() =>
-                          createDownload(
-                            new Blob([item.result!.outputBytes!], {
-                              type: "application/pdf",
-                            }),
-                            {
-                              filename:
-                                item.result?.filename ?? "document-recipe.pdf",
-                            },
-                          )
-                        }
-                        size="sm"
-                        type="button"
-                        variant="secondary"
+                      <ChristmasDownloadCelebration
+                        browserOnly
+                        result={item.result}
                       >
-                        Download PDF
-                      </Button>
+                        <Button
+                          onClick={() =>
+                            createDownload(
+                              new Blob([item.result!.outputBytes!], {
+                                type: "application/pdf",
+                              }),
+                              {
+                                filename:
+                                  item.result?.filename ??
+                                  "document-recipe.pdf",
+                              },
+                            )
+                          }
+                          size="sm"
+                          type="button"
+                          variant="secondary"
+                        >
+                          Download PDF
+                        </Button>
+                      </ChristmasDownloadCelebration>
                       {item.result.outputCheckReport ? (
                         <details className="mt-3">
                           <summary className="cursor-pointer text-sm font-semibold text-zinc-800">

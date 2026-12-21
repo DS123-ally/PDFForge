@@ -414,6 +414,7 @@ export function FindRedactWorkspace() {
   if (status === "success" && output) {
     return (
       <DownloadResultCard
+        result={output}
         description={`${output.totalPages} pages processed locally. Confirmed matches were rasterized black.`}
         needsReview={outputNeedsReview(output.report)}
         onDownload={() =>

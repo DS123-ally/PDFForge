@@ -442,6 +442,7 @@ function GenericToolWorkspace({ tool }: { tool: ToolDefinition }) {
       processor.state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={processor.state.result}
             description={`${processor.state.result.fileCount} files merged into ${processor.state.result.totalPages} pages.`}
             downloadLabel="Download merged PDF"
             onDownload={downloadMergedPdf}

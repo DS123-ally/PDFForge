@@ -447,6 +447,7 @@ export function PrivacyRiskScannerWorkspace() {
   if (status === "success" && output) {
     return (
       <DownloadResultCard
+        result={output}
         description={
           output.redactedCount > 0
             ? `${output.totalPages} pages processed locally. Accepted identifiers were rasterized and common metadata was stripped.`

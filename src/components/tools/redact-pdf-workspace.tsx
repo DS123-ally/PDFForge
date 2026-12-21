@@ -364,6 +364,7 @@ export function RedactPdfWorkspace() {
       {status === "success" && output ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={output}
             description={`${output.totalPages} pages processed locally. Redacted pages are image-based.`}
             downloadLabel="Download PDF"
             needsReview={outputNeedsReview(output.report)}

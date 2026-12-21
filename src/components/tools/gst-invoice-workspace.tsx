@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 
 import { CheckCircle2, Circle, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
@@ -71,6 +72,7 @@ export function GstInvoiceWorkspace() {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [downloadResult, setDownloadResult] = useState<Uint8Array | null>(null);
   const savedTemplate = useMemo(
     () => parseGstTemplate(templateRaw),
     [templateRaw],
@@ -147,6 +149,7 @@ export function GstInvoiceWorkspace() {
   }
 
   async function downloadPdf() {
+    setDownloadResult(null);
     const blockers = downloadBlockers(invoice);
 
     if (blockers.length > 0) {
@@ -165,6 +168,7 @@ export function GstInvoiceWorkspace() {
       );
 
       createDownload(bytes, { filename: gstInvoiceFilename(invoice) });
+      setDownloadResult(bytes);
       setNotice("PDF downloaded. It was built in this browser.");
     } catch {
       setError("Could not build the PDF in this browser.");
@@ -197,14 +201,16 @@ export function GstInvoiceWorkspace() {
         >
           Preview
         </Button>
-        <Button
-          disabled={busy}
-          onClick={() => void downloadPdf()}
-          type="button"
-          variant="secondary"
-        >
-          {busy ? "Building PDF…" : "Download PDF"}
-        </Button>
+        <ChristmasDownloadCelebration browserOnly result={downloadResult}>
+          <Button
+            disabled={busy}
+            onClick={() => void downloadPdf()}
+            type="button"
+            variant="secondary"
+          >
+            {busy ? "Building PDF…" : "Download PDF"}
+          </Button>
+        </ChristmasDownloadCelebration>
       </div>
       {notice ? (
         <p className="mt-4 text-center text-sm text-zinc-600" role="status">

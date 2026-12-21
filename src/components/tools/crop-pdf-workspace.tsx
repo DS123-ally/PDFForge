@@ -349,6 +349,7 @@ export function CropPdfWorkspace() {
       {output ? (
         <div className="mt-5">
           <DownloadResultCard
+            result={output}
             description={`${output.pageCount} pages cropped locally.`}
             downloadLabel="Download PDF"
             onDownload={downloadPdf}

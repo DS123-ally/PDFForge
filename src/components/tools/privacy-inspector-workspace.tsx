@@ -109,6 +109,7 @@ export function PrivacyInspectorWorkspace() {
   if (state.status === "success" && state.result?.outputBytes) {
     return (
       <DownloadResultCard
+        result={state.result}
         description="Sanitized copy written on this device. Re-scan it if you need another pass."
         onDownload={() =>
           createDownload(

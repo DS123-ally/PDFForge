@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 import "pdfjs-dist/web/pdf_viewer.css";
 import { useEffect, useRef, useState } from "react";
 import type {
@@ -135,13 +136,15 @@ export function XfaFormWorkspace({ file }: { file: File }) {
           <LocalJobControls job={job} onRetry={save} />
           {output && (
             <div>
-              <Button
-                onClick={() =>
-                  createDownload(output, { filename: output.name })
-                }
-              >
-                Download filled XFA PDF
-              </Button>
+              <ChristmasDownloadCelebration browserOnly result={output}>
+                <Button
+                  onClick={() =>
+                    createDownload(output, { filename: output.name })
+                  }
+                >
+                  Download filled XFA PDF
+                </Button>
+              </ChristmasDownloadCelebration>
               <ContinueWithPdf file={output} />
             </div>
           )}

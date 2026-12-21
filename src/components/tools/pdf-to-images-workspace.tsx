@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 import { useLocalOperation } from "@/hooks/use-local-operation";
 import { LocalJobControls } from "@/components/tools/local-job-controls";
 
@@ -328,10 +329,12 @@ export function PdfToImagesWorkspace() {
           <h2 className="text-2xl font-bold">Your images are ready</h2>
           <p className="mt-3 text-sm text-zinc-600">{message}</p>
           <div className="mt-5 flex flex-wrap gap-3">
-            <Button onClick={downloadZip} type="button">
-              <Download aria-hidden="true" className="size-4" />
-              Download all as ZIP
-            </Button>
+            <ChristmasDownloadCelebration browserOnly result={outputs}>
+              <Button onClick={downloadZip} type="button">
+                <Download aria-hidden="true" className="size-4" />
+                Download all as ZIP
+              </Button>
+            </ChristmasDownloadCelebration>
             <Button onClick={processAnother} type="button" variant="secondary">
               Process another
             </Button>

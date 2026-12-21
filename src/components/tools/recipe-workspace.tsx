@@ -571,6 +571,7 @@ export function RecipeWorkspace() {
       state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={`${state.result.fileCount} file${state.result.fileCount === 1 ? "" : "s"} processed into ${state.result.totalPages} pages.`}
             downloadLabel="Download PDF"
             needsReview={

@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 
 import { useEffect, useState } from "react";
 import {
@@ -461,20 +462,22 @@ function Editor({ file }: { file: File }) {
               </fieldset>
               {batch && (
                 <div className="mt-3" role="status">
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() =>
-                      createDownload(batch.archive, {
-                        sourceName: file.name,
-                        suffix: "filled",
-                        extension: ".zip",
-                      })
-                    }
-                  >
-                    Download {batch.count} filled{" "}
-                    {batch.count === 1 ? "PDF" : "PDFs"} as ZIP
-                  </Button>
+                  <ChristmasDownloadCelebration browserOnly result={batch}>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() =>
+                        createDownload(batch.archive, {
+                          sourceName: file.name,
+                          suffix: "filled",
+                          extension: ".zip",
+                        })
+                      }
+                    >
+                      Download {batch.count} filled{" "}
+                      {batch.count === 1 ? "PDF" : "PDFs"} as ZIP
+                    </Button>
+                  </ChristmasDownloadCelebration>
                 </div>
               )}
             </details>
@@ -489,14 +492,16 @@ function Editor({ file }: { file: File }) {
                 Your filled PDF is ready. Review the saved preview before
                 downloading.
               </p>
-              <Button
-                type="button"
-                onClick={() =>
-                  createDownload(output, { filename: output.name })
-                }
-              >
-                Download filled PDF
-              </Button>
+              <ChristmasDownloadCelebration browserOnly result={output}>
+                <Button
+                  type="button"
+                  onClick={() =>
+                    createDownload(output, { filename: output.name })
+                  }
+                >
+                  Download filled PDF
+                </Button>
+              </ChristmasDownloadCelebration>
               <ContinueWithPdf file={output} />
             </div>
           )}

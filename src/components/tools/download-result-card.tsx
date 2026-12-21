@@ -3,8 +3,10 @@ import type { ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { PrivacyNotice } from "@/components/pdf/privacy-notice";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 
 type DownloadResultCardProps = {
+  result?: unknown;
   children?: ReactNode;
   title?: string;
   description?: string;
@@ -15,6 +17,7 @@ type DownloadResultCardProps = {
 };
 
 export function DownloadResultCard({
+  result,
   children,
   title = "Your document is ready",
   description = "Files were processed locally in your browser RAM.",
@@ -46,16 +49,22 @@ export function DownloadResultCard({
       {children}
 
       <div className="mx-auto mt-7 max-w-sm space-y-2.5">
-        <Button
-          className="w-full shadow-sm"
-          disabled={!onDownload}
-          onClick={onDownload}
-          size="lg"
-          type="button"
+        <ChristmasDownloadCelebration
+          browserOnly
+          fullWidth
+          result={onDownload ? result : null}
         >
-          <Download aria-hidden="true" className="size-4" />
-          {downloadLabel}
-        </Button>
+          <Button
+            className="w-full shadow-sm"
+            disabled={!onDownload}
+            onClick={onDownload}
+            size="lg"
+            type="button"
+          >
+            <Download aria-hidden="true" className="size-4" />
+            {downloadLabel}
+          </Button>
+        </ChristmasDownloadCelebration>
 
         <Button
           className="min-h-11 w-full text-sm"

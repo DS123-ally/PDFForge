@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 
 import { useEffect, useState } from "react";
 import {
@@ -45,6 +46,7 @@ function Editor({ file }: { file: File }) {
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
   const job = useLocalOperation(file);
+  const [downloadResult, setDownloadResult] = useState<Uint8Array | null>(null);
   useEffect(() => {
     let active = true;
     readBookmarks(file)
@@ -87,11 +89,14 @@ function Editor({ file }: { file: File }) {
   async function download() {
     try {
       setError("");
+      setDownloadResult(null);
       const bytes = await job.run([file], "pdf", () =>
         writeBookmarks(file, rows),
       );
-      if (bytes)
+      if (bytes) {
         createDownload(bytes, { sourceName: file.name, suffix: "bookmarked" });
+        setDownloadResult(bytes);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "The PDF could not be saved.");
     }
@@ -178,23 +183,25 @@ function Editor({ file }: { file: File }) {
                 </div>
               </>
             )}
-            <Button
-              type="button"
-              onClick={download}
-              disabled={
-                !rows.length ||
-                rows.some(
-                  (row) =>
-                    !row.title.trim() ||
-                    (row.page !== null &&
-                      (!Number.isInteger(row.page) ||
-                        row.page < 1 ||
-                        row.page > pageCount)),
-                )
-              }
-            >
-              Download bookmarked PDF
-            </Button>
+            <ChristmasDownloadCelebration browserOnly result={downloadResult}>
+              <Button
+                type="button"
+                onClick={download}
+                disabled={
+                  !rows.length ||
+                  rows.some(
+                    (row) =>
+                      !row.title.trim() ||
+                      (row.page !== null &&
+                        (!Number.isInteger(row.page) ||
+                          row.page < 1 ||
+                          row.page > pageCount)),
+                  )
+                }
+              >
+                Download bookmarked PDF
+              </Button>
+            </ChristmasDownloadCelebration>
           </fieldset>
         )}
         {job.busy && <p role="status">Saving bookmarks…</p>}

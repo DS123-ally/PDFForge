@@ -1,0 +1,65 @@
+.wrapper {
+  display: inline-flex;
+  flex-direction: column;
+  vertical-align: top;
+  max-width: 100%;
+  min-width: 0;
+}
+.anchor {
+  position: relative;
+}
+.stars {
+  position: absolute;
+  inset: 50% 0 auto;
+  transform: translateY(-50%);
+  width: 100%;
+  height: 180px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.star {
+  fill: #eab54c;
+  opacity: 0;
+  transform: translate(100px, 90px) scale(0.3);
+  animation: christmas-download-burst 1.1s ease-out both;
+}
+.message {
+  pointer-events: none;
+  margin: 0.6rem 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+  color: #805c12;
+  overflow-wrap: anywhere;
+}
+.message span {
+  display: block;
+}
+:global(.dark) .message {
+  color: #edc364;
+}
+@keyframes christmas-download-burst {
+  0% {
+    opacity: 0;
+    transform: translate(100px, 90px) scale(0.3);
+  }
+  12% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(100px + var(--x)), calc(90px + var(--y)))
+      rotate(var(--spin)) scale(0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stars {
+    display: none;
+  }
+  .star {
+    animation: none;
+  }
+}

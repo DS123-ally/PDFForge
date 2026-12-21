@@ -140,6 +140,7 @@ export function TranslatePdfWorkspace() {
   if (result) {
     return (
       <DownloadResultCard
+        result={result}
         title="Your translated PDF is ready"
         needsReview
         description={`Text processed on ${result.translatedPages} of ${result.pageCount} pages.${result.translatedPages < result.pageCount ? " Pages without supported text remain untranslated." : ""}${result.skippedRuns ? ` ${result.skippedRuns} unsupported text runs were left unchanged.` : ""} Output is image-based; review the translation and layout before sharing.`}

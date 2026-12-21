@@ -87,7 +87,6 @@ export function SiteFooter({
             </div>
           </nav>
         </div>
-        <WinterFooterScene />
       </footer>
     );
   }
@@ -221,7 +220,7 @@ export function SiteFooter({
           </svg>
         </div>
       )}
-      <WinterFooterScene />
+      {isHome && <WinterFooterScene />}
     </SeasonalFooter>
   );
 }

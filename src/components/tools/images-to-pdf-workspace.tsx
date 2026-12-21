@@ -210,6 +210,7 @@ export function ImagesToPdfWorkspace() {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={`${state.result.totalPages} images converted into one PDF.`}
             downloadLabel="Download PDF"
             onDownload={downloadResult}

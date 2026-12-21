@@ -549,6 +549,7 @@ export function OrganizePdfWorkspace() {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={resultDescription}
             downloadLabel="Download organized PDF"
             onDownload={downloadResult}

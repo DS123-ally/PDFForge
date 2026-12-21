@@ -726,6 +726,7 @@ export function ScanDocumentWorkspace() {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={`${state.result.totalPages} scanned page${state.result.totalPages === 1 ? "" : "s"} ready on this device.`}
             downloadLabel="Download PDF"
             onDownload={downloadResult}

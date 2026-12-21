@@ -1,4 +1,5 @@
 "use client";
+import { ChristmasDownloadCelebration } from "./christmas-download-celebration";
 import { useCallback, useMemo, useState } from "react";
 import {
   FileUploader,
@@ -198,12 +199,14 @@ export function DocumentPacketWorkspace() {
             {state.result?.totalPages} pages with a cover, clickable contents,
             section bookmarks, and continuous Bates numbers.
           </p>
-          <Button
-            type="button"
-            onClick={() => createDownload(output, { filename: output.name })}
-          >
-            Download packet
-          </Button>
+          <ChristmasDownloadCelebration browserOnly result={output}>
+            <Button
+              type="button"
+              onClick={() => createDownload(output, { filename: output.name })}
+            >
+              Download packet
+            </Button>
+          </ChristmasDownloadCelebration>
         </section>
       )}
       {output && <PdfViewer file={output} />}

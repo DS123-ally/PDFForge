@@ -145,6 +145,7 @@ export function ConvertDocumentWorkspace({ slug }: { slug: string }) {
   if (status === "success" && output) {
     return (
       <DownloadResultCard
+        result={output}
         description={`${output.pageCount} pages converted locally. Empty pages used on-device OCR when that option was on.`}
         downloadLabel={downloadLabels[target]}
         onDownload={() =>

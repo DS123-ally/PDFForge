@@ -216,6 +216,7 @@ export function SplitPdfWorkspace() {
       {state.status === "success" && state.result?.outputBytes ? (
         <div className="mt-8">
           <DownloadResultCard
+            result={state.result}
             description={resultDescription}
             downloadLabel={
               state.result.outputMimeType === "application/zip"

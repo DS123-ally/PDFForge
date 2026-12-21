@@ -339,6 +339,7 @@ export function CompressPdfWorkspace() {
       {output ? (
         <div className="mt-5">
           <DownloadResultCard
+            result={output}
             description={describeOutput(output)}
             downloadLabel="Download PDF"
             onDownload={downloadPdf}
