@@ -12,6 +12,7 @@ describe("tool search", () => {
     ["PDF to JPG", "pdf-to-images"],
     ["Word to PDF", "word-to-pdf"],
     ["PDF-to-Word", "pdf-to-word"],
+    ["pdf translator", "translate-pdf"],
     ["pptx to pdf", "powerpoint-to-pdf"],
     ["pdf-to-ppt", "pdf-to-ppt"],
     ["lock pdf", "password-protect-pdf"],

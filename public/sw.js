@@ -1,4 +1,4 @@
-const CACHE_VERSION = "pdfforge-shell-v7";
+const CACHE_VERSION = "pdfforge-shell-v8";
 const PACKAGE_PREFIX = "pdfforge-offline-v1-";
 const SHELL_PATHS = [
   "/",
@@ -129,6 +129,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 function isStaticPath(path) {
+  if (path === "/paper-grain.png") return true;
   return (
     /^\/(?:form-fonts\/NotoSans(?:Devanagari)?-Regular\.ttf|pdf-standard-fonts\/[a-zA-Z0-9_-]+\.(?:ttf|pfb))$/.test(
       path,
@@ -275,6 +276,9 @@ function validAsset(entry, group) {
         [
           "/manifest.webmanifest",
           "/pwa-install-capture.js",
+          "/icons/icon-32.png",
+          "/icons/icon-48.png",
+          "/icons/apple-touch-icon.png",
           "/icons/icon-192.png",
           "/icons/icon-512.png",
         ].includes(entry.url);

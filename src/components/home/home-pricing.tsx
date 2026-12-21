@@ -21,9 +21,9 @@ export function HomePricing() {
       aria-labelledby="pricing-title"
       className="border-border/80 border-t bg-zinc-50/50 px-5 py-20 sm:px-8 sm:py-24"
     >
-      <div className="mx-auto grid max-w-6xl min-w-0 gap-10 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+      <div className="mx-auto grid max-w-6xl min-w-0 grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center">
         <div className="min-w-0">
-          <div className="border-border inline-flex items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-medium text-zinc-700 shadow-2xs">
+          <div className="border-border inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border bg-white px-3 py-1 text-xs font-medium text-zinc-700 shadow-2xs">
             <ShieldCheck className="size-3.5 text-emerald-600" />
             <span>Open & Transparent</span>
           </div>
@@ -55,7 +55,7 @@ export function HomePricing() {
         </div>
 
         {/* Pricing / Trust Card */}
-        <div className="border-border rounded-3xl border bg-white p-7 shadow-lg ring-1 ring-black/[0.03] sm:p-9">
+        <div className="border-border min-w-0 rounded-3xl border bg-white p-4 shadow-lg ring-1 ring-black/[0.03] sm:p-9">
           <div className="border-border/80 flex flex-wrap items-center justify-between gap-4 border-b pb-6">
             <div>
               <span className="text-sm font-semibold text-zinc-600">
@@ -77,7 +77,7 @@ export function HomePricing() {
           <ul className="mt-5 grid gap-3 sm:grid-cols-2">
             {included.map((item) => (
               <li
-                className="flex items-start gap-2.5 text-sm font-medium text-zinc-800"
+                className="flex items-start gap-2.5 text-sm font-medium [overflow-wrap:anywhere] text-zinc-800"
                 key={item}
               >
                 <Check

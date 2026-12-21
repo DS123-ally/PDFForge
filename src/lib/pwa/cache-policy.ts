@@ -105,6 +105,7 @@ export function shouldCacheResponse(input: CacheDecisionInput) {
   return (
     parsed.pathname.startsWith("/_next/static/") ||
     parsed.pathname.startsWith("/icons/") ||
+    parsed.pathname === "/paper-grain.png" ||
     parsed.pathname === "/manifest.webmanifest"
   );
 }

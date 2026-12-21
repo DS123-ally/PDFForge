@@ -25,6 +25,17 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "translate-pdf",
+    title: "Translate PDF",
+    shortDescription:
+      "Translate PDF text locally while retaining approximate layout.",
+    description:
+      "Translate selectable PDF text on your device in supported browsers and download a flattened PDF with approximate text placement.",
+    category: "Convert",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "id-card-sheet",
     title: "ID Card Sheet",
     shortDescription: "Place front and back images together on one A4 sheet.",

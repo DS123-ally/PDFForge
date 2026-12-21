@@ -15,6 +15,7 @@ import {
   Highlighter,
   Images,
   Layers,
+  Languages,
   ListRestart,
   ListTree,
   LockKeyhole,
@@ -39,6 +40,7 @@ import {
 } from "lucide-react";
 
 export const toolIcons: Record<string, LucideIcon> = {
+  "translate-pdf": Languages,
   "id-card-sheet": ContactRound,
   "fill-pdf-forms": FileText,
   "document-packet": FileStack,

@@ -20,6 +20,11 @@ export const toolSearchAliases: Readonly<Record<string, readonly string[]>> = {
   ],
   "word-to-pdf": ["docx to pdf", "doc to pdf"],
   "pdf-to-word": ["pdf to docx", "pdf to doc"],
+  "translate-pdf": [
+    "translate document",
+    "pdf translator",
+    "change pdf language",
+  ],
   "excel-to-pdf": ["xlsx to pdf", "spreadsheet to pdf"],
   "pdf-to-excel": ["pdf to xlsx", "pdf to spreadsheet"],
   "powerpoint-to-pdf": ["ppt to pdf", "pptx to pdf", "slides to pdf"],

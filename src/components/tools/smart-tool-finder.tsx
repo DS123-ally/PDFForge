@@ -53,18 +53,18 @@ export function SmartToolFinderPanel() {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   return (
-    <section className="border-border rounded-2xl border bg-white p-4 shadow-2xs sm:p-5">
+    <section className="border-border min-w-0 rounded-2xl border bg-white p-3 shadow-2xs sm:p-5">
       <button
         aria-controls={panelId}
         aria-expanded={open}
-        className="focus-visible:outline-primary flex min-h-11 w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2"
+        className="focus-visible:outline-primary flex min-h-11 w-full flex-wrap items-center gap-2 rounded-lg text-left focus-visible:outline-2 sm:flex-nowrap"
         onClick={() => setOpen(!open)}
         type="button"
       >
         <span className="bg-brand-tint text-primary grid size-10 shrink-0 place-items-center rounded-xl">
           <Sparkles aria-hidden="true" className="size-5" />
         </span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
           <span className="block text-base font-semibold text-zinc-950">
             Help me choose a tool
           </span>
@@ -166,7 +166,7 @@ function Suggestions({
                     type="button"
                   >
                     <ToolIconBadge compact slug={slug} />
-                    <span className="min-w-0 flex-1">
+                    <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                       <span className="block text-sm font-semibold text-zinc-950">
                         {openingSlug === slug
                           ? `Opening ${tool.title}…`

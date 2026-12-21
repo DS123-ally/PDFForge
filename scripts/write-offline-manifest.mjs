@@ -53,6 +53,9 @@ for (const url of [
   "/manifest.webmanifest",
   "/pwa-install-capture.js",
   "/paper-grain.png",
+  "/icons/icon-32.png",
+  "/icons/icon-48.png",
+  "/icons/apple-touch-icon.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
 ]) {

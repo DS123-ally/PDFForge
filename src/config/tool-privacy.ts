@@ -6,6 +6,13 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "translate-pdf",
+    reads:
+      "One PDF, its visible pages and selectable text, and your chosen languages. The browser may download an on-device translation model.",
+    writes:
+      "A flattened translated PDF with approximate layout. No document text is sent to a cloud translation service.",
+  },
+  {
     slug: "id-card-sheet",
     reads:
       "One or two card images and the size, rotation, spacing, and layout you choose.",

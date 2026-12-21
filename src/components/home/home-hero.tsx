@@ -173,7 +173,7 @@ export function HomeHero() {
                 <button
                   aria-pressed={!smartMode && activeTab === slug}
                   className={cn(
-                    "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-xl border border-transparent px-3 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
+                    "focus-visible:outline-primary inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-transparent px-2 text-[0.8125rem] font-semibold whitespace-nowrap focus-visible:outline-2 disabled:cursor-wait disabled:opacity-60",
                     !smartMode && activeTab === slug
                       ? "border-border/80 bg-white/80 text-zinc-950 shadow-2xs"
                       : "text-zinc-600 hover:bg-white/60 hover:text-zinc-950",
@@ -218,7 +218,7 @@ export function HomeHero() {
           <button
             aria-controls="drop-files"
             aria-expanded={smartMode}
-            className="focus-visible:outline-primary text-primary mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl px-3 text-sm font-semibold hover:bg-red-50 focus-visible:outline-2"
+            className="focus-visible:outline-primary text-primary mt-2 flex min-h-11 w-full min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-sm font-semibold [overflow-wrap:anywhere] hover:bg-red-50 focus-visible:outline-2"
             disabled={opening}
             onClick={() => setSmartMode((value) => !value)}
             type="button"

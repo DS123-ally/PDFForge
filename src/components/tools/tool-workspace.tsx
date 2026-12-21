@@ -128,6 +128,13 @@ const RepairPdfWorkspace = dynamic(
     ),
   { loading: WorkspaceLoading },
 );
+const TranslatePdfWorkspace = dynamic(
+  () =>
+    import("@/components/tools/translate-pdf-workspace").then(
+      (m) => m.TranslatePdfWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
 const ConvertDocumentWorkspace = dynamic(
   () =>
     import("@/components/tools/convert-document-workspace").then(
@@ -227,6 +234,7 @@ export function ToolWorkspace({ tool }: { tool: ToolDefinition }) {
 }
 
 function ToolContent({ tool }: { tool: ToolDefinition }) {
+  if (tool.slug === "translate-pdf") return <TranslatePdfWorkspace />;
   if (tool.slug === "id-card-sheet") return <IdCardSheetWorkspace />;
   if (tool.slug === "fill-pdf-forms") return <FillFormWorkspace />;
   if (tool.slug === "document-packet") return <DocumentPacketWorkspace />;

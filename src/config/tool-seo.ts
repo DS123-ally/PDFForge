@@ -17,6 +17,42 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "translate-pdf",
+    pageTitle: "Translate PDF Locally - On-Device Document Translation",
+    metaDescription:
+      "Translate selectable PDF text on your device in supported browsers. Download a PDF that retains page sizes and approximate layout without uploading your document.",
+    intro:
+      "Translate PDF text using your browser's on-device model while keeping page dimensions and approximate visual layout.",
+    steps: [
+      "Choose a PDF with selectable text (up to 20 pages and 25 MB).",
+      "Choose the original and target languages.",
+      "Translate locally, then download and review the flattened PDF.",
+    ],
+    faqs: [
+      {
+        question: "Is my document uploaded?",
+        answer:
+          "No. The browser may download language models, but PDFForge does not send document text to a translation service.",
+      },
+      {
+        question: "Will the original layout be preserved?",
+        answer:
+          "Page dimensions remain the same and the tool attempts to keep images and text positions. Complex backgrounds, fonts, and longer translations may change the appearance. The output is image-based, without selectable text or interactive features.",
+      },
+      {
+        question: "Can I translate scanned PDFs?",
+        answer:
+          "Only selectable, supported text is translated. Scanned images and rotated text may remain unchanged; use OCR first if needed.",
+      },
+      {
+        question: "Which browsers can translate PDFs?",
+        answer:
+          "A browser with the on-device Translator API and a supported language pair is required. Recent desktop Chrome may support it, depending on your device.",
+      },
+    ],
+    relatedSlugs: ["extract-text", "split-pdf", "pdf-to-word"],
+  },
+  {
     slug: "id-card-sheet",
     pageTitle: "ID Card Sheet (Aadhaar/PAN) to A4 PDF Online Free",
     metaDescription:
