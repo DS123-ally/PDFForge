@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { ChristmasWeekStrip } from "@/components/layout/christmas-week-strip";
 
 export function PageShell({
   children,
@@ -22,6 +23,7 @@ export function PageShell({
         Skip to content
       </a>
       <SiteHeader />
+      {footer === "home" && <ChristmasWeekStrip />}
       <div className="flex-1">{children}</div>
       <SiteFooter variant={footer} />
     </div>

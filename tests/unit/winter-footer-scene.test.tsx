@@ -1,9 +1,15 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, render } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { isWinterSceneDate, WinterFooterScene } from "@/components/layout/winter-footer-scene";
+import {
+  isWinterSceneDate,
+  WinterFooterScene,
+} from "@/components/layout/winter-footer-scene";
 
-afterEach(() => { cleanup(); vi.useRealTimers(); });
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 it("uses local December dates across years", () => {
   expect(isWinterSceneDate(new Date(2026, 10, 30, 23, 59))).toBe(false);
@@ -19,6 +25,8 @@ it("renders on the client and hides at midnight", () => {
   expect(renderToString(<WinterFooterScene />)).toBe("");
   const { container } = render(<WinterFooterScene />);
   expect(container.querySelector('[aria-hidden="true"]')).toBeTruthy();
-  act(() => { vi.advanceTimersByTime(1000); });
+  act(() => {
+    vi.advanceTimersByTime(1000);
+  });
   expect(container.querySelector("svg")).toBeNull();
 });

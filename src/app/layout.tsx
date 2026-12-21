@@ -17,6 +17,7 @@ import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { env } from "@/config/env";
 
 import "./globals.css";
+import { christmasWeekBootstrap } from "@/lib/christmas-week";
 
 export const metadata: Metadata = {
   metadataBase: env.siteUrl,
@@ -81,6 +82,12 @@ export default async function RootLayout({
       lang="en"
       suppressHydrationWarning
     >
+      <head>
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: christmasWeekBootstrap }}
+        />
+      </head>
       <body className="min-h-full font-sans" suppressHydrationWarning>
         <Script
           nonce={nonce}

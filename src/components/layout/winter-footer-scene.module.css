@@ -12,29 +12,49 @@
   justify-content: space-between;
   align-items: end;
 }
-.left, .right {
+.left,
+.right {
   display: block;
   height: 100%;
   width: auto;
   max-width: 48%;
 }
-.light { animation: winter-twinkle 4s ease-in-out infinite; }
+.light {
+  animation: winter-twinkle 4s ease-in-out infinite;
+}
 .scarf {
   transform-origin: 94px 64px;
   animation: winter-sway 5s ease-in-out infinite;
 }
 @keyframes winter-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: .55; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
 }
 @keyframes winter-sway {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(4deg); }
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
 }
 @media (max-width: 639px) {
-  .scene { height: 66px; }
-  .extra { display: none; }
+  .scene {
+    height: 66px;
+  }
+  .extra {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .light, .scarf { animation: none; }
+  .light,
+  .scarf {
+    animation: none;
+  }
 }

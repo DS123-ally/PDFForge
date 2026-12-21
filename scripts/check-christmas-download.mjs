@@ -88,7 +88,9 @@ try {
       );
       if (!reduced) {
         await page.waitForFunction(() => {
-          const star = document.querySelector('svg[viewBox="0 0 200 180"] path');
+          const star = document.querySelector(
+            'svg[viewBox="0 0 200 180"] path',
+          );
           return star && Number(getComputedStyle(star).opacity) > 0.1;
         });
         await page.waitForTimeout(1200);
