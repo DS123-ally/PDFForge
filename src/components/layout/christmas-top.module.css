@@ -17,10 +17,10 @@
   position: absolute;
 }
 .hat {
-  width: 1.7rem;
-  height: 1.4rem;
-  top: -0.8rem;
-  left: -0.45rem;
+  width: 3.25rem;
+  height: 2.6rem;
+  top: -1.4rem;
+  left: -0.8rem;
   filter: drop-shadow(0 1px 1px #7b91a650);
 }
 .lights {
