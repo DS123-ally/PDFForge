@@ -1,3 +1,4 @@
+import { ChristmasAccent } from "@/components/layout/christmas-top";
 import { Check, Files } from "lucide-react";
 
 import styles from "./merge-preview.module.css";
@@ -19,6 +20,7 @@ export function SourceDocuments() {
           <i>Alex Morgan</i>
         </div>
         <div className={`${styles.sheet} ${styles.resume}`}>
+          <ChristmasAccent kind="holly" />
           <div className={styles.letterhead}>Alex Morgan</div>
           <strong className={styles.title}>Résumé</strong>
           <p>Product designer</p>
@@ -41,6 +43,7 @@ export function MergedDocument() {
     >
       <div aria-hidden="true" className={styles.papers}>
         <div className={`${styles.sheet} ${styles.packet}`}>
+          <ChristmasAccent kind="ribbon" />
           <div className={styles.cover}>
             <Files className="size-[1.7em]" />
             <div>

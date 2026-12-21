@@ -1,0 +1,118 @@
+.logo {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.navbar {
+  position: relative;
+}
+.hat,
+.holly,
+.ribbon,
+.uploadSnow,
+.lights,
+.heroSnow {
+  pointer-events: none;
+  user-select: none;
+  position: absolute;
+}
+.hat {
+  width: 1.7rem;
+  height: 1.4rem;
+  top: -0.8rem;
+  left: -0.45rem;
+  filter: drop-shadow(0 1px 1px #7b91a650);
+}
+.lights {
+  bottom: -9px;
+  left: 1rem;
+  right: 1rem;
+  height: 18px;
+}
+.lights svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.lights i {
+  position: absolute;
+  width: 4px;
+  height: 6px;
+  border-radius: 2px 2px 50% 50%;
+  animation: fairy-glow 6s ease-in-out infinite;
+}
+.holly {
+  width: 3.2em;
+  height: 2.6em;
+  right: 0.25em;
+  top: 0.3em;
+}
+.ribbon {
+  width: 5em;
+  height: 4em;
+  right: 0;
+  top: 0;
+}
+.upload {
+  position: relative;
+}
+.uploadSnow {
+  inset: -9px 0 auto;
+  width: 100%;
+  height: 16px;
+  filter: drop-shadow(0 2px 1px #7c96aa60);
+  z-index: 2;
+}
+.hero {
+  position: relative;
+  isolation: isolate;
+}
+.heroSnow {
+  inset: 0;
+  overflow: hidden;
+  z-index: -1;
+  color: #8ca5b7;
+}
+.heroSnow i {
+  position: absolute;
+  font-size: 10px;
+  font-style: normal;
+  opacity: 0.38;
+  animation: hero-drift 24s ease-in-out infinite alternate;
+}
+.heroSnow i:nth-child(3n) {
+  font-size: 16px;
+}
+@keyframes fairy-glow {
+  0%,
+  100% {
+    opacity: 0.55;
+    box-shadow: none;
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 5px currentColor;
+  }
+}
+@keyframes hero-drift {
+  from {
+    transform: translate3d(-4px, -14px, 0);
+  }
+  to {
+    transform: translate3d(8px, 32px, 0);
+  }
+}
+:global(.dark) .heroSnow {
+  color: #b8d1df;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lights i,
+  .heroSnow i {
+    animation: none;
+  }
+}
+@media (max-width: 40rem) {
+  .lights i:nth-child(even) {
+    display: none;
+  }
+}

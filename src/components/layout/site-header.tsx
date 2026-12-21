@@ -1,4 +1,6 @@
 "use client";
+import { ChristmasAccent } from "./christmas-top";
+import christmasStyles from "./christmas-top.module.css";
 
 import { ArrowRight, Menu, X } from "lucide-react";
 import Link from "next/link";
@@ -26,7 +28,10 @@ export function Brand() {
       className="focus-visible:outline-primary inline-flex items-center gap-2.5 rounded-full font-semibold tracking-tight transition-opacity hover:opacity-90 focus-visible:outline-2"
       href="/"
     >
-      <BrandMark className="size-8" />
+      <span className={christmasStyles.logo}>
+        <BrandMark className="size-8" />
+        <ChristmasAccent kind="hat" />
+      </span>
       <div className="flex flex-col">
         <span className="text-sm font-bold tracking-tight text-zinc-950 sm:text-base">
           PDFForge
@@ -107,7 +112,10 @@ export function SiteHeader() {
 
   return (
     <header className="relative z-50 w-full px-3 py-3 sm:px-6 md:sticky md:top-0">
-      <div className="border-border/80 mx-auto flex max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 rounded-3xl border bg-white/85 px-3 py-2 shadow-xs backdrop-blur-md sm:px-4">
+      <div
+        className={`border-border/80 mx-auto flex max-w-6xl min-w-0 flex-wrap items-center justify-between gap-2 rounded-3xl border bg-white/85 px-3 py-2 shadow-xs backdrop-blur-md sm:px-4 ${christmasStyles.navbar}`}
+      >
+        <ChristmasAccent kind="lights" />
         <div className="flex shrink-0 items-center gap-3">
           <Brand />
         </div>

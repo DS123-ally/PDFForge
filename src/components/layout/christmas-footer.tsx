@@ -1,11 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useChristmasTheme } from "@/hooks/use-christmas-theme";
+export { isChristmasFooterDate } from "@/hooks/use-christmas-theme";
 import styles from "./christmas-footer.module.css";
-
-export function isChristmasFooterDate(now: Date) {
-  return now >= new Date(2026, 11, 21) && now < new Date(2026, 11, 28);
-}
 
 /** Server and first client render are identical; only the browser checks its clock. */
 export function SeasonalFooter({
@@ -15,42 +13,7 @@ export function SeasonalFooter({
   children: ReactNode;
   home: boolean;
 }) {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
-    function update() {
-      clearTimeout(timer);
-      const now = new Date();
-      const preview =
-        new URLSearchParams(window.location.search).get("theme") ===
-        "christmas";
-      setActive(preview || isChristmasFooterDate(now));
-      const start = new Date(2026, 11, 21).getTime();
-      const end = new Date(2026, 11, 28).getTime();
-      const boundary = now.getTime() < start ? start : end;
-      // Also recheck clock/timezone changes; focus handles sleeping/background tabs.
-      timer = setTimeout(
-        update,
-        Math.max(
-          1,
-          Math.min(
-            60_000,
-            boundary > now.getTime() ? boundary - now.getTime() : 60_000,
-          ),
-        ),
-      );
-    }
-    update();
-    window.addEventListener("focus", update);
-    window.addEventListener("popstate", update);
-    document.addEventListener("visibilitychange", update);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("focus", update);
-      window.removeEventListener("popstate", update);
-      document.removeEventListener("visibilitychange", update);
-    };
-  }, []);
+  const active = useChristmasTheme();
   return (
     <footer
       className={`border-border border-t bg-white ${styles.footer}`}

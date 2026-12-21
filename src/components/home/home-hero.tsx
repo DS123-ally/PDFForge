@@ -21,6 +21,9 @@ import {
   FileUploader,
   type LocalUploadedFile,
 } from "@/components/pdf/file-uploader";
+import { ChristmasAccent } from "@/components/layout/christmas-top";
+import christmasStyles from "@/components/layout/christmas-top.module.css";
+import { useChristmasTheme } from "@/hooks/use-christmas-theme";
 import { InstallPwaButton } from "@/components/pwa/install-pwa-button";
 import { SmartToolFinder } from "@/components/tools/smart-tool-finder";
 import { toolIcons } from "@/components/tools/tool-icons";
@@ -76,6 +79,7 @@ const trustPillars = [
 ];
 
 export function HomeHero() {
+  const christmas = useChristmasTheme();
   const [activeTab, setActiveTab] = useState("merge-pdf");
   const [smartMode, setSmartMode] = useState(false);
   const [opening, setOpening] = useState(false);
@@ -124,17 +128,26 @@ export function HomeHero() {
   );
 
   return (
-    <section className="bg-background px-4 pt-8 pb-16 sm:px-8 sm:pt-12 sm:pb-20">
+    <section
+      className={`bg-background px-4 pt-8 pb-16 sm:px-8 sm:pt-12 sm:pb-20 ${christmasStyles.hero}`}
+    >
+      <ChristmasAccent kind="heroSnow" />
       <div className="hidden justify-center sm:flex">
         <Link
           className="group border-border/80 inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1 text-xs font-medium text-zinc-800 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs"
           href="/workspace"
         >
-          <span className="flex size-2 rounded-full bg-emerald-500" />
-          <span className="text-zinc-600">Private Studio</span>
+          {christmas ? (
+            <span aria-hidden="true">&#127876;</span>
+          ) : (
+            <span className="flex size-2 rounded-full bg-emerald-500" />
+          )}
+          <span className="text-zinc-600">
+            {christmas ? "Merry Christmas" : "Private Studio"}
+          </span>
           <span className="text-zinc-300">•</span>
           <span className="font-semibold text-zinc-950">
-            Local Document Processing
+            {christmas ? "Your files stay home" : "Local Document Processing"}
           </span>
           <ArrowRight className="size-3 text-zinc-400 transition-transform group-hover:translate-x-0.5" />
         </Link>
@@ -149,7 +162,10 @@ export function HomeHero() {
       <div className="mx-auto mt-7 grid max-w-7xl items-center gap-x-4 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_clamp(36rem,52vw,42rem)_minmax(0,1fr)] xl:gap-x-8">
         <SourceDocuments />
 
-        <div className="mx-auto w-full max-w-2xl min-w-0 rounded-3xl border border-zinc-200 bg-white p-2 shadow-[0_3px_6px_-4px_#18181b1a,0_18px_45px_-24px_#18181b33] sm:p-3">
+        <div
+          className={`mx-auto w-full max-w-2xl min-w-0 rounded-3xl border border-zinc-200 bg-white p-2 shadow-[0_3px_6px_-4px_#18181b1a,0_18px_45px_-24px_#18181b33] sm:p-3 ${christmasStyles.upload}`}
+        >
+          <ChristmasAccent kind="uploadSnow" />
           <div
             aria-label="Choose a tool for your files"
             className={cn(
