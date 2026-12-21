@@ -1,3 +1,8 @@
+import {
+  SeasonalFooter,
+  ChristmasWordmarkDecorations,
+} from "./christmas-footer";
+import christmasStyles from "./christmas-footer.module.css";
 import { Mail, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
@@ -88,10 +93,7 @@ export function SiteFooter({
   const isHome = variant === "home";
 
   return (
-    <footer
-      className="border-border border-t bg-white"
-      data-footer={isHome ? "home" : undefined}
-    >
+    <SeasonalFooter home={isHome}>
       <div className="mx-auto max-w-6xl px-5 pt-12 pb-6 sm:px-8 sm:pt-14">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.7fr)] lg:gap-14">
           <div className="min-w-0">
@@ -176,8 +178,11 @@ export function SiteFooter({
       {isHome && (
         <div
           aria-hidden="true"
-          className="pointer-events-none mt-8 overflow-hidden select-none sm:mt-12"
+          className={`pointer-events-none mt-8 select-none sm:mt-12 ${christmasStyles.wordmark}`}
         >
+          <p className={christmasStyles.greeting}>
+            🎄 Merry Christmas from PDFForge
+          </p>
           <svg
             className="block h-auto w-full"
             focusable="false"
@@ -210,9 +215,10 @@ export function SiteFooter({
             >
               PDFFORGE
             </text>
+            <ChristmasWordmarkDecorations />
           </svg>
         </div>
       )}
-    </footer>
+    </SeasonalFooter>
   );
 }

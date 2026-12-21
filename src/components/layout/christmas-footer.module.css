@@ -1,0 +1,99 @@
+.footer {
+  position: relative;
+  isolation: isolate;
+}
+.decorations {
+  display: none;
+  pointer-events: none;
+}
+.footer[data-christmas] .decorations {
+  display: inline;
+}
+.footer[data-christmas] :global(#pdfforge-footer-gradient) stop {
+  stop-color: #14532d;
+}
+.footer[data-christmas] :global(#pdfforge-footer-gradient) stop:nth-child(2) {
+  stop-opacity: 0.4;
+}
+.footer[data-christmas] :global(#pdfforge-footer-gradient) stop:last-child {
+  stop-opacity: 0;
+}
+.wordmark {
+  position: relative;
+}
+.greeting {
+  display: none;
+  position: absolute;
+  inset: -1.5rem 0 auto;
+  margin: 0;
+  text-align: center;
+  color: #14532d;
+  font-size: clamp(0.625rem, 1.2vw, 1rem);
+  font-weight: 600;
+  line-height: 1.3;
+}
+.footer[data-christmas] .greeting {
+  display: block;
+}
+.cap,
+.hatTrim {
+  fill: #f8fcff;
+  filter: drop-shadow(0 3px 2px #7e98ae80);
+}
+.bulb {
+  animation: christmas-twinkle 5s ease-in-out infinite;
+}
+.snow {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1;
+  border-radius: inherit;
+}
+.snow i {
+  position: absolute;
+  top: -8px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #d6e3ea;
+  opacity: 0.55;
+  animation: christmas-snow 18s linear infinite;
+}
+.snow i:nth-child(3n) {
+  width: 5px;
+  height: 5px;
+}
+@keyframes christmas-twinkle {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px currentColor);
+  }
+}
+@keyframes christmas-snow {
+  from {
+    transform: translateY(-10px);
+  }
+  to {
+    transform: translateY(var(--snow-distance, 1400px));
+  }
+}
+:global(.dark) .footer[data-christmas] .greeting {
+  color: #86b99b;
+}
+:global(.dark) .snow i {
+  background: #c9dce8;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulb {
+    animation: none;
+  }
+  .snow {
+    display: none;
+  }
+}
