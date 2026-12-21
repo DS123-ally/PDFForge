@@ -61,19 +61,36 @@ export function ChristmasAccent({
       className={styles[kind]}
     >
       {kind === "hat" && (
-        <g transform="rotate(-16 45 40)">
+        <g transform="rotate(-14 55 54)">
           <path
-            d="M10 51 Q18 -2 58 9 Q78 11 83 32 Q60 19 59 53Z"
+            d="M25 56 Q31 32 36 18 Q18 15 15 35 L5 33 Q5 4 32 6 Q56 -4 72 18 Q85 35 87 56Z"
             fill="#b91c1c"
           />
           <path
-            d="M23 40 Q31 15 51 15"
+            d="M32 46 Q39 23 45 18 Q57 15 67 27"
             stroke="#ef4444"
-            strokeWidth="4"
+            strokeWidth="5"
+            strokeLinecap="round"
+            fill="none"
+            opacity=".7"
+          />
+          <path
+            d="M58 24 Q56 39 65 49"
+            stroke="#8f1620"
+            strokeWidth="3"
+            strokeLinecap="round"
+            fill="none"
+            opacity=".45"
+          />
+          <rect x="20" y="51" width="72" height="20" rx="9" fill="#fffafa" />
+          <path
+            d="M27 55 Q56 51 85 55"
+            stroke="#e3e9ee"
+            strokeWidth="2"
+            strokeLinecap="round"
             fill="none"
           />
-          <rect x="6" y="47" width="59" height="17" rx="8" fill="#fffafa" />
-          <circle cx="83" cy="32" r="10" fill="#fffafa" />
+          <circle cx="17" cy="34" r="11" fill="#fffafa" />
         </g>
       )}
       {kind === "holly" && (
