@@ -21,15 +21,15 @@ export function FavoriteToolButton({ slug }: { slug: string }) {
         type="button"
         aria-pressed={pinned}
         aria-label={`${pinned ? "Unpin" : "Pin"} ${tool.title}`}
-        className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-red-600"
+        title={pinned ? "Remove from favorites" : "Add to favorites"}
+        className="inline-grid size-11 shrink-0 place-items-center rounded-lg text-zinc-700 hover:bg-zinc-100 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-red-600"
         onClick={() => setError(!toggleFavoriteTool(slug))}
       >
         <Star
           aria-hidden="true"
-          className="size-4"
+          className={pinned ? "size-5 text-red-600" : "size-5"}
           fill={pinned ? "currentColor" : "none"}
         />
-        {pinned ? "Pinned" : "Pin tool"}
       </button>
       {error && (
         <p role="status" className="text-xs text-red-700">

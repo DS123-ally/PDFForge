@@ -6,10 +6,7 @@ import { CategoryFilters } from "@/components/tools/category-filters";
 import { SearchInput } from "@/components/tools/search-input";
 import { ToolCollections } from "@/components/tools/tool-collections";
 import { ToolCard } from "@/components/tools/tool-card";
-import {
-  FavoriteToolButton,
-  FavoriteTools,
-} from "@/components/tools/favorite-tools";
+import { FavoriteTools } from "@/components/tools/favorite-tools";
 import { ToolSearchFeedback } from "@/components/tools/tool-search-feedback";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -136,14 +133,7 @@ export function ToolDirectory({
         <div className="mt-10">
           <ToolCollections
             tools={filteredTools}
-            renderTool={(tool) => (
-              <div className="grid">
-                <ToolCard tool={tool} />
-                <div className="flex justify-end">
-                  <FavoriteToolButton slug={tool.slug} />
-                </div>
-              </div>
-            )}
+            renderTool={(tool) => <ToolCard tool={tool} showFavorite />}
           />
         </div>
       ) : (

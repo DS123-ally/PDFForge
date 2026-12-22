@@ -161,7 +161,7 @@ export function WorkspaceApp() {
           tools={filteredTools}
           gridClassName="lg:grid-cols-3"
           renderTool={(t) => (
-            <div className="grid" key={t.slug}>
+            <div className="relative grid" key={t.slug}>
               <a
                 aria-label={`Open ${t.title}`}
                 className="group flex flex-col rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-2xs transition-colors hover:border-stone-300/70 hover:bg-stone-200/65 focus-visible:border-stone-300/70 focus-visible:bg-stone-200/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
@@ -172,7 +172,7 @@ export function WorkspaceApp() {
                   <ToolIconBadge slug={t.slug} />
                   <ChevronRight
                     aria-hidden="true"
-                    className="size-5 shrink-0 text-stone-500"
+                    className="mr-10 size-5 shrink-0 text-stone-500"
                     strokeWidth={1.8}
                   />
                 </div>
@@ -183,7 +183,7 @@ export function WorkspaceApp() {
                   {t.shortDescription}
                 </p>
               </a>
-              <div className="flex justify-end">
+              <div className="absolute top-4 right-3">
                 <FavoriteToolButton slug={t.slug} />
               </div>
             </div>
