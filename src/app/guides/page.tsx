@@ -16,7 +16,7 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function GuidesPage() {
   return (
-    <PageShell>
+    <PageShell breadcrumb={{ name: "PDF guides", path: "/guides" }}>
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <div className="mx-auto max-w-5xl">
           <nav

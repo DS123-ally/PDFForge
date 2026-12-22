@@ -70,13 +70,16 @@ export function buildToolJsonLd({
   tool: ToolDefinition;
 }) {
   const origin = new URL(canonical).origin;
+  const name = seo.slug === "mask-aadhaar-pan-pdf"
+    ? "Mask Aadhaar and PAN in a PDF"
+    : tool.title;
 
   return {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "WebApplication",
-        name: `PDFForge ${tool.title}`,
+        name: `PDFForge ${name}`,
         url: canonical,
         applicationCategory: "UtilitiesApplication",
         operatingSystem: "Any",
@@ -106,7 +109,7 @@ export function buildToolJsonLd({
           {
             "@type": "ListItem",
             position: 3,
-            name: tool.title,
+            name,
             item: canonical,
           },
         ],

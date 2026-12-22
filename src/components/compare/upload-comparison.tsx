@@ -13,7 +13,7 @@ export function UploadComparisonPage({ page }: { page: UploadComparison }) {
   const others = comparisons.filter((entry) => entry.slug !== page.slug);
 
   return (
-    <PageShell>
+    <PageShell breadcrumb={{ name: page.h1, path: `/compare/${page.slug}` }}>
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <article className="mx-auto w-full max-w-5xl min-w-0">
           <p className="text-xs font-medium tracking-wide text-zinc-500">

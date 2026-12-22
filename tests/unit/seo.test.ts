@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { aadhaarPanPath, aadhaarPanSeo } from "@/config/aadhaar-pan";
+import { comparisons } from "@/config/comparisons";
+import { industries } from "@/config/industries";
 import { countGuideWords, guides } from "@/config/guides";
 import { indexablePaths } from "@/config/site";
 import { tools } from "@/config/tools";
@@ -12,6 +15,7 @@ import {
   toolSeo,
 } from "@/config/tool-seo";
 import { getToolHref, getWorkspaceHref } from "@/lib/privacy/tool-location";
+import { createPageMetadata } from "@/lib/seo/metadata";
 import {
   buildGuideJsonLd,
   buildHomeJsonLd,
@@ -41,6 +45,30 @@ describe("tool SEO coverage", () => {
 });
 
 describe("indexable routes", () => {
+  it("publishes short unique titles and links the masking guide to its tool", () => {
+    const titles = [
+      ...toolSeo.map((entry) => entry.pageTitle),
+      ...guides.map((entry) => entry.metaTitle),
+      ...comparisons.map((entry) => entry.title),
+      ...industries.map((entry) => entry.title),
+      aadhaarPanSeo.pageTitle,
+    ].map((title) => {
+      const metadata = createPageMetadata({ title, description: "Example", path: "/" });
+      return (metadata.title as { absolute: string }).absolute;
+    });
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(titles.every((title) => title.length < 60)).toBe(true);
+    expect(indexablePaths).toContain(aadhaarPanPath);
+    expect(sitemap().some((entry) => entry.url === `https://pdfforge.cv${aadhaarPanPath}`)).toBe(true);
+    expect(guides.find((guide) => guide.slug === "how-to-mask-aadhaar-pan-in-pdf")?.primaryTool.href).toBe(aadhaarPanPath);
+    const metadata = createPageMetadata({
+      title: aadhaarPanSeo.pageTitle,
+      description: aadhaarPanSeo.metaDescription,
+      path: aadhaarPanPath,
+    });
+    expect(metadata.alternates?.canonical).toBe(`https://pdfforge.cv${aadhaarPanPath}`);
+  });
+
   it("includes public pages and completed tools only", () => {
     expect(indexablePaths).toContain("/");
     expect(indexablePaths).toContain("/tools");

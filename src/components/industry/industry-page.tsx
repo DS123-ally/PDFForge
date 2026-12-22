@@ -21,7 +21,7 @@ export function IndustryLanding({ page }: { page: IndustryPage }) {
   }
 
   return (
-    <PageShell>
+    <PageShell breadcrumb={{ name: page.h1, path: `/for/${page.slug}` }}>
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <article className="mx-auto w-full max-w-3xl min-w-0">
           <p className="text-xs font-medium tracking-wide text-zinc-500">

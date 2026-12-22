@@ -14,8 +14,7 @@ import { buildHomeJsonLd } from "@/lib/seo/json-ld";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = createPageMetadata({
-  title:
-    "Free Private PDF Tools: Merge, Split, Compress (No Upload) | PDFForge",
+  title: "Free Private PDF Tools: Merge, Split, Compress | PDFForge",
   description:
     "Free PDF tools to merge, split, organize, compress, and protect PDFs in your browser. No upload, no account—your files stay private on your device.",
   path: "/",

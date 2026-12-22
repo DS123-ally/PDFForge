@@ -95,7 +95,7 @@ const linkClass =
 
 export default function AboutPage() {
   return (
-    <PageShell>
+    <PageShell breadcrumb={{ name: "About PDFForge", path: "/about" }}>
       <main className="px-4 py-6 sm:px-8 sm:py-10" id="main-content">
         <div className="mx-auto max-w-6xl">
           <nav

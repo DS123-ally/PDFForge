@@ -6,7 +6,8 @@ import styles from "./merge-preview.module.css";
 export function SourceDocuments() {
   return (
     <div
-      aria-label="Two source documents, a résumé and a cover letter"
+      aria-hidden="true"
+      data-nosnippet
       className={styles.preview}
       role="img"
     >
@@ -37,7 +38,8 @@ export function SourceDocuments() {
 export function MergedDocument() {
   return (
     <div
-      aria-label="The résumé and cover letter combined into one two-page PDF"
+      aria-hidden="true"
+      data-nosnippet
       className={styles.preview}
       role="img"
     >

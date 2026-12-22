@@ -18,7 +18,7 @@ export type ToolSeoContent = {
 export const toolSeo: ToolSeoContent[] = [
   {
     slug: "translate-pdf",
-    pageTitle: "Translate PDF Locally - On-Device Document Translation",
+    pageTitle: "Translate PDF Online",
     metaDescription:
       "Translate selectable PDF text on your device in supported browsers. Download a PDF that retains page sizes and approximate layout without uploading your document.",
     intro:
@@ -54,7 +54,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "id-card-sheet",
-    pageTitle: "ID Card Sheet (Aadhaar/PAN) to A4 PDF Online Free",
+    pageTitle: "ID Card Sheet Online",
     metaDescription:
       "Arrange front and back Aadhaar, PAN, or ID card images on one A4 PDF sheet for printing—processed locally on your device, no upload or account.",
     intro:
@@ -85,7 +85,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "fill-pdf-forms",
-    pageTitle: "Fill PDF Forms Online Free: No Upload, Works in Browser",
+    pageTitle: "Fill PDF Forms Online",
     metaDescription:
       "Fill existing PDF text fields, checkboxes, and dropdowns and download an editable copy—processed locally on your device, no upload or account.",
     intro:
@@ -121,7 +121,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "document-packet",
-    pageTitle: "Document Packet & Bates Numbering PDF Online Free",
+    pageTitle: "Document Packet Builder Online",
     metaDescription:
       "Build court or audit PDF packets with cover pages, table of contents, and Bates numbering—processed locally on your device, no upload or account.",
     intro:
@@ -183,7 +183,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "bookmark-editor",
-    pageTitle: "Edit PDF Bookmarks Online Free: No Upload, In Browser",
+    pageTitle: "Bookmark Editor Online",
     metaDescription:
       "Add, rename, reorder, and nest clickable PDF outline bookmarks and table of contents—processed locally on your device, no upload or account.",
     intro:
@@ -213,7 +213,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "compare-pdf",
-    pageTitle: "Compare Two PDFs Side by Side Online Free: No Upload",
+    pageTitle: "Compare PDF Online",
     metaDescription:
       "Compare two PDFs side by side or with visual diff overlays to spot every text and layout change—processed locally on your device, no upload or account.",
     intro:
@@ -245,7 +245,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "annotate-pdf",
-    pageTitle: "Annotate & Sign PDF Online Free: No Upload, In Browser",
+    pageTitle: "Annotate and Sign PDF Online",
     metaDescription:
       "Highlight text, add comments, draw shapes, and place visual signatures on any PDF—processed locally on your device, no upload or account.",
     intro:
@@ -277,7 +277,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "merge-pdf",
-    pageTitle: "Merge PDF Online Free: No Upload, Works in Browser",
+    pageTitle: "Merge PDF Online",
     metaDescription:
       "Merge PDF files without uploading by combining and reordering documents in your browser—processed locally on your device, no upload or account.",
     intro:
@@ -309,7 +309,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "compress-pdf",
-    pageTitle: "Compress PDF Offline Free: No Upload, Works in Browser",
+    pageTitle: "Compress PDF Online",
     metaDescription:
       "Compress PDF files offline to shrink file size with adjustable image quality and DPI—processed locally on your device, no upload or account.",
     intro:
@@ -341,7 +341,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "repair-pdf",
-    pageTitle: "Repair Corrupted PDF Online Free: No Upload, In Browser",
+    pageTitle: "Repair PDF Online",
     metaDescription:
       "Fix damaged or unreadable PDF files by rebuilding cross-reference tables and page trees—processed locally on your device, no upload or account.",
     intro:
@@ -373,7 +373,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "split-pdf",
-    pageTitle: "Split PDF Online Free: No Upload, Works in Browser",
+    pageTitle: "Split PDF Online",
     metaDescription:
       "Split a PDF into individual pages or custom page ranges without uploading files—processed locally on your device, no upload or account.",
     intro:
@@ -405,7 +405,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "organize-pdf",
-    pageTitle: "Organize & Reorder PDF Pages Online Free: No Upload",
+    pageTitle: "Organize PDF Online",
     metaDescription:
       "Reorder, rotate, duplicate, and delete PDF pages with live thumbnails in your browser—processed locally on your device, no upload or account.",
     intro:
@@ -475,7 +475,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "scan-document",
-    pageTitle: "Scan Document to PDF with OCR Online Free: No Upload",
+    pageTitle: "Scan Document Online",
     metaDescription:
       "Capture camera or photo scans, auto-crop perspective, and build searchable OCR PDFs—processed locally on your device, no upload or account.",
     intro:
@@ -539,7 +539,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "pdf-to-word",
-    pageTitle: "Convert PDF to Word (DOCX) Online Free: No Upload",
+    pageTitle: "PDF to Word Online",
     metaDescription:
       "Convert PDF text and tables into an editable Word DOCX document in your browser—processed locally on your device, no upload or account.",
     intro:
@@ -571,7 +571,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "pdf-to-excel",
-    pageTitle: "Convert PDF to Excel (XLSX) Online Free: No Upload",
+    pageTitle: "PDF to Excel Online",
     metaDescription:
       "Extract PDF tables and structured rows into an editable Excel XLSX spreadsheet—processed locally on your device, no upload or account.",
     intro:
@@ -602,7 +602,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "pdf-to-ppt",
-    pageTitle: "Convert PDF to PowerPoint (PPTX) Online Free: No Upload",
+    pageTitle: "PDF to PowerPoint Online",
     metaDescription:
       "Turn PDF pages into an editable PowerPoint PPTX presentation in your browser—processed locally on your device, no upload or account.",
     intro:
@@ -633,7 +633,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "pdf-to-html",
-    pageTitle: "Convert PDF to HTML Online Free: No Upload, In Browser",
+    pageTitle: "PDF to HTML Online",
     metaDescription:
       "Export PDF content into clean, self-contained HTML for web publishing or archiving—processed locally on your device, no upload or account.",
     intro:
@@ -664,7 +664,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "word-to-pdf",
-    pageTitle: "Convert Word (DOCX) to PDF Online Free: No Upload",
+    pageTitle: "Word to PDF Online",
     metaDescription:
       "Convert Word DOCX files to PDF using an in-browser LibreOffice WASM engine—processed locally on your device, no upload or account.",
     intro:
@@ -696,7 +696,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "excel-to-pdf",
-    pageTitle: "Convert Excel (XLSX) to PDF Online Free: No Upload",
+    pageTitle: "Excel to PDF Online",
     metaDescription:
       "Convert Excel XLSX spreadsheets into print-ready PDFs with preserved layout—processed locally on your device, no upload or account.",
     intro:
@@ -727,7 +727,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "powerpoint-to-pdf",
-    pageTitle: "Convert PowerPoint (PPTX) to PDF Online Free: No Upload",
+    pageTitle: "PowerPoint to PDF Online",
     metaDescription:
       "Convert PowerPoint PPTX slide decks to PDF in your browser with no server upload—processed locally on your device, no upload or account.",
     intro:
@@ -820,7 +820,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "rotate-pdf",
-    pageTitle: "Rotate PDF Pages Online Free: No Upload, In Browser",
+    pageTitle: "Rotate PDF Online",
     metaDescription:
       "Rotate individual or all PDF pages 90, 180, or 270 degrees permanently with live previews—processed locally on your device, no upload or account.",
     intro:
@@ -851,7 +851,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "crop-pdf",
-    pageTitle: "Crop PDF Margins Online Free: No Upload, In Browser",
+    pageTitle: "Crop PDF Online",
     metaDescription:
       "Trim PDF page margins or visually crop regions across selected or all pages—processed locally on your device, no upload or account.",
     intro:
@@ -883,7 +883,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "add-watermark",
-    pageTitle: "Add Watermark to PDF Online Free: No Upload, In Browser",
+    pageTitle: "Add Watermark Online",
     metaDescription:
       "Stamp custom text watermarks across PDF pages with adjustable opacity and angle—processed locally on your device, no upload or account.",
     intro:
@@ -978,7 +978,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "remove-metadata",
-    pageTitle: "Remove PDF Metadata Online Free: Strip Hidden Info",
+    pageTitle: "Remove Metadata Online",
     metaDescription:
       "Strip author, title, creation date, producer, and hidden XMP metadata from PDFs—processed locally on your device, no upload or account.",
     intro:
@@ -1010,7 +1010,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "privacy-risk-scanner",
-    pageTitle: "PDF Privacy Risk Scanner: Find Aadhaar, PAN & PII Free",
+    pageTitle: "Privacy Risk Scanner Online",
     metaDescription:
       "Scan PDFs for exposed Aadhaar, PAN, emails, phones, hidden text, and metadata leaks—processed locally on your device, no upload or account.",
     intro:
@@ -1074,7 +1074,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "view-metadata",
-    pageTitle: "View PDF Metadata Online Free: No Upload, In Browser",
+    pageTitle: "View Metadata Online",
     metaDescription:
       "Inspect PDF title, author, subject, keywords, XMP tags, and document properties—processed locally on your device, no upload or account.",
     intro:
@@ -1170,7 +1170,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "unlock-pdf",
-    pageTitle: "Unlock Password-Protected PDF Online Free: No Upload",
+    pageTitle: "Unlock PDF Online",
     metaDescription:
       "Remove owner and user password restrictions from a PDF you have permission to open—processed locally on your device, no upload or account.",
     intro:
@@ -1238,7 +1238,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "find-redact-pii",
-    pageTitle: "Find & Redact Aadhaar, PAN & PII in PDF Online Free",
+    pageTitle: "Find and Redact PII Online",
     metaDescription:
       "Auto-detect and permanently redact Aadhaar, PAN, emails, and phone numbers in PDFs—processed locally on your device, no upload or account.",
     intro:
@@ -1269,7 +1269,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "flatten-pdf",
-    pageTitle: "Flatten PDF Forms & Annotations Online Free: No Upload",
+    pageTitle: "Flatten PDF Online",
     metaDescription:
       "Flatten fillable PDF form fields and annotations into static, uneditable pages—processed locally on your device, no upload or account.",
     intro:
@@ -1301,7 +1301,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "document-integrity",
-    pageTitle: "Verify PDF SHA-256 Integrity Hash Online Free: No Upload",
+    pageTitle: "Document Integrity Online",
     metaDescription:
       "Compute and compare SHA-256 or SHA-512 cryptographic hashes for any PDF file—processed locally on your device, no upload or account.",
     intro:
@@ -1365,7 +1365,7 @@ export const toolSeo: ToolSeoContent[] = [
   },
   {
     slug: "private-recipes",
-    pageTitle: "Batch PDF Workflows Online Free: No Upload, In Browser",
+    pageTitle: "PDF Workflows Online",
     metaDescription:
       "Chain merge, watermark, page numbers, and encryption into reusable PDF workflows—processed locally on your device, no upload or account.",
     intro:

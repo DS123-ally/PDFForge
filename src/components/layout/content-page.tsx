@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 
 import { PageShell } from "@/components/layout/page-shell";
 import { EditorialTitle } from "@/components/ui/editorial-title";
+import type { BreadcrumbPage } from "@/components/seo/breadcrumb-data";
 
 type ContentPageProps = {
   eyebrow: string;
   title: string;
   intro: string;
   children: ReactNode;
+  breadcrumb?: BreadcrumbPage;
 };
 
 export function ContentPage({
@@ -15,9 +17,10 @@ export function ContentPage({
   title,
   intro,
   children,
+  breadcrumb,
 }: ContentPageProps) {
   return (
-    <PageShell>
+    <PageShell breadcrumb={breadcrumb}>
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <article className="mx-auto max-w-3xl">
           <p className="text-xs font-medium tracking-wide text-zinc-500">

@@ -17,7 +17,7 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function ToolsPage() {
   return (
-    <PageShell footer="compact">
+    <PageShell footer="compact" breadcrumb={{ name: "All PDF tools", path: "/tools" }}>
       <main className="px-5 py-14 sm:px-8 sm:py-20" id="main-content">
         <div className="mx-auto max-w-7xl">
           <p className="text-xs font-medium tracking-wide text-zinc-500">

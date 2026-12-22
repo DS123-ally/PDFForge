@@ -6,7 +6,9 @@
 
 PDFForge keeps standard document processing on your device. Choose a tool, add your files, and download the result when it is ready. No account or document upload is required. Optional Chat with PDF sends selected text excerpts to the AI provider you choose.
 
-[Try PDFForge](https://pdf.thedinesh.tech/) · [Open workspace](https://pdf.thedinesh.tech/workspace) · [Browse tools](https://pdf.thedinesh.tech/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
+[Try PDFForge](https://pdfforge.cv/) · [Open workspace](https://pdfforge.cv/workspace) · [Browse tools](https://pdfforge.cv/tools) · [Report an issue](https://github.com/DS123-ally/PDFForge/issues) · [Releases](https://github.com/DS123-ally/PDFForge/releases)
+
+The [Aadhaar and PAN masking page](https://pdfforge.cv/tools/mask-aadhaar-pan-pdf) opens the local redaction workspace; use Custom phrase for exact PAN values and review all matches. The [masking guide](https://pdfforge.cv/guides/how-to-mask-aadhaar-pan-in-pdf) explains the steps.
 
 The catalog includes **10 main tools** for everyday PDF work and **32 advanced tools** for tasks such as Office conversion, OCR, forms, and redaction. Each public tool page includes instructions and answers to common questions.
 
@@ -30,7 +32,7 @@ https://github.com/user-attachments/assets/bc160775-1f25-4e5b-ac18-3d3b288eb953
 
 ## Use PDFForge
 
-1. Open the [workspace](https://pdf.thedinesh.tech/workspace) and choose a tool.
+1. Open the [workspace](https://pdfforge.cv/workspace) and choose a tool.
 2. Select or drop your files, then review the available options.
 3. Run the tool and inspect the preview or output checks.
 4. Download the result to your device before switching tools or closing the tab.
@@ -51,16 +53,16 @@ These 10 tools appear first on the homepage, in the directory, workspace, and to
 
 | Tool                                                                          | What it does                                                                |
 | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| [Merge PDF](https://pdf.thedinesh.tech/tools/merge-pdf)                       | Combine multiple PDFs in the order you choose.                              |
-| [Split PDF](https://pdf.thedinesh.tech/tools/split-pdf)                       | Extract individual pages or page ranges into separate files.                |
-| [Organize PDF](https://pdf.thedinesh.tech/tools/organize-pdf)                 | Reorder, rotate, and review likely blank pages before removing them.        |
-| [Compress PDF](https://pdf.thedinesh.tech/tools/compress-pdf)                 | Rewrite a PDF or reduce page images, with an optional target size.          |
-| [Images to PDF](https://pdf.thedinesh.tech/tools/images-to-pdf)               | Arrange JPG/PNG images and choose page size, orientation, margins, and fit. |
-| [PDF to Images](https://pdf.thedinesh.tech/tools/pdf-to-images)               | Export selected pages as JPG or PNG at a chosen resolution.                 |
-| [Add Watermark](https://pdf.thedinesh.tech/tools/add-watermark)               | Add a text watermark with position, opacity, and rotation controls.         |
-| [Add Page Numbers](https://pdf.thedinesh.tech/tools/add-page-numbers)         | Number pages or apply continuous Bates labels across an ordered PDF batch.  |
-| [Remove Metadata](https://pdf.thedinesh.tech/tools/remove-metadata)           | Clear supported document properties; visible page content is not removed.   |
-| [Password Protect PDF](https://pdf.thedinesh.tech/tools/password-protect-pdf) | Create an AES-256 password-protected copy locally.                          |
+| [Merge PDF](https://pdfforge.cv/tools/merge-pdf)                       | Combine multiple PDFs in the order you choose.                              |
+| [Split PDF](https://pdfforge.cv/tools/split-pdf)                       | Extract individual pages or page ranges into separate files.                |
+| [Organize PDF](https://pdfforge.cv/tools/organize-pdf)                 | Reorder, rotate, and review likely blank pages before removing them.        |
+| [Compress PDF](https://pdfforge.cv/tools/compress-pdf)                 | Rewrite a PDF or reduce page images, with an optional target size.          |
+| [Images to PDF](https://pdfforge.cv/tools/images-to-pdf)               | Arrange JPG/PNG images and choose page size, orientation, margins, and fit. |
+| [PDF to Images](https://pdfforge.cv/tools/pdf-to-images)               | Export selected pages as JPG or PNG at a chosen resolution.                 |
+| [Add Watermark](https://pdfforge.cv/tools/add-watermark)               | Add a text watermark with position, opacity, and rotation controls.         |
+| [Add Page Numbers](https://pdfforge.cv/tools/add-page-numbers)         | Number pages or apply continuous Bates labels across an ordered PDF batch.  |
+| [Remove Metadata](https://pdfforge.cv/tools/remove-metadata)           | Clear supported document properties; visible page content is not removed.   |
+| [Password Protect PDF](https://pdfforge.cv/tools/password-protect-pdf) | Create an AES-256 password-protected copy locally.                          |
 
 ### Advanced tools
 
@@ -79,7 +81,7 @@ The [tool registry](src/config/tools.ts) defines names, categories, routes, and 
 
 ## PDF Workflows and batch processing
 
-[PDF Workflows](https://pdf.thedinesh.tech/tools/private-recipes) runs several PDF operations in sequence. The interface guides you through three stages:
+[PDF Workflows](https://pdfforge.cv/tools/private-recipes) runs several PDF operations in sequence. The interface guides you through three stages:
 
 1. **Add your PDFs:** choose one combined output or separate outputs for each file.
 2. **Build your workflow:** select a preset or add, reorder, and remove steps in the main editing area.
@@ -114,7 +116,7 @@ These reports are processing records, not compliance certificates or proof that 
 
 ## Offline use and installation
 
-PDFForge works in a supported desktop or mobile browser. Installation is optional and depends on the browser and operating system. The [offline and installation page](https://pdf.thedinesh.tech/offline) explains the available browser installation options.
+PDFForge works in a supported desktop or mobile browser. Installation is optional and depends on the browser and operating system. The [offline and installation page](https://pdfforge.cv/offline) explains the available browser installation options.
 
 **Offline use requires preparation while connected:**
 
@@ -148,7 +150,7 @@ PDFForge separates document processing from ordinary website hosting and usage m
 
 ### Optional AI chat
 
-[Chat with PDF](https://pdf.thedinesh.tech/ai-tools/chat-with-pdf) supports Google Gemini, OpenAI, Anthropic, and custom OpenAI-compatible chat-completions endpoints at public HTTPS addresses. Users supply their own API key and model ID; model access, usage charges, and limits depend on their provider account. A custom endpoint must implement the supported chat-completions protocol and be trusted with the text and key sent to it.
+[Chat with PDF](https://pdfforge.cv/ai-tools/chat-with-pdf) supports Google Gemini, OpenAI, Anthropic, and custom OpenAI-compatible chat-completions endpoints at public HTTPS addresses. Users supply their own API key and model ID; model access, usage charges, and limits depend on their provider account. A custom endpoint must implement the supported chat-completions protocol and be trusted with the text and key sent to it.
 
 PDF text is extracted in the browser. Each question sends selected excerpts, source filenames and page numbers, the question, recent chat turns, and the key through a text-only server relay. PDFForge application code does not store or log these requests or answers. The selected provider's terms and privacy policy apply. AI answers may be incomplete or incorrect; use the page citations to check the source. Chat needs a network connection and is separate from the local PDF tools.
 
@@ -168,7 +170,7 @@ A per-request CSP nonce and security headers restrict resources and connections.
 
 The **Privacy and offline checks** panel shows bounded, sanitized resource observations in memory. It does not record full URLs, request bodies, or filenames, and it is not proof of complete network coverage. An independent DevTools verification guide is included.
 
-The fragment in `/workspace#merge-pdf` is not sent in the HTTP request; public paths such as `/tools/merge-pdf` are visible to the host. See the [privacy policy](https://pdf.thedinesh.tech/privacy) and [privacy audit](docs/privacy-audit.md) for more detail.
+The fragment in `/workspace#merge-pdf` is not sent in the HTTP request; public paths such as `/tools/merge-pdf` are visible to the host. See the [privacy policy](https://pdfforge.cv/privacy) and [privacy audit](docs/privacy-audit.md) for more detail.
 
 ## Capabilities and limits
 
@@ -214,15 +216,15 @@ Installation copies the OCR files, PDF fonts and versioned Office renderer into 
 
 ### Environment configuration
 
-Copy [`.env.example`](.env.example) to `.env` when you need to set the canonical origin.
+Copy [`.env.example`](.env.example) to `.env` to configure the development URL.
 
 ```dotenv
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-For the hosted application, the origin is `https://pdf.thedinesh.tech`. Set your own origin when self-hosting. This setting controls canonical URLs, social metadata, sitemap, and robots configuration; it is not a document-processing endpoint.
+Canonical URLs, social metadata, the sitemap, and robots.txt use `https://pdfforge.cv` as the public origin.
 
-On Vercel, `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` provide a fallback when the explicit origin is unset. The `VERCEL` environment also controls whether the Vercel measurement components are rendered.
+The `VERCEL` environment controls whether the Vercel measurement components are rendered.
 
 ### Production preview
 

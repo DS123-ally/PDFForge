@@ -14,6 +14,7 @@ export const metadata: Metadata = createPageMetadata({
 export default function PrivacyPage() {
   return (
     <ContentPage
+      breadcrumb={{ name: "Privacy policy", path: "/privacy" }}
       eyebrow="Privacy policy"
       intro="PDFForge's standard tools process documents locally. Optional Chat with PDF sends selected document text and your question through PDFForge to the AI provider you choose. This policy describes the product behaviour as of 22 November 2026."
       title="Your PDF files stay on this device"

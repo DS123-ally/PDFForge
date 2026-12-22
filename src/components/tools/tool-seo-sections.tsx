@@ -96,20 +96,25 @@ export function ToolSeoSections({
   nonce,
   seo,
   tool,
+  canonicalPath,
 }: {
   nonce?: string;
   seo: ToolSeoContent;
   tool: ToolDefinition;
+  canonicalPath?: string;
 }) {
   const related = getRelatedTools(tool.slug);
   const privacy = getToolPrivacy(tool.slug);
-  const canonical = absoluteUrl(`/tools/${tool.slug}`);
+  const canonical = absoluteUrl(canonicalPath ?? `/tools/${tool.slug}`);
   const guideLinks = getContextualGuideLinks(tool.slug);
-  const relatedGuides = guides.filter(
+  const matchingGuides = guides.filter(
     (guide) =>
       guide.primaryTool.href === `/tools/${tool.slug}` ||
       guide.relatedTools.some((link) => link.href === `/tools/${tool.slug}`),
   );
+  const relatedGuides = matchingGuides.length
+    ? matchingGuides
+    : guides.filter((guide) => guide.slug === "how-to-remove-metadata-from-pdf");
 
   return (
     <div className="mt-12 space-y-8 text-base leading-7 text-zinc-700">

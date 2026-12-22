@@ -17,7 +17,6 @@ import { PwaProvider } from "@/components/pwa/pwa-provider";
 import { env } from "@/config/env";
 
 import "./globals.css";
-import { christmasWeekBootstrap } from "@/lib/christmas-week";
 
 export const metadata: Metadata = {
   metadataBase: env.siteUrl,
@@ -29,10 +28,7 @@ export const metadata: Metadata = {
         : []),
     ],
   },
-  title: {
-    default: "PDFForge — Private PDF tools that stay on this device",
-    template: "%s | PDFForge",
-  },
+  title: "PDFForge — Private PDF tools that stay on this device",
   description:
     "Free, privacy-first PDF tools that process your files locally in the browser. No uploads, accounts, or document logging.",
   openGraph: {
@@ -82,12 +78,6 @@ export default async function RootLayout({
       lang="en"
       suppressHydrationWarning
     >
-      <head>
-        <script
-          nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: christmasWeekBootstrap }}
-        />
-      </head>
       <body className="min-h-full font-sans" suppressHydrationWarning>
         <Script
           nonce={nonce}

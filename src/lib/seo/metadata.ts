@@ -24,7 +24,7 @@ export function createPageMetadata({
       : `${title} | ${siteName}`;
 
   return {
-    title: absoluteTitle ? { absolute: title } : title,
+    title: { absolute: fullTitle },
     description,
     alternates: { canonical },
     openGraph: {

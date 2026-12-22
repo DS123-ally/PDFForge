@@ -4,7 +4,7 @@ test("publishes unique SEO for a completed tool page", async ({ page }) => {
   await page.goto("/tools/merge-pdf");
 
   await expect(page).toHaveTitle(
-    /Merge PDF Online Free: No Upload, Works in Browser/,
+    /Merge PDF Online \| PDFForge/,
   );
   await expect(page.locator("h1")).toHaveCount(1);
   await expect(

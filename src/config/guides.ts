@@ -111,7 +111,7 @@ export const guides: readonly GuideArticle[] = [
   {
     slug: "how-to-redact-pdf-properly",
     title: "How to redact a PDF properly (why black boxes are not enough)",
-    metaTitle: "How to Redact a PDF Properly (True Redaction Guide)",
+    metaTitle: "How to Redact a PDF Properly",
     metaDescription:
       "Drawing a black rectangle in a PDF leaves the underlying text selectable and searchable. Learn how true PDF redaction permanently removes sensitive data.",
     intro:
@@ -193,7 +193,7 @@ export const guides: readonly GuideArticle[] = [
   {
     slug: "how-to-mask-aadhaar-pan-in-pdf",
     title: "How to mask Aadhaar and PAN numbers in a PDF",
-    metaTitle: "How to Mask Aadhaar and PAN Numbers in a PDF Locally",
+    metaTitle: "How to Mask Aadhaar and PAN Numbers in a PDF",
     metaDescription:
       "Detect and permanently mask Aadhaar, PAN, phone numbers, and emails in PDFs locally in your browser—zero uploads, no account required.",
     intro:
@@ -202,12 +202,13 @@ export const guides: readonly GuideArticle[] = [
     updatedAt: "2026-12-19",
     readingTime: "5 min read",
     primaryTool: {
-      href: "/tools/find-redact-pii",
-      label: "Find & Redact PII",
+      href: "/tools/mask-aadhaar-pan-pdf",
+      label: "Mask Aadhaar and PAN in a PDF",
       description:
-        "Automatically scan PDFs for Aadhaar, PAN, emails, and phone numbers and redact them locally.",
+        "Search for identifiers, review highlights, and redact confirmed regions locally.",
     },
     relatedTools: [
+      { href: "/tools/find-redact-pii", label: "Find and Redact PII" },
       { href: "/tools/privacy-risk-scanner", label: "Privacy Risk Scanner" },
       { href: "/tools/id-card-sheet", label: "ID Card Sheet (A4)" },
       { href: "/tools/redact-pdf", label: "Redact PDF" },
@@ -226,8 +227,8 @@ export const guides: readonly GuideArticle[] = [
         id: "detect-aadhaar-pan-automatically",
         heading: "Step 1: Scan for Aadhaar, PAN, emails, and phone numbers",
         paragraphs: [
-          "Open PDFForge's Find & Redact PII tool (or Privacy Risk Scanner if you want an audit report first). Select your PDF—whether it is a multi-page bank statement, a CA filing packet, or an onboarding form.",
-          "The scanner checks the PDF text layer for structured patterns including 12-digit Aadhaar numbers (formatted with or without spaces), 10-character alphanumeric PAN numbers, email addresses, and phone numbers. Review each detected match in the list so you can confirm what should be masked and skip any false positives like invoice reference numbers.",
+          "Open the Mask Aadhaar and PAN tool (or Privacy Risk Scanner if you want an audit report first). Select your PDF—whether it is a multi-page bank statement, a CA filing packet, or an onboarding form.",
+          "The workspace searches selectable text for email, phone and ID-like patterns. For a PAN, enter the exact number in Custom phrase. Aadhaar numbers with spaces may also need an exact phrase or a manually drawn redaction. Review each match and skip false positives.",
         ],
       },
       {
@@ -255,7 +256,7 @@ export const guides: readonly GuideArticle[] = [
       {
         question: "Can PDFForge detect Aadhaar and PAN numbers automatically?",
         answer:
-          "Yes. Find & Redact PII and Privacy Risk Scanner detect 12-digit Aadhaar patterns, 10-character PAN patterns, email addresses, and phone numbers in selectable PDF text.",
+          "ID suggestions can find some numeric identifiers in selectable text. For a PAN, search for the exact value using Custom phrase. Check the document for missed or spaced identifiers and use Redact PDF when needed.",
       },
       {
         question: "How do I mask only the first 8 digits of an Aadhaar number?",

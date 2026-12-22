@@ -127,7 +127,7 @@ export const comparisons: readonly UploadComparison[] = [
   {
     slug: "adobe",
     product: "Adobe Acrobat online",
-    title: "Free Adobe Acrobat Online Alternative (No Upload)",
+    title: "Adobe Acrobat Online Alternative (No Upload)",
     h1: "Adobe Acrobat Online Alternative — PDFForge vs Adobe",
     description:
       "Compare Adobe Acrobat online cloud uploads with PDFForge's local browser PDF tools—merge, edit, redact, and protect PDFs free without an account.",
