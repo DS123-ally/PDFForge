@@ -53,20 +53,33 @@ describe("indexable routes", () => {
       ...industries.map((entry) => entry.title),
       aadhaarPanSeo.pageTitle,
     ].map((title) => {
-      const metadata = createPageMetadata({ title, description: "Example", path: "/" });
+      const metadata = createPageMetadata({
+        title,
+        description: "Example",
+        path: "/",
+      });
       return (metadata.title as { absolute: string }).absolute;
     });
     expect(new Set(titles).size).toBe(titles.length);
     expect(titles.every((title) => title.length < 60)).toBe(true);
     expect(indexablePaths).toContain(aadhaarPanPath);
-    expect(sitemap().some((entry) => entry.url === `https://pdfforge.cv${aadhaarPanPath}`)).toBe(true);
-    expect(guides.find((guide) => guide.slug === "how-to-mask-aadhaar-pan-in-pdf")?.primaryTool.href).toBe(aadhaarPanPath);
+    expect(
+      sitemap().some(
+        (entry) => entry.url === `https://pdfforge.cv${aadhaarPanPath}`,
+      ),
+    ).toBe(true);
+    expect(
+      guides.find((guide) => guide.slug === "how-to-mask-aadhaar-pan-in-pdf")
+        ?.primaryTool.href,
+    ).toBe(aadhaarPanPath);
     const metadata = createPageMetadata({
       title: aadhaarPanSeo.pageTitle,
       description: aadhaarPanSeo.metaDescription,
       path: aadhaarPanPath,
     });
-    expect(metadata.alternates?.canonical).toBe(`https://pdfforge.cv${aadhaarPanPath}`);
+    expect(metadata.alternates?.canonical).toBe(
+      `https://pdfforge.cv${aadhaarPanPath}`,
+    );
   });
 
   it("includes public pages and completed tools only", () => {

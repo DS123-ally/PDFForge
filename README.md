@@ -51,8 +51,8 @@ Selected documents are temporary. Reloading the page or switching tools does not
 
 These 10 tools appear first on the homepage, in the directory, workspace, and tool search.
 
-| Tool                                                                          | What it does                                                                |
-| ----------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Tool                                                                   | What it does                                                                |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | [Merge PDF](https://pdfforge.cv/tools/merge-pdf)                       | Combine multiple PDFs in the order you choose.                              |
 | [Split PDF](https://pdfforge.cv/tools/split-pdf)                       | Extract individual pages or page ranges into separate files.                |
 | [Organize PDF](https://pdfforge.cv/tools/organize-pdf)                 | Reorder, rotate, and review likely blank pages before removing them.        |

@@ -70,9 +70,10 @@ export function buildToolJsonLd({
   tool: ToolDefinition;
 }) {
   const origin = new URL(canonical).origin;
-  const name = seo.slug === "mask-aadhaar-pan-pdf"
-    ? "Mask Aadhaar and PAN in a PDF"
-    : tool.title;
+  const name =
+    seo.slug === "mask-aadhaar-pan-pdf"
+      ? "Mask Aadhaar and PAN in a PDF"
+      : tool.title;
 
   return {
     "@context": "https://schema.org",

@@ -6,22 +6,62 @@
   color: var(--foreground);
 }
 .message {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.track,
+.group {
+  display: flex;
   width: max-content;
-  margin: 0;
+}
+.group {
+  flex-shrink: 0;
+}
+.track[data-ready="true"] {
+  animation: christmas-week-scroll var(--duration, 60s) linear infinite;
+}
+.unit {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: max-content;
   padding-inline: 20px;
   font-size: 12px;
   font-weight: 600;
   line-height: 38px;
   white-space: nowrap;
-  animation: christmas-week-scroll 18s linear infinite;
+}
+.separator {
+  margin-left: 24px;
+  color: #edc364;
 }
 @keyframes christmas-week-scroll {
-  from { transform: translateX(100vw); }
-  to { transform: translateX(-100%); }
+  to {
+    transform: translateX(-50%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
+  .track {
+    display: none;
+    animation: none;
+  }
   .message {
+    position: static;
     width: auto;
+    height: auto;
+    margin: 0;
+    padding: 8px 12px;
+    overflow: visible;
+    clip-path: none;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.6;
     white-space: normal;
     text-align: center;
     animation: none;

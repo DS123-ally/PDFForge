@@ -114,7 +114,9 @@ export function ToolSeoSections({
   );
   const relatedGuides = matchingGuides.length
     ? matchingGuides
-    : guides.filter((guide) => guide.slug === "how-to-remove-metadata-from-pdf");
+    : guides.filter(
+        (guide) => guide.slug === "how-to-remove-metadata-from-pdf",
+      );
 
   return (
     <div className="mt-12 space-y-8 text-base leading-7 text-zinc-700">

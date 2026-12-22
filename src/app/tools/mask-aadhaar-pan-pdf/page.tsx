@@ -29,9 +29,13 @@ export default async function AadhaarPanPage() {
             className="border-border/80 inline-flex items-center rounded-full border bg-white/90 px-3.5 py-1 text-xs text-zinc-500 shadow-2xs"
           >
             <ol className="flex flex-wrap items-center gap-1.5">
-              <li><Link href="/">Home</Link></li>
+              <li>
+                <Link href="/">Home</Link>
+              </li>
               <li aria-hidden="true">/</li>
-              <li><Link href="/tools">Tools</Link></li>
+              <li>
+                <Link href="/tools">Tools</Link>
+              </li>
               <li aria-hidden="true">/</li>
               <li aria-current="page">Mask Aadhaar and PAN</li>
             </ol>

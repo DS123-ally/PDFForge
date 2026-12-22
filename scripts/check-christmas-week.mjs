@@ -12,9 +12,11 @@ try {
   let ready = false;
   for (let i = 0; i < 90; i++) {
     try {
-      ready = (await fetch("http://127.0.0.1:3108/", {
-        signal: AbortSignal.timeout(1000),
-      })).ok;
+      ready = (
+        await fetch("http://127.0.0.1:3108/", {
+          signal: AbortSignal.timeout(1000),
+        })
+      ).ok;
       if (ready) break;
     } catch {}
     await new Promise((resolve) => setTimeout(resolve, 500));

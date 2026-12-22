@@ -15,7 +15,10 @@ export const metadata: Metadata = createPageMetadata({
 
 export default function ChatWithPdfPage() {
   return (
-    <PageShell footer="compact" breadcrumb={{ name: "Chat with PDF", path: "/ai-tools/chat-with-pdf" }}>
+    <PageShell
+      footer="compact"
+      breadcrumb={{ name: "Chat with PDF", path: "/ai-tools/chat-with-pdf" }}
+    >
       <main
         className="mx-auto w-full max-w-[76rem] px-4 pt-4 pb-6 sm:px-8 sm:pt-5 sm:pb-8"
         id="main-content"
