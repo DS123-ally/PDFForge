@@ -7,6 +7,7 @@ import { PageShell } from "@/components/layout/page-shell";
 import { EditorialTitle } from "@/components/ui/editorial-title";
 import { ToolSeoSections } from "@/components/tools/tool-seo-sections";
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
+import { FavoriteToolButton } from "@/components/tools/favorite-tools";
 import { PrivacyDiagnosticsPanel } from "@/components/privacy/privacy-diagnostics-panel";
 import { noIndex } from "@/config/site";
 import { getTool, tools } from "@/config/tools";
@@ -107,6 +108,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
             </div>
           </div>
 
+          <FavoriteToolButton slug={tool.slug} />
           <div className="border-border/90 mt-8 rounded-3xl border bg-white p-5 shadow-xs sm:p-8">
             <ToolWorkspace tool={tool} />
             <PrivacyDiagnosticsPanel />

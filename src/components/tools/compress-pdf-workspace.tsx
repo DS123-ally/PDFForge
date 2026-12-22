@@ -4,6 +4,7 @@ import { LocalJobControls } from "@/components/tools/local-job-controls";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PdfViewer } from "@/components/pdf/pdf-viewer";
+import { CompressionComparison } from "@/components/tools/compression-comparison";
 import { WorkspaceOptions } from "@/components/tools/workspace-panels";
 
 import {
@@ -368,7 +369,14 @@ export function CompressPdfWorkspace() {
           Compress PDF
         </Button>
       </div>
-      {previewFile ? <PdfViewer file={previewFile} /> : null}
+      {output && selectedFile && previewFile ? (
+        <CompressionComparison
+          original={selectedFile.file}
+          compressed={previewFile}
+        />
+      ) : previewFile ? (
+        <PdfViewer file={previewFile} />
+      ) : null}
       <div className="mt-4">
         <PrivacyNotice />
       </div>

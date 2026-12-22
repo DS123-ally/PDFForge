@@ -18,6 +18,6 @@ test("crop PDF shows both fidelity modes before a file is chosen", async ({
     page.getByRole("heading", { name: "What stays in this browser" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Crop PDF" }).first(),
+    page.getByRole("button", { name: "Crop PDF", exact: true }).first(),
   ).toBeDisabled();
 });

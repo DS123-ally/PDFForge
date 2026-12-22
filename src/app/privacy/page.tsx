@@ -121,7 +121,10 @@ export default function PrivacyPage() {
           choose to remember the connection. The service worker may cache the
           public app shell, build-verified app assets and the English OCR or
           Office layout software you select. Office files and any fonts you
-          provide for a conversion stay in memory.
+          provide for a conversion stay in memory. Pinning a favorite tool saves
+          only its public tool name on this device. Unpin tools to remove those
+          favorites. Editing undo and redo history stays in memory and is
+          cleared with the document.
         </p>
       </section>
       <section>

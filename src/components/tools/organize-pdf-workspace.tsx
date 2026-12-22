@@ -11,6 +11,7 @@ import {
   ScanSearch,
   Trash2,
   Undo2,
+  Redo2,
 } from "lucide-react";
 import type {
   PDFDocumentLoadingTask,
@@ -43,6 +44,7 @@ import { destroyLoadingTask, getPdfJs } from "@/lib/pdf/pdfjs";
 import { getCanvasPixelSize, getThumbnailScale } from "@/lib/pdf/viewer-utils";
 import { cn } from "@/lib/utils";
 import { usePdfWorkerProcessor } from "@/hooks/use-pdf-worker-processor";
+import { useEditHistory } from "@/hooks/use-edit-history";
 
 type OrganizedPage = {
   id: string;
@@ -54,8 +56,16 @@ type OrganizedPage = {
 export function OrganizePdfWorkspace() {
   const [files, setFiles] = useState<LocalUploadedFile[]>([]);
   const [clearSignal, setClearSignal] = useState(0);
-  const [pages, setPages] = useState<OrganizedPage[]>([]);
-  const [undoStack, setUndoStack] = useState<OrganizedPage[][]>([]);
+  const {
+    value: pages,
+    replace: setPages,
+    commit: commitPages,
+    reset: resetPages,
+    undo: undoPages,
+    redo: redoPages,
+    canUndo,
+    canRedo,
+  } = useEditHistory<OrganizedPage[]>([], 10);
   const [draggedPageId, setDraggedPageId] = useState<string | null>(null);
   const [loadedDocument, setLoadedDocument] = useState<{
     file: File;
@@ -135,8 +145,7 @@ export function OrganizePdfWorkspace() {
       scanControllerRef.current?.abort();
       scanControllerRef.current = null;
       setFiles(nextFiles);
-      setPages(createOrganizedPages(nextFiles[0]));
-      setUndoStack([]);
+      resetPages(createOrganizedPages(nextFiles[0]));
       setLoadedDocument(null);
       setPreviewError("");
       setScanStatus("idle");
@@ -145,7 +154,7 @@ export function OrganizePdfWorkspace() {
       setScanResult(null);
       reset();
     },
-    [reset],
+    [reset, resetPages],
   );
 
   async function findBlankPages() {
@@ -197,19 +206,19 @@ export function OrganizePdfWorkspace() {
     setScanResult(null);
   }
 
-  function updatePages(
-    update: (currentPages: OrganizedPage[]) => OrganizedPage[],
-  ) {
-    setPages((currentPages) => {
-      const nextPages = update(currentPages);
+  function updatePages(update: (current: OrganizedPage[]) => OrganizedPage[]) {
+    reset();
+    commitPages(update);
+  }
 
-      if (nextPages === currentPages) {
-        return currentPages;
-      }
+  function undo() {
+    reset();
+    undoPages();
+  }
 
-      setUndoStack((currentStack) => [...currentStack.slice(-9), currentPages]);
-      return nextPages;
-    });
+  function redo() {
+    reset();
+    redoPages();
   }
 
   function movePage(pageId: string, direction: "up" | "down") {
@@ -298,19 +307,6 @@ export function OrganizePdfWorkspace() {
     );
   }
 
-  function undo() {
-    setUndoStack((currentStack) => {
-      const previousPages = currentStack.at(-1);
-
-      if (!previousPages) {
-        return currentStack;
-      }
-
-      setPages(previousPages);
-      return currentStack.slice(0, -1);
-    });
-  }
-
   function saveOrganizedPdf() {
     if (!selectedFile) {
       return;
@@ -344,8 +340,7 @@ export function OrganizePdfWorkspace() {
 
   function processAnother() {
     reset();
-    setPages([]);
-    setUndoStack([]);
+    resetPages([]);
     setClearSignal((signal) => signal + 1);
   }
 
@@ -428,13 +423,30 @@ export function OrganizePdfWorkspace() {
                   Delete selected
                 </Button>
                 <Button
-                  disabled={undoStack.length === 0}
+                  disabled={
+                    !canUndo ||
+                    state.status === "processing" ||
+                    scanStatus === "scanning"
+                  }
                   onClick={undo}
                   type="button"
                   variant="ghost"
                 >
                   <Undo2 aria-hidden="true" className="size-4" />
                   Undo
+                </Button>
+                <Button
+                  disabled={
+                    !canRedo ||
+                    state.status === "processing" ||
+                    scanStatus === "scanning"
+                  }
+                  onClick={redo}
+                  type="button"
+                  variant="ghost"
+                >
+                  <Redo2 aria-hidden="true" className="size-4" />
+                  Redo
                 </Button>
               </div>
             </WorkspaceOptions>

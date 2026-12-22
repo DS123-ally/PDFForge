@@ -69,6 +69,7 @@ No ads, auth, ORM, or error-monitoring packages are present. CI runs `npm audit 
 - Readiness checks inspect the actual saved entries, optionally rehash them, and check the current manifest version when connected. Missing/corrupt assets cannot produce a ready result. Users can repair or remove the prepared package. Browser storage eviction remains possible after any successful check. Offline HTML is restricted to public shell paths; all tools run through `/workspace#slug`.
 - `localStorage` is unused for documents. PDF Workflows may store opt-in step settings in `forge.private-recipes.v1` with passwords and PDF bytes stripped.
 - Find a tool stores up to three registry tool titles in `forge.recent-tools.v1`, newest first.
+- Explicitly pinning a favorite stores only public registry tool titles in `forge.favorite-tools.v1`. Unpinning the last tool removes the key. Documents, filenames and editing history are never included.
 
 ## 7. Threat-model follow-up
 

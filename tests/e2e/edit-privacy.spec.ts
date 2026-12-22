@@ -26,7 +26,7 @@ test("rotates selected PDF pages locally", async ({ page }) => {
   await page.getByRole("radio", { name: "Custom pages" }).check();
   await page.getByPlaceholder("Example: 1-3, 5").fill("2");
   await page.getByLabel("Rotation").selectOption("90");
-  await page.getByRole("button", { name: "Rotate PDF" }).click();
+  await page.getByRole("button", { name: "Rotate PDF", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Your PDF is ready" }),
   ).toBeVisible();

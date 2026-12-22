@@ -22,7 +22,7 @@ test("splits selected ranges into a local ZIP download", async ({ page }) => {
 
   await page.getByRole("radio", { name: /split by ranges/i }).check();
   await page.getByLabel("Page ranges").fill("1-2, 4");
-  await page.getByRole("button", { name: "Split PDF" }).click();
+  await page.getByRole("button", { name: "Split PDF", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "Your split output is ready" }),
   ).toBeVisible();
@@ -56,6 +56,11 @@ test("organizes pages with keyboard controls and saves a local PDF", async ({
   await page.getByRole("button", { name: "Move page 1 down" }).click();
   await page.getByRole("button", { name: "Rotate page 1" }).click();
   await page.getByRole("button", { name: "Delete page 3" }).click();
+  await expect(page.getByText(/2 pages will be saved/)).toBeVisible();
+
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.getByText(/3 pages will be saved/)).toBeVisible();
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect(page.getByText(/2 pages will be saved/)).toBeVisible();
 
   await page.getByRole("button", { name: "Save organized PDF" }).click();

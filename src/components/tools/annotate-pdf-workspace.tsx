@@ -5,6 +5,7 @@ import { LocalJobControls } from "@/components/tools/local-job-controls";
 import { FormFontPicker } from "./form-font-picker";
 import { ContinueWithPdf } from "./continue-with-pdf";
 import { EditorNavigationGuard } from "./editor-navigation-guard";
+import { useEditHistory } from "@/hooks/use-edit-history";
 
 import type {
   PDFDocumentLoadingTask,
@@ -74,8 +75,15 @@ export function AnnotatePdfWorkspace({
   const [customFont, setCustomFont] = useState<Uint8Array>();
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [page, setPage] = useState(1);
-  const [items, setItems] = useState<PdfAnnotation[]>([]);
-  const [history, setHistory] = useState<PdfAnnotation[][]>([]);
+  const {
+    value: items,
+    commit,
+    reset: resetItems,
+    undo,
+    redo,
+    canUndo,
+    canRedo,
+  } = useEditHistory<PdfAnnotation[]>([], 20);
   const [kind, setKind] = useState<OverlayKind>("text");
   const [text, setText] = useState("");
   const [fontSize, setFontSize] = useState(18);
@@ -115,8 +123,7 @@ export function AnnotatePdfWorkspace({
     setSource(null);
     setCustomFont(undefined);
     setPdf(null);
-    setItems([]);
-    setHistory([]);
+    resetItems([]);
     setSelected(null);
     setAsset(null);
     setKind("text");
@@ -127,7 +134,7 @@ export function AnnotatePdfWorkspace({
     setBusy(false);
     setMessage("");
     setClearSignal((current) => current + 1);
-  }, []);
+  }, [resetItems]);
 
   useEffect(() => {
     active.current = true;
@@ -140,31 +147,33 @@ export function AnnotatePdfWorkspace({
     };
   }, [clear]);
 
-  const handleFiles = useCallback((files: LocalUploadedFile[]) => {
-    const nextSource = files[0]?.file ?? null;
-    if (sourceRef.current === nextSource) return;
-    const replacingDocument = sourceRef.current !== null;
-    sourceRef.current = nextSource;
-    exportController.current?.abort();
-    setSource(nextSource);
-    setPdf(null);
-    setItems([]);
-    setHistory([]);
-    setExported(null);
-    // A user can start typing or drawing while the first PDF is being checked.
-    if (replacingDocument) {
-      assetGeneration.current += 1;
-      setDraftPending(false);
-      setAsset(null);
-      setSelected(null);
-      setKind("text");
-      setText("");
-      setRect(initialRect);
-    }
-    setPage(1);
-    setBusy(false);
-    setMessage("");
-  }, []);
+  const handleFiles = useCallback(
+    (files: LocalUploadedFile[]) => {
+      const nextSource = files[0]?.file ?? null;
+      if (sourceRef.current === nextSource) return;
+      const replacingDocument = sourceRef.current !== null;
+      sourceRef.current = nextSource;
+      exportController.current?.abort();
+      setSource(nextSource);
+      setPdf(null);
+      resetItems([]);
+      setExported(null);
+      // A user can start typing or drawing while the first PDF is being checked.
+      if (replacingDocument) {
+        assetGeneration.current += 1;
+        setDraftPending(false);
+        setAsset(null);
+        setSelected(null);
+        setKind("text");
+        setText("");
+        setRect(initialRect);
+      }
+      setPage(1);
+      setBusy(false);
+      setMessage("");
+    },
+    [resetItems],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -200,11 +209,6 @@ export function AnnotatePdfWorkspace({
       destroyLoadingTask(loadingTask);
     };
   }, [source]);
-
-  function commit(next: PdfAnnotation[]) {
-    setHistory((current) => [...current.slice(-19), items]);
-    setItems(next);
-  }
 
   function markPlacementEdited() {
     if (
@@ -580,17 +584,24 @@ export function AnnotatePdfWorkspace({
             <Button
               type="button"
               variant="secondary"
-              disabled={!history.length || busy}
+              disabled={!canUndo || busy || job.busy || draftPending}
               onClick={() => {
-                const previous = history.at(-1);
-                if (previous) {
-                  setItems(previous);
-                  setHistory((current) => current.slice(0, -1));
-                  setSelected(null);
-                }
+                undo();
+                discardDraft();
               }}
             >
               Undo
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={!canRedo || busy || job.busy || draftPending}
+              onClick={() => {
+                redo();
+                discardDraft();
+              }}
+            >
+              Redo
             </Button>
             <Button
               type="button"

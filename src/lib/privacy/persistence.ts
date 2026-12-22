@@ -7,4 +7,5 @@ export const persistencePolicy = {
   cookies: false,
   recipeSettings: "opt-in",
   aiConnections: "opt-in",
+  favoriteTools: "opt-in-tool-names",
 } as const;

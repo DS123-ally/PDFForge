@@ -155,7 +155,10 @@ test("homepage tool pills stay on one line and fade only while more tools are of
 
   await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth }));
   await expect(row).toHaveCSS("mask-image", "none");
-  const images = row.getByRole("button", { name: "Images to PDF" });
+  const images = row.getByRole("button", {
+    name: "Images to PDF",
+    exact: true,
+  });
   await expect(images).toBeInViewport({ ratio: 1 });
   await images.click();
   await expect(images).toHaveAttribute("aria-pressed", "true");

@@ -5,6 +5,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
 import { ToolWorkspace } from "@/components/tools/tool-workspace";
+import {
+  FavoriteToolButton,
+  FavoriteTools,
+} from "@/components/tools/favorite-tools";
 import { ToolCollections } from "@/components/tools/tool-collections";
 import { ToolSearchFeedback } from "@/components/tools/tool-search-feedback";
 import { SmartToolFinderPanel } from "@/components/tools/smart-tool-finder";
@@ -98,6 +102,7 @@ export function WorkspaceApp() {
         </div>
 
         <WorkspaceQuickStart />
+        <FavoriteTools workspace />
         <SmartToolFinderPanel />
 
         {/* Filter & Search Bar */}
@@ -156,27 +161,32 @@ export function WorkspaceApp() {
           tools={filteredTools}
           gridClassName="lg:grid-cols-3"
           renderTool={(t) => (
-            <a
-              aria-label={`Open ${t.title}`}
-              className="group flex flex-col rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-2xs transition-colors hover:border-stone-300/70 hover:bg-stone-200/65 focus-visible:border-stone-300/70 focus-visible:bg-stone-200/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
-              href={`/workspace#${t.slug}`}
-              key={t.slug}
-            >
-              <div className="flex items-center justify-between">
-                <ToolIconBadge slug={t.slug} />
-                <ChevronRight
-                  aria-hidden="true"
-                  className="size-5 shrink-0 text-stone-500"
-                  strokeWidth={1.8}
-                />
+            <div className="grid" key={t.slug}>
+              <a
+                aria-label={`Open ${t.title}`}
+                className="group flex flex-col rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-2xs transition-colors hover:border-stone-300/70 hover:bg-stone-200/65 focus-visible:border-stone-300/70 focus-visible:bg-stone-200/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stone-500"
+                href={`/workspace#${t.slug}`}
+                key={t.slug}
+              >
+                <div className="flex items-center justify-between">
+                  <ToolIconBadge slug={t.slug} />
+                  <ChevronRight
+                    aria-hidden="true"
+                    className="size-5 shrink-0 text-stone-500"
+                    strokeWidth={1.8}
+                  />
+                </div>
+                <h3 className="mt-4 text-base font-semibold text-zinc-950">
+                  {t.title}
+                </h3>
+                <p className="mt-1 text-sm leading-6 text-stone-600">
+                  {t.shortDescription}
+                </p>
+              </a>
+              <div className="flex justify-end">
+                <FavoriteToolButton slug={t.slug} />
               </div>
-              <h3 className="mt-4 text-base font-semibold text-zinc-950">
-                {t.title}
-              </h3>
-              <p className="mt-1 text-sm leading-6 text-stone-600">
-                {t.shortDescription}
-              </p>
-            </a>
+            </div>
           )}
         />
         {filteredTools.length === 0 ? (
@@ -225,6 +235,7 @@ export function WorkspaceApp() {
             {tool.description}
           </p>
         </div>
+        <FavoriteToolButton slug={tool.slug} />
       </div>
       <WorkspaceStudio
         key={tool.slug}
@@ -242,6 +253,7 @@ function ToolRail({ currentSlug }: { currentSlug: string }) {
   const visible = searchTools(query);
   return (
     <nav aria-label="Choose a workspace tool">
+      <FavoriteTools workspace />
       <label className="block text-sm font-semibold text-zinc-700">
         Filter tools
         <input

@@ -8,7 +8,7 @@ import {
   ZoomOut,
 } from "lucide-react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy } from "pdfjs-dist";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { PdfPageCanvas } from "@/components/pdf/pdf-page-canvas";
 import { WorkspacePreview } from "@/components/tools/workspace-panels";
@@ -29,34 +29,40 @@ type PdfViewerProps = {
   file: File;
   initialPage?: number;
   compact?: boolean;
+  page?: number;
+  zoom?: number;
+  onPageChange?: (page: number) => void;
+  onZoomChange?: (zoom: number) => void;
 };
 
-export function PdfViewer({
-  file,
-  initialPage = 1,
-  compact = false,
-}: PdfViewerProps) {
+export function PdfViewer(props: PdfViewerProps) {
   return (
     <WorkspacePreview>
-      <InlinePdfViewer
-        file={file}
-        initialPage={initialPage}
-        compact={compact}
-      />
+      <InlinePdfViewer {...props} />
     </WorkspacePreview>
   );
 }
 
-function InlinePdfViewer({
+export function InlinePdfViewer({
   file,
   initialPage = 1,
   compact = false,
+  page: controlledPage,
+  zoom: controlledZoom,
+  onPageChange,
+  onZoomChange,
 }: PdfViewerProps) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [selectedPage, setSelectedPage] = useState(1);
-  const [zoom, setZoom] = useState(1);
+  const [localPage, setSelectedPage] = useState(1);
+  const [localZoom, setZoom] = useState(1);
+  const selectedPage = Math.min(
+    document?.numPages ?? Infinity,
+    Math.max(1, controlledPage ?? localPage),
+  );
+  const zoom = clampZoom(controlledZoom ?? localZoom);
+  const titleId = useId();
 
   const pageNumbers = useMemo(
     () => createPageRange(document?.numPages ?? 0),
@@ -121,12 +127,14 @@ function InlinePdfViewer({
       return;
     }
 
-    setSelectedPage(Math.min(document.numPages, Math.max(1, nextPage)));
+    const page = Math.min(document.numPages, Math.max(1, nextPage));
+    setSelectedPage(page);
+    onPageChange?.(page);
   }
 
   return (
     <section
-      aria-labelledby="pdf-viewer-title"
+      aria-labelledby={titleId}
       className={compact ? "" : "mt-8 border-t border-zinc-200 pt-8"}
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -136,7 +144,7 @@ function InlinePdfViewer({
           </p>
           <h2
             className="mt-1 truncate text-2xl font-black tracking-tight"
-            id="pdf-viewer-title"
+            id={titleId}
             title={file.name}
           >
             {file.name}
@@ -181,9 +189,11 @@ function InlinePdfViewer({
               aria-label="Zoom out"
               className="size-11 p-0"
               disabled={zoom <= minZoom}
-              onClick={() =>
-                setZoom((currentZoom) => getNextZoom(currentZoom, "out"))
-              }
+              onClick={() => {
+                const nextZoom = getNextZoom(zoom, "out");
+                setZoom(nextZoom);
+                onZoomChange?.(nextZoom);
+              }}
               type="button"
               variant="secondary"
             >
@@ -196,9 +206,11 @@ function InlinePdfViewer({
               aria-label="Zoom in"
               className="size-11 p-0"
               disabled={zoom >= maxZoom}
-              onClick={() =>
-                setZoom((currentZoom) => getNextZoom(currentZoom, "in"))
-              }
+              onClick={() => {
+                const nextZoom = getNextZoom(zoom, "in");
+                setZoom(nextZoom);
+                onZoomChange?.(nextZoom);
+              }}
               type="button"
               variant="secondary"
             >
@@ -240,7 +252,7 @@ function InlinePdfViewer({
                     document={document}
                     isSelected={selectedPage === pageNumber}
                     key={pageNumber}
-                    onSelect={() => setSelectedPage(pageNumber)}
+                    onSelect={() => changePage(pageNumber)}
                     pageNumber={pageNumber}
                   />
                 ))}

@@ -39,10 +39,21 @@ test("adds, edits, undoes and downloads local PDF overlays", async ({
   await expect(
     page.getByLabel("Document overlays").getByRole("listitem"),
   ).toHaveCount(2);
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await expect(
+    page.getByLabel("Document overlays").getByRole("listitem"),
+  ).toHaveCount(1);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(
+    page.getByLabel("Document overlays").getByRole("listitem"),
+  ).toHaveCount(2);
   await page.getByLabel("Overlay type").selectOption("signature");
   await page.getByLabel("Signature name").fill("Dinesh");
   await page.getByRole("button", { name: "Use typed signature" }).click();
   await page.getByRole("button", { name: "Add overlay", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Redo", exact: true }),
+  ).toBeDisabled();
   await page.getByLabel("Overlay type").selectOption("image");
   await page.getByLabel("Overlay image", { exact: true }).setInputFiles({
     name: "stamp.png",

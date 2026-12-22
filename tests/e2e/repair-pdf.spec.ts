@@ -15,6 +15,6 @@ test("repair PDF shows both fidelity modes before a file is chosen", async ({
     page.getByRole("heading", { name: "Recover pictures", exact: true }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Repair PDF" }).first(),
+    page.getByRole("button", { name: "Repair PDF", exact: true }).first(),
   ).toBeDisabled();
 });

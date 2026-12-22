@@ -45,6 +45,10 @@ Search also understands tasks such as **join PDFs**, **reduce size**, **JPG to P
 
 Selected documents are temporary. Reloading the page or switching tools does not restore your files or unfinished work.
 
+Pin tools in the directory or workspace to keep a **Favorite tools** list on this device. Only public tool names are saved; unpinning removes them. Favorites remain available after a reload and are shared between tabs on the same origin.
+
+After compression, compare original and output previews with synchronized page and zoom controls, file sizes, and the percentage saved. Organize PDF and Annotate PDF support session-only **Undo** and **Redo**. Making a new edit clears redo history; changing or clearing the document clears both histories.
+
 ## Tool catalog
 
 ### Main tools
