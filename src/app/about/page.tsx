@@ -9,7 +9,7 @@ import { createPageMetadata } from "@/lib/seo/metadata";
 export const metadata: Metadata = createPageMetadata({
   title: "About PDFForge: Free Local PDF Toolkit Guide",
   description:
-    "Learn how PDFForge runs 42 PDF tools locally in your browser with WASM and pdf-lib, supports offline use, and keeps your documents off servers.",
+    "Learn how PDFForge runs 43 PDF tools locally in your browser with WASM and pdf-lib, supports offline use, and keeps your documents off servers.",
   path: "/about",
 });
 

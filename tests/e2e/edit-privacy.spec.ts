@@ -74,7 +74,9 @@ test("numbers an ordered PDF batch continuously with Bates labels", async ({
     "CASE-0009",
   );
 
-  await page.getByRole("button", { name: "Add page numbers" }).click();
+  await page
+    .getByRole("button", { name: "Add page numbers", exact: true })
+    .click();
   await expect(
     page.getByRole("heading", { name: "Your PDF is ready" }),
   ).toBeVisible();
@@ -95,7 +97,9 @@ test("views metadata without creating an output file", async ({ page }) => {
   await expect(page.getByText("1 file ready")).toBeVisible({
     timeout: 15_000,
   });
-  await page.getByRole("button", { name: "View metadata" }).click();
+  await page
+    .getByRole("button", { name: "View metadata", exact: true })
+    .click();
 
   await expect(
     page.getByRole("heading", { exact: true, name: "Metadata" }),
@@ -135,7 +139,7 @@ test("extracts selectable text locally", async ({ page }) => {
   await expect(page.getByText("1 file ready")).toBeVisible({
     timeout: 15_000,
   });
-  await page.getByRole("button", { name: "Extract text" }).click();
+  await page.getByRole("button", { name: "Extract text", exact: true }).click();
 
   await expect(
     page.getByRole("heading", { name: "Extracted text" }),

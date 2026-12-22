@@ -100,6 +100,13 @@ const DocumentPacketWorkspace = dynamic(
     ),
   { loading: WorkspaceLoading },
 );
+const AccessibilityCheckWorkspace = dynamic(
+  () =>
+    import("@/components/tools/accessibility-check-workspace").then(
+      (m) => m.AccessibilityCheckWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
 const PrintReadinessWorkspace = dynamic(
   () =>
     import("@/components/tools/print-readiness-workspace").then(
@@ -238,6 +245,8 @@ function ToolContent({ tool }: { tool: ToolDefinition }) {
   if (tool.slug === "id-card-sheet") return <IdCardSheetWorkspace />;
   if (tool.slug === "fill-pdf-forms") return <FillFormWorkspace />;
   if (tool.slug === "document-packet") return <DocumentPacketWorkspace />;
+  if (tool.slug === "pdf-accessibility-checker")
+    return <AccessibilityCheckWorkspace />;
   if (tool.slug === "print-readiness") return <PrintReadinessWorkspace />;
   if (tool.slug === "bookmark-editor") return <BookmarkWorkspace />;
   if (tool.slug === "compare-pdf") return <ComparePdfWorkspace />;

@@ -33,6 +33,13 @@ export const toolPrivacy: readonly ToolPrivacy[] = [
       "One PDF packet with generated cover and contents pages, section bookmarks, and Bates labels. Filled form fields become static page content.",
   },
   {
+    slug: "pdf-accessibility-checker",
+    reads:
+      "Document metadata, structure tags, selectable text and local page previews.",
+    writes:
+      "An on-screen review and optional JSON findings without source filenames or text excerpts.",
+  },
+  {
     slug: "print-readiness",
     reads:
       "Page dimensions, rotations, and image placements in the PDF you choose.",

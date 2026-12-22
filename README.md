@@ -10,7 +10,7 @@ PDFForge keeps standard document processing on your device. Choose a tool, add y
 
 The [Aadhaar and PAN masking page](https://pdfforge.cv/tools/mask-aadhaar-pan-pdf) opens the local redaction workspace; use Custom phrase for exact PAN values and review all matches. The [masking guide](https://pdfforge.cv/guides/how-to-mask-aadhaar-pan-in-pdf) explains the steps.
 
-The catalog includes **10 main tools** for everyday PDF work and **32 advanced tools** for tasks such as Office conversion, OCR, forms, and redaction. Each public tool page includes instructions and answers to common questions.
+The catalog includes **10 main tools** for everyday PDF work and **33 advanced tools** for tasks such as Office conversion, OCR, forms, and redaction. Each public tool page includes instructions and answers to common questions.
 
 https://github.com/user-attachments/assets/bc160775-1f25-4e5b-ac18-3d3b288eb953
 
@@ -74,7 +74,7 @@ Compare PDF uses selectable text to line up pages after insertions and deletions
 
 | Category     | Tools                                                                                                                                               |
 | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organize — 6 | ID Card Sheet; Document Packet Builder; Print Readiness Check; Bookmark Editor; Repair PDF; PDF Workflows                                           |
+| Organize — 7 | ID Card Sheet; Document Packet Builder; Print Readiness Check; PDF Accessibility Checker; Bookmark Editor; Repair PDF; PDF Workflows                |
 | Edit — 6     | Fill PDF Forms; Compare PDF; Annotate and Sign PDF; Rotate PDF; Crop PDF; Add Headers and Footers                                                   |
 | Convert — 10 | Scan Document; PDF to Word; PDF to Excel; PDF to PowerPoint; PDF to HTML; Word to PDF; Excel to PDF; PowerPoint to PDF; Markdown to PDF; CSV to PDF |
 | Privacy — 4  | Privacy Risk Scanner; Privacy Inspector; View Metadata; Extract Text                                                                                |

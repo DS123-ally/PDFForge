@@ -25,6 +25,17 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "pdf-accessibility-checker",
+    title: "PDF Accessibility Checker",
+    shortDescription:
+      "Review PDF tags, language, text alternatives and reading order.",
+    description:
+      "Inspect accessibility indicators and review page structure locally, with a downloadable report of issues and manual checks.",
+    category: "Organize",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "translate-pdf",
     title: "Translate PDF",
     shortDescription:

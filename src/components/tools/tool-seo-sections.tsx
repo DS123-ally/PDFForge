@@ -261,7 +261,7 @@ export function ToolSeoSections({
               className="font-semibold text-red-700 hover:underline"
               href="/tools"
             >
-              Browse all 42 local PDF tools
+              Browse all 43 local PDF tools
             </Link>
           </p>
           {guideLinks.length > 0 ? (

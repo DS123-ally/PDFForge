@@ -165,7 +165,7 @@ describe("structured data", () => {
     expect(serialized).not.toContain('"review"');
   });
 
-  it("produces valid JSON-LD for all 42 tools with matching FAQs and browserRequirements", () => {
+  it("produces valid JSON-LD for all 43 tools with matching FAQs and browserRequirements", () => {
     for (const tool of tools) {
       const seo = getToolSeo(tool.slug);
       expect(seo).toBeDefined();

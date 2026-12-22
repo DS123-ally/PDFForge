@@ -17,6 +17,38 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "pdf-accessibility-checker",
+    pageTitle: "PDF Accessibility Checker Online",
+    metaDescription:
+      "Check PDF accessibility locally. Review tags, document language, title, selectable text and figure descriptions with page previews and a downloadable report.",
+    intro:
+      "Inspect a PDF for common accessibility issues in your browser. Review document metadata, page tags, selectable text and figure alternatives, and inspect the available tag order.",
+    steps: [
+      "Select a PDF from your device.",
+      "Run the accessibility checks.",
+      "Review flagged pages and compare the tag order with the page preview.",
+      "Download the findings and verify manual checks with assistive technology.",
+    ],
+    faqs: [
+      {
+        question: "Does this certify PDF/UA or WCAG compliance?",
+        answer:
+          "No. It reports selected structural indicators. Reading order, meaningful image alternatives, contrast and other accessibility criteria require further testing.",
+      },
+      {
+        question: "Can I check a scanned PDF?",
+        answer:
+          "Yes. Pages without selectable text are flagged for review. Blank pages may be intentional; scanned content may need OCR and accessible tags.",
+      },
+      {
+        question: "Are my files or report uploaded?",
+        answer:
+          "No. Inspection, previews and JSON report generation happen locally in your browser.",
+      },
+    ],
+    relatedSlugs: ["extract-text", "print-readiness", "bookmark-editor"],
+  },
+  {
     slug: "translate-pdf",
     pageTitle: "Translate PDF Online",
     metaDescription:

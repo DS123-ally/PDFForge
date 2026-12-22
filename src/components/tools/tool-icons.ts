@@ -1,4 +1,5 @@
 import {
+  Accessibility,
   Columns2,
   ContactRound,
   Crop,
@@ -40,6 +41,7 @@ import {
 } from "lucide-react";
 
 export const toolIcons: Record<string, LucideIcon> = {
+  "pdf-accessibility-checker": Accessibility,
   "translate-pdf": Languages,
   "id-card-sheet": ContactRound,
   "fill-pdf-forms": FileText,

@@ -20,7 +20,7 @@ export const comparisons: readonly UploadComparison[] = [
     title: "Free iLovePDF Alternative Without File Uploads",
     h1: "Private iLovePDF Alternative — PDFForge vs iLovePDF",
     description:
-      "Looking for a private iLovePDF alternative? Compare what iLovePDF uploads to servers vs PDFForge's 42 browser-based PDF tools with zero uploads.",
+      "Looking for a private iLovePDF alternative? Compare what iLovePDF uploads to servers vs PDFForge's 43 browser-based PDF tools with zero uploads.",
     intro:
       "iLovePDF’s web tools take the file onto iLovePDF servers to do the work. PDFForge runs the same kind of task in this browser.",
     checked: "10 October 2026",

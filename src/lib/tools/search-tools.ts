@@ -20,6 +20,16 @@ export const toolSearchAliases: Readonly<Record<string, readonly string[]>> = {
   ],
   "word-to-pdf": ["docx to pdf", "doc to pdf"],
   "pdf-to-word": ["pdf to docx", "pdf to doc"],
+  "pdf-accessibility-checker": [
+    "check accessibility",
+    "PDF UA",
+    "WCAG",
+    "screen reader",
+    "reading order",
+    "document tags",
+    "alt text",
+    "tagged PDF",
+  ],
   "translate-pdf": [
     "translate document",
     "pdf translator",
