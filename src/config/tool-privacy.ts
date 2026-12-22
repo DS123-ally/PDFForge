@@ -6,6 +6,12 @@ export type ToolPrivacy = {
 
 export const toolPrivacy: readonly ToolPrivacy[] = [
   {
+    slug: "verify-pdf-signature",
+    reads: "The PDF bytes, signature fields and embedded certificates.",
+    writes:
+      "A local verification review and optional JSON report containing certificate and signature details.",
+  },
+  {
     slug: "translate-pdf",
     reads:
       "One PDF, its visible pages and selectable text, and your chosen languages. The browser may download an on-device translation model.",

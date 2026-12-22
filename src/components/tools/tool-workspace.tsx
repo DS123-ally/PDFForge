@@ -100,6 +100,13 @@ const DocumentPacketWorkspace = dynamic(
     ),
   { loading: WorkspaceLoading },
 );
+const SignatureVerificationWorkspace = dynamic(
+  () =>
+    import("@/components/tools/signature-verification-workspace").then(
+      (m) => m.SignatureVerificationWorkspace,
+    ),
+  { loading: WorkspaceLoading },
+);
 const AccessibilityCheckWorkspace = dynamic(
   () =>
     import("@/components/tools/accessibility-check-workspace").then(
@@ -245,6 +252,8 @@ function ToolContent({ tool }: { tool: ToolDefinition }) {
   if (tool.slug === "id-card-sheet") return <IdCardSheetWorkspace />;
   if (tool.slug === "fill-pdf-forms") return <FillFormWorkspace />;
   if (tool.slug === "document-packet") return <DocumentPacketWorkspace />;
+  if (tool.slug === "verify-pdf-signature")
+    return <SignatureVerificationWorkspace />;
   if (tool.slug === "pdf-accessibility-checker")
     return <AccessibilityCheckWorkspace />;
   if (tool.slug === "print-readiness") return <PrintReadinessWorkspace />;

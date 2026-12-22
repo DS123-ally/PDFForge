@@ -9,9 +9,9 @@ import { mainTools, advancedTools } from "@/config/tools";
 import { createPageMetadata } from "@/lib/seo/metadata";
 
 export const metadata: Metadata = createPageMetadata({
-  title: "All 43 Free Local PDF Tools (No Upload)",
+  title: "All 44 Free Local PDF Tools (No Upload)",
   description:
-    "Browse all 43 free browser-based PDF tools to merge, split, compress, convert, and redact PDFs—processed locally on your device, no upload or account.",
+    "Browse all 44 free browser-based PDF tools to merge, split, compress, convert, and redact PDFs—processed locally on your device, no upload or account.",
   path: "/tools",
 });
 

@@ -17,6 +17,37 @@ export type ToolSeoContent = {
 
 export const toolSeo: ToolSeoContent[] = [
   {
+    slug: "verify-pdf-signature",
+    pageTitle: "Verify PDF Digital Signature Online",
+    metaDescription:
+      "Verify cryptographic PDF signatures locally. Check signed byte ranges, embedded certificates and later document revisions without uploading your PDF.",
+    intro:
+      "Check supported detached digital signatures against the PDF's signed bytes in your browser. Review certificate details and determine whether later data was added.",
+    steps: [
+      "Choose a digitally signed PDF.",
+      "Select Verify signatures to check the signed bytes.",
+      "Review each signature and its certificate, then download the JSON report if required.",
+    ],
+    faqs: [
+      {
+        question: "Does this confirm the signer's identity?",
+        answer:
+          "It verifies supported signatures using the embedded certificate. Certificate trust, revocation and trusted signing time require independent validation.",
+      },
+      {
+        question: "Which signatures can I check?",
+        answer:
+          "Supported detached PKCS#7 and CAdES signatures using browser-supported cryptography. Other formats or unreadable signature dictionaries are reported as unable to verify.",
+      },
+      {
+        question: "Can a PDF change after it is signed?",
+        answer:
+          "Yes. A valid signature can cover an earlier PDF revision. This tool reports additional bytes after the signed revision for further review.",
+      },
+    ],
+    relatedSlugs: ["document-integrity", "privacy-inspector", "annotate-pdf"],
+  },
+  {
     slug: "pdf-accessibility-checker",
     pageTitle: "PDF Accessibility Checker Online",
     metaDescription:

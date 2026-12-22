@@ -25,6 +25,17 @@ export type ToolDefinition = {
 
 export const tools: ToolDefinition[] = [
   {
+    slug: "verify-pdf-signature",
+    title: "Verify PDF Signature",
+    shortDescription:
+      "Check cryptographic signatures and signed PDF revisions.",
+    description:
+      "Verify supported detached digital signatures locally, inspect embedded certificates and identify data added after signing.",
+    category: "Security",
+    acceptsMultiple: false,
+    acceptedFileTypes: ["pdf"],
+  },
+  {
     slug: "pdf-accessibility-checker",
     title: "PDF Accessibility Checker",
     shortDescription:

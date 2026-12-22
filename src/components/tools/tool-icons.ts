@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 
 export const toolIcons: Record<string, LucideIcon> = {
+  "verify-pdf-signature": ShieldCheck,
   "pdf-accessibility-checker": Accessibility,
   "translate-pdf": Languages,
   "id-card-sheet": ContactRound,

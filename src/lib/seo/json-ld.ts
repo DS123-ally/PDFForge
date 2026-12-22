@@ -51,7 +51,7 @@ export function buildHomeJsonLd() {
           priceCurrency: "USD",
         },
         description:
-          "Free, privacy-first browser PDF toolkit with 43 tools processed locally on your device.",
+          "Free, privacy-first browser PDF toolkit with 44 tools processed locally on your device.",
         publisher: {
           "@id": orgId,
         },
