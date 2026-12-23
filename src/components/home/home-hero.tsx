@@ -16,6 +16,7 @@ import {
   SourceDocuments,
   MergedDocument,
 } from "@/components/home/merge-preview";
+import { ChristmasGift } from "@/components/home/christmas-gift";
 import { HomeFormats } from "@/components/home/home-formats";
 import {
   FileUploader,
@@ -132,6 +133,7 @@ export function HomeHero() {
       className={`bg-background px-4 pt-8 pb-16 sm:px-8 sm:pt-12 sm:pb-20 ${christmasStyles.hero}`}
     >
       <ChristmasAccent kind="heroSnow" />
+      <ChristmasGift />
       <div className="hidden justify-center sm:flex">
         <Link
           className="group border-border/80 inline-flex items-center gap-2 rounded-full border bg-white px-3.5 py-1 text-xs font-medium text-zinc-800 shadow-2xs transition-all hover:border-zinc-300 hover:shadow-xs"

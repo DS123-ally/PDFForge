@@ -3,7 +3,10 @@ import { useEffect, useState } from "react";
 export function isChristmasFooterDate(now: Date) {
   return now >= new Date(2026, 11, 21) && now < new Date(2026, 11, 28);
 }
-export function useChristmasTheme() {
+export function useChristmasTheme({
+  startDay = 21,
+  endDay = 28,
+}: { startDay?: number; endDay?: number } = {}) {
   const [active, setActive] = useState(false);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
@@ -13,9 +16,13 @@ export function useChristmasTheme() {
       const preview =
         new URLSearchParams(window.location.search).get("theme") ===
         "christmas";
-      setActive(preview || isChristmasFooterDate(now));
-      const start = new Date(2026, 11, 21).getTime();
-      const end = new Date(2026, 11, 28).getTime();
+      setActive(
+        preview ||
+          (now >= new Date(2026, 11, startDay) &&
+            now < new Date(2026, 11, endDay)),
+      );
+      const start = new Date(2026, 11, startDay).getTime();
+      const end = new Date(2026, 11, endDay).getTime();
       const boundary = now.getTime() < start ? start : end;
       // Also recheck clock/timezone changes; focus handles sleeping/background tabs.
       timer = setTimeout(
@@ -39,6 +46,6 @@ export function useChristmasTheme() {
       window.removeEventListener("popstate", update);
       document.removeEventListener("visibilitychange", update);
     };
-  }, []);
+  }, [startDay, endDay]);
   return active;
 }

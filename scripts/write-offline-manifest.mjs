@@ -53,6 +53,7 @@ for (const url of [
   "/manifest.webmanifest",
   "/pwa-install-capture.js",
   "/paper-grain.png",
+  "/christmas/santa-heart.webp",
   "/icons/icon-32.png",
   "/icons/icon-48.png",
   "/icons/apple-touch-icon.png",

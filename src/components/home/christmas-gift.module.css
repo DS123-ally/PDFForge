@@ -1,0 +1,229 @@
+.container {
+  margin: 0 auto 1.25rem;
+  width: fit-content;
+  max-width: 100%;
+}
+.invitation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.9rem;
+  border: 1px solid #e3c57e;
+  border-radius: 999px;
+  background: linear-gradient(115deg, #fffaf0, #fff4dc);
+  box-shadow: 0 4px 20px #ad7d1c0d;
+  cursor: pointer;
+  text-align: left;
+  color: #14532d;
+}
+.invitation:hover {
+  border-color: #c7983c;
+  box-shadow: 0 5px 24px #ad7d1c20;
+}
+.invitation:focus-visible {
+  outline: 2px solid #a66f17;
+  outline-offset: 4px;
+}
+.present {
+  display: block;
+  flex-shrink: 0;
+  font-size: 1.35rem;
+  line-height: 1.3;
+  transform: rotate(-7deg);
+}
+.invitationText {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 0.65rem;
+  min-width: 0;
+}
+.title {
+  display: block;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+.action {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0;
+  color: #996214;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.sparkle {
+  display: none;
+  flex-shrink: 0;
+  color: #b88b28;
+  animation: gift-sparkle 4s ease-in-out infinite;
+}
+.modal {
+  background: #fffbf3;
+}
+.form {
+  display: grid;
+  gap: 1rem;
+}
+.formGift {
+  font-size: 4rem;
+  line-height: 1.3;
+  text-align: center;
+}
+.form label {
+  margin-bottom: -0.6rem;
+  color: #292524;
+  font-weight: 600;
+}
+.form input {
+  width: 100%;
+  min-width: 0;
+  min-height: 3rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #d6c7aa;
+  border-radius: 0.75rem;
+  background: white;
+  color: #292524;
+  font-size: 1rem;
+}
+.form input:focus-visible {
+  outline: 2px solid #a66f17;
+  outline-offset: 2px;
+}
+.note,
+.signature {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: #78716c;
+}
+.reveal {
+  text-align: center;
+  animation: gift-reveal 0.45s ease-out both;
+}
+.santa {
+  display: block;
+  width: 12rem;
+  height: 12rem;
+  max-width: 100%;
+  margin: 0 auto;
+  object-fit: contain;
+}
+.salutation {
+  margin: 1rem 0;
+  color: #14532d;
+  font:
+    600 clamp(1.5rem, 5vw, 2rem)/1.25 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.wish {
+  margin-inline: auto;
+  max-width: 24rem;
+  font-size: 1rem;
+  line-height: 1.8;
+  color: #57534e;
+}
+.merry {
+  margin: 1.2rem 0 0.5rem;
+  color: #14532d;
+  font:
+    600 1.4rem/1.4 Georgia,
+    serif;
+}
+.buttons {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+.error {
+  margin-top: 0.75rem;
+  color: #b91c1c;
+}
+@keyframes gift-sparkle {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes gift-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+:global(.dark) .invitation {
+  background: #233529;
+  color: #f1e7ce;
+  border-color: #8e763d;
+}
+:global(.dark) .action {
+  color: #e6bf72;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sparkle,
+  .reveal {
+    animation: none;
+  }
+}
+@media (max-width: 400px) {
+  .invitation {
+    padding: 0.5rem 0.75rem;
+    gap: 0.65rem;
+  }
+  .sparkle {
+    display: none;
+  }
+}
+
+.postcard {
+  position: relative;
+  padding: 1.25rem 1rem 1.5rem;
+  border: 1px solid #c9a554;
+  border-radius: 1.1rem;
+  background: radial-gradient(ellipse at 50% 15%, #fffdf7, #fbf5e9);
+  box-shadow: inset 0 0 0 5px #fffaf2, 0 3px 16px #9f80300a;
+}
+.hollyTop, .hollyBottom {
+  position: absolute;
+  width: 3rem;
+  height: 3rem;
+  pointer-events: none;
+}
+.hollyTop { left: .4rem; top: .4rem; }
+.hollyBottom { right: .4rem; bottom: .4rem; transform: rotate(180deg); }
+.hollyTop span, .hollyBottom span {
+  position: absolute;
+  background: #256143;
+  border: 1px solid #60846a;
+  border-radius: 0 80% 0 80%;
+  width: 1.5rem;
+  height: .8rem;
+  transform: rotate(-30deg);
+  left: .6rem;
+  top: .3rem;
+}
+.hollyTop span:nth-child(2), .hollyBottom span:nth-child(2) {
+  left: .1rem; top: 1.1rem; transform: rotate(-80deg);
+}
+.hollyTop i, .hollyBottom i {
+  position: absolute;
+  width: .4rem; height: .4rem;
+  background: #b52b35;
+  border-radius: 50%;
+  left: .6rem; top: 1rem;
+  box-shadow: inset 1px 1px 0 #e66565;
+}
+.hollyTop i:nth-of-type(2), .hollyBottom i:nth-of-type(2) { left: 1rem; top: 1.3rem; }
+.hollyTop i:nth-of-type(3), .hollyBottom i:nth-of-type(3) { left: .5rem; top: 1.5rem; }

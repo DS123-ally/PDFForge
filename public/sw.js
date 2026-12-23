@@ -129,7 +129,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 function isStaticPath(path) {
-  if (path === "/paper-grain.png") return true;
+  if (path === "/paper-grain.png" || path === "/christmas/santa-heart.webp") return true;
   return (
     /^\/(?:form-fonts\/NotoSans(?:Devanagari)?-Regular\.ttf|pdf-standard-fonts\/[a-zA-Z0-9_-]+\.(?:ttf|pfb))$/.test(
       path,
